@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="card card-body" style="max-width:600px">
+  <h5>¿Eliminar {{ crud.titulo_singular }}?</h5>
+  <p class="mb-3"><strong>{{ object }}</strong>. Esta acción no se puede deshacer.</p>
+  <form method="post">{% csrf_token %}
+    <button class="btn btn-danger">Sí, eliminar</button>
+    <a href="javascript:history.back()" class="btn btn-outline-secondary">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">Consumos por uso y estrato</h4>
+<form class="d-flex gap-2"><select name="periodo" class="form-select form-select-sm" onchange="this.form.submit()">{% for p in periodos %}<option value="{{ p.pk }}" {% if p.pk == pid %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select></form></div>
+<div class="card"><table class="table table-sm mb-0">
+  <thead><tr><th>Uso</th><th>Estrato</th><th class="text-end">Suscriptores</th><th class="text-end">Consumo total (m³)</th><th class="text-end">Promedio (m³)</th><th class="text-end">% del total</th></tr></thead>
+  {% for f in filas %}<tr><td>{{ f.suscriptor__uso|title }}</td><td>{{ f.suscriptor__estrato|default:"—" }}</td><td class="text-end">{{ f.n }}</td><td class="text-end">{{ f.m3|numero }}</td><td class="text-end">{{ f.prom|numero:1 }}</td>
+    <td class="text-end">{% if total_m3 %}{% widthratio f.m3 total_m3 100 %}%{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted text-center">Sin lecturas.</td></tr>{% endfor %}
+  <tr class="fw-bold table-light"><td colspan="2">Total</td><td class="text-end">{{ total_n }}</td><td class="text-end">{{ total_m3|numero }}</td><td colspan="2"></td></tr>
+</table></div>
+{% endblock %}

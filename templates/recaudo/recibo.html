@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between no-print mb-3">
+  <h4>Recibo de pago {{ p.numero }} {% badge p "estado" %}</h4>
+  <div class="d-flex gap-2">
+    <button onclick="window.print()" class="btn btn-sm btn-primary"><i class="bi bi-printer"></i> Imprimir</button>
+    {% if perms.recaudo.change_pago and p.estado == 'APLICADO' %}<a href="{% url 'recaudo:anular' p.pk %}" class="btn btn-sm btn-outline-danger">Anular</a>{% endif %}
+    {% if p.comprobante %}<a href="{% url 'contabilidad:comprobante' p.comprobante.pk %}" class="btn btn-sm btn-outline-secondary">Asiento contable</a>{% endif %}
+  </div>
+</div>
+<div class="card factura-doc" style="max-width:640px">
+  <div class="text-center border-bottom pb-2 mb-3">
+    <h5 class="mb-0">{{ empresa.nombre }}</h5><div class="small">NIT {{ empresa.nit }}</div>
+    <div class="fw-bold mt-2">RECIBO DE CAJA {{ p.numero }}</div>
+  </div>
+  <table class="table table-sm small">
+    <tr><th>Fecha</th><td>{{ p.fecha|date:"d/m/Y" }}</td></tr>
+    <tr><th>Suscriptor</th><td><a href="{% url 'suscriptores:detalle' p.suscriptor.pk %}">{{ p.suscriptor }}</a></td></tr>
+    <tr><th>Valor recibido</th><td class="fs-5 fw-bold">{{ p.valor|moneda }}</td></tr>
+    <tr><th>Medio / punto</th><td>{{ p.get_medio_display }} · {{ p.punto }}</td></tr>
+    {% if p.referencia %}<tr><th>Referencia</th><td>{{ p.referencia }}</td></tr>{% endif %}
+    {% if p.abono_saldo_favor %}<tr><th>Saldo a favor</th><td>{{ p.abono_saldo_favor|moneda }}</td></tr>{% endif %}
+    {% if p.observacion %}<tr><th>Observación</th><td>{{ p.observacion }}</td></tr>{% endif %}
+    <tr><th>Registrado por</th><td>{{ p.registrado_por|default:"—" }} · {{ p.registrado|date:"d/m/Y H:i" }}</td></tr>
+  </table>
+  <div class="small fw-semibold">Aplicación del pago</div>
+  <table class="table table-sm small mb-0">
+    {% for a in aplicaciones %}<tr><td><a href="{% url 'facturacion:detalle' a.factura.pk %}">{{ a.factura.numero }}</a></td><td>{{ a.factura.periodo }}</td><td class="text-end">{{ a.valor|moneda }}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

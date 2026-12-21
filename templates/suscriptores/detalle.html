@@ -1,0 +1,108 @@
+{% extends "base.html" %}{% load siaa %}
+{% block titulo %}{{ s.nombre }}{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+  <div>
+    <h4 class="mb-0">{{ s.nombre }} {% badge s "estado" %}</h4>
+    <div class="text-muted">Cuenta <strong>{{ s.codigo }}</strong> · {{ s.get_tipo_documento_display }} {{ s.numero_documento }} · {{ s.clase_uso }}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if perms.suscriptores.change_suscriptor %}<a class="btn btn-sm btn-outline-primary" href="{% url 'suscriptores:suscriptor_editar' s.pk %}"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+    {% if perms.recaudo.add_pago %}<a class="btn btn-sm btn-success" href="{% url 'recaudo:registrar' %}?suscriptor={{ s.pk }}"><i class="bi bi-cash-coin"></i> Registrar pago</a>{% endif %}
+    {% if perms.cartera.add_acuerdopago and s.deuda_total > 0 %}<a class="btn btn-sm btn-outline-warning" href="{% url 'cartera:nuevo_acuerdo' s.pk %}"><i class="bi bi-file-earmark-text"></i> Acuerdo de pago</a>{% endif %}
+    {% if perms.pqr.add_pqr %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'pqr:pqr_crear' %}?suscriptor={{ s.pk }}&nombre_solicitante={{ s.nombre|urlencode }}"><i class="bi bi-chat-left-text"></i> Radicar PQR</a>{% endif %}
+    {% if perms.operaciones.add_ordentrabajo %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'operaciones:ordentrabajo_crear' %}?suscriptor={{ s.pk }}"><i class="bi bi-tools"></i> Orden de trabajo</a>{% endif %}
+    {% if perms.lecturas.add_lectura %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lecturas:lectura_crear' %}?suscriptor={{ s.pk }}"><i class="bi bi-plus"></i> Lectura</a>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card card-body kpi"><div class="etiqueta">Deuda total</div><div class="valor {% if s.deuda_total > 0 %}text-danger{% endif %}">{{ s.deuda_total|moneda }}</div></div></div>
+  <div class="col-md-3"><div class="card card-body kpi"><div class="etiqueta">Deuda vencida</div><div class="valor">{{ s.deuda_vencida|moneda }}</div></div></div>
+  <div class="col-md-3"><div class="card card-body kpi"><div class="etiqueta">Saldo a favor</div><div class="valor text-success">{{ s.saldo_favor|moneda }}</div></div></div>
+  <div class="col-md-3"><div class="card card-body kpi"><div class="etiqueta">Medidor</div><div class="valor fs-5">{{ s.medidor_activo|default:"Sin medidor" }}</div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-header bg-white fw-semibold">Datos del predio</div>
+      <table class="table table-sm mb-0">
+        <tr><th>Dirección</th><td>{{ s.direccion }}</td></tr>
+        <tr><th>Barrio</th><td>{{ s.barrio }} ({{ s.barrio.get_zona_display }})</td></tr>
+        <tr><th>Ruta / orden</th><td>{{ s.ruta }} · #{{ s.orden_ruta }}</td></tr>
+        <tr><th>Servicios</th><td>{% if s.servicio_acueducto %}<span class="badge text-bg-primary">Acueducto</span>{% endif %} {% if s.servicio_alcantarillado %}<span class="badge text-bg-secondary">Alcantarillado</span>{% endif %}</td></tr>
+        <tr><th>Teléfono</th><td>{{ s.telefono|default:"—" }}</td></tr>
+        <tr><th>Correo</th><td>{{ s.email|default:"—" }}</td></tr>
+        <tr><th>Vinculación</th><td>{{ s.fecha_vinculacion|date:"d/m/Y" }}</td></tr>
+        {% if s.latitud %}<tr><th>Ubicación</th><td><a target="_blank" href="https://www.google.com/maps?q={{ s.latitud|stringformat:'s' }},{{ s.longitud|stringformat:'s' }}">Ver en mapa</a></td></tr>{% endif %}
+      </table>
+    </div>
+    {% if perms.facturacion.add_factura %}
+    <div class="card card-body mb-3">
+      <form method="post" action="{% url 'facturacion:generar_individual' s.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+        <div class="col"><label class="form-label small">Facturar individualmente el periodo</label>
+          <select name="periodo" class="form-select form-select-sm">
+            {% for p in periodos %}<option value="{{ p.pk }}">{{ p.nombre }}</option>{% empty %}<option value="">—</option>{% endfor %}
+          </select></div>
+        <div class="col-auto"><button class="btn btn-sm btn-primary">Generar</button></div>
+      </form>
+    </div>
+    {% endif %}
+    <div class="card"><div class="card-header bg-white fw-semibold">Histórico de consumo (m³)</div>
+      <div class="card-body"><canvas id="graf" height="160"></canvas></div></div>
+  </div>
+
+  <div class="col-lg-7">
+    <ul class="nav nav-tabs" role="tablist">
+      <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#t-fac">Facturas</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t-lec">Lecturas</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t-pag">Pagos</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t-otros">PQR / órdenes</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t-med">Medidores</button></li>
+    </ul>
+    <div class="tab-content card border-top-0 rounded-top-0">
+      <div class="tab-pane fade show active" id="t-fac"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+        <thead><tr><th>Número</th><th>Periodo</th><th>m³</th><th>Valor mes</th><th>Saldo</th><th>Estado</th></tr></thead>
+        {% for f in facturas %}<tr><td><a href="{% url 'facturacion:detalle' f.pk %}">{{ f.numero }}</a></td><td>{{ f.periodo }}</td><td>{{ f.consumo_m3 }}</td><td>{{ f.total_mes|moneda }}</td><td>{{ f.saldo|moneda }}</td><td>{% badge f "estado" %}</td></tr>
+        {% empty %}<tr><td colspan="6" class="text-muted text-center">Sin facturas</td></tr>{% endfor %}
+      </table></div>
+      {% if cargos %}<div class="p-2 small"><strong>Cargos pendientes por facturar:</strong> {% for c in cargos %}{{ c.concepto }} ({{ c.valor|moneda }}){% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+      </div>
+      <div class="tab-pane fade" id="t-lec"><div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Periodo</th><th>Anterior</th><th>Actual</th><th>Consumo</th><th>Facturado</th><th>Novedad</th></tr></thead>
+        {% for l in lecturas %}<tr><td>{{ l.periodo }}</td><td>{{ l.lectura_anterior }}</td><td>{{ l.lectura_actual|default:"—" }}</td><td>{{ l.consumo }}</td><td>{{ l.consumo_facturado }} <small class="text-muted">{{ l.get_tipo_consumo_display }}</small></td><td>{{ l.get_novedad_display }}{% if l.requiere_critica %} <i class="bi bi-exclamation-triangle text-warning"></i>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="6" class="text-muted text-center">Sin lecturas</td></tr>{% endfor %}
+      </table></div></div>
+      <div class="tab-pane fade" id="t-pag"><div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Recibo</th><th>Fecha</th><th>Valor</th><th>Medio</th><th>Estado</th></tr></thead>
+        {% for p in pagos %}<tr><td><a href="{% url 'recaudo:recibo' p.pk %}">{{ p.numero }}</a></td><td>{{ p.fecha|date:"d/m/Y" }}</td><td>{{ p.valor|moneda }}</td><td>{{ p.get_medio_display }}</td><td>{% badge p "estado" %}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-muted text-center">Sin pagos</td></tr>{% endfor %}
+      </table></div>
+      {% for a in acuerdos %}<div class="p-2 small">Acuerdo <a href="{% url 'cartera:acuerdo' a.pk %}">{{ a.numero }}</a> · {{ a.valor_financiado|moneda }} en {{ a.numero_cuotas }} cuotas · {% badge a "estado" %}</div>{% endfor %}
+      </div>
+      <div class="tab-pane fade" id="t-otros"><div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Documento</th><th>Fecha</th><th>Tipo</th><th>Estado</th></tr></thead>
+        {% for q in pqrs %}<tr><td><a href="{% url 'pqr:detalle' q.pk %}">{{ q.radicado }}</a></td><td>{{ q.fecha_radicacion|date:"d/m/Y" }}</td><td>{{ q.get_tipo_display }}: {{ q.get_causal_display }}</td><td>{% badge q "estado" %}</td></tr>{% endfor %}
+        {% for o in ordenes %}<tr><td><a href="{% url 'operaciones:detalle' o.pk %}">{{ o.numero }}</a></td><td>{{ o.fecha_creacion|date:"d/m/Y" }}</td><td>{{ o.get_tipo_display }}</td><td>{% badge o "estado" %}</td></tr>{% endfor %}
+        {% if not pqrs and not ordenes %}<tr><td colspan="4" class="text-muted text-center">Sin registros</td></tr>{% endif %}
+      </table></div></div>
+      <div class="tab-pane fade" id="t-med"><div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Serial</th><th>Marca</th><th>Diámetro</th><th>Instalación</th><th>Estado</th></tr></thead>
+        {% for m in medidores %}<tr><td>{{ m.serial }}</td><td>{{ m.marca }}</td><td>{{ m.get_diametro_display }}</td><td>{{ m.fecha_instalacion|date:"d/m/Y" }}</td><td>{% badge m "estado" %}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-muted text-center">Sin medidores</td></tr>{% endfor %}
+      </table></div></div>
+    </div>
+    {% if s.observaciones %}<div class="card card-body mt-3 small"><strong>Observaciones:</strong> {{ s.observaciones|linebreaksbr }}</div>{% endif %}
+  </div>
+</div>
+{{ historico|json_script:"datos-historico" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const h = JSON.parse(document.getElementById('datos-historico').textContent);
+new Chart(document.getElementById('graf'), {type: 'bar',
+  data: {labels: h.map(x => x[0]), datasets: [{label: 'm³', data: h.map(x => x[1]), backgroundColor: '#0b5394'}]},
+  options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true}}}});
+</script>
+{% endblock %}

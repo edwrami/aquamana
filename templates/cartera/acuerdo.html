@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between mb-3"><h4>Acuerdo de pago {{ a.numero }} {% badge a "estado" %}</h4>
+<button onclick="window.print()" class="btn btn-sm btn-primary no-print"><i class="bi bi-printer"></i> Imprimir</button></div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card card-body small">
+    <div><strong>Suscriptor:</strong> <a href="{% url 'suscriptores:detalle' a.suscriptor.pk %}">{{ a.suscriptor }}</a></div>
+    <div><strong>Fecha:</strong> {{ a.fecha|date:"d/m/Y" }}</div>
+    <div><strong>Deuda total:</strong> {{ a.deuda_total|moneda }}</div>
+    <div><strong>Cuota inicial:</strong> {{ a.cuota_inicial|moneda }}</div>
+    <div><strong>Financiado:</strong> {{ a.valor_financiado|moneda }}</div>
+    <div><strong>Cuotas:</strong> {{ a.numero_cuotas }} de {{ a.valor_cuota|moneda }} · interés {{ a.tasa_interes }}% mensual</div>
+    {% if a.observaciones %}<div class="mt-2">{{ a.observaciones }}</div>{% endif %}
+    <div class="mt-2"><strong>Facturas financiadas:</strong> {% for f in facturas %}<a href="{% url 'facturacion:detalle' f.pk %}">{{ f.numero }}</a> {% endfor %}</div>
+    {% if a.comprobante %}<div class="mt-2"><a href="{% url 'contabilidad:comprobante' a.comprobante.pk %}">Ver asiento contable</a></div>{% endif %}
+  </div></div>
+  <div class="col-lg-8"><div class="card"><table class="table table-sm mb-0">
+    <thead><tr><th>Cuota</th><th class="text-end">Capital</th><th class="text-end">Interés</th><th class="text-end">Valor</th><th class="text-end">Saldo capital</th><th>Facturada en</th></tr></thead>
+    {% for c in cuotas %}<tr><td>{{ c.numero }}</td><td class="text-end">{{ c.capital|moneda }}</td><td class="text-end">{{ c.interes|moneda }}</td><td class="text-end">{{ c.valor|moneda }}</td><td class="text-end">{{ c.saldo_capital|moneda }}</td>
+      <td>{% if c.factura %}<a href="{% url 'facturacion:detalle' c.factura.pk %}">{{ c.factura.numero }}</a>{% else %}<span class="text-muted">Pendiente</span>{% endif %}</td></tr>{% endfor %}
+  </table></div></div>
+</div>
+{% endblock %}

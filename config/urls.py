@@ -1,0 +1,30 @@
+from django.contrib import admin
+from django.contrib.auth import views as auth_views
+from django.urls import include, path
+
+from core.views import archivo
+from reportes.views import dashboard
+
+admin.site.site_header = "SIAA - Administración"
+admin.site.site_title = "SIAA"
+admin.site.index_title = "Administración del sistema"
+
+urlpatterns = [
+    path("", dashboard, name="inicio"),
+    path("ingresar/", auth_views.LoginView.as_view(), name="login"),
+    path("salir/", auth_views.LogoutView.as_view(), name="logout"),
+    path("admin/", admin.site.urls),
+    path("configuracion/", include("core.urls")),
+    path("suscriptores/", include("suscriptores.urls")),
+    path("tarifas/", include("tarifas.urls")),
+    path("lecturas/", include("lecturas.urls")),
+    path("facturacion/", include("facturacion.urls")),
+    path("recaudo/", include("recaudo.urls")),
+    path("cartera/", include("cartera.urls")),
+    path("pqr/", include("pqr.urls")),
+    path("operaciones/", include("operaciones.urls")),
+    path("contabilidad/", include("contabilidad.urls")),
+    path("reportes/", include("reportes.urls")),
+    path("api/", include("lecturas.api_urls")),
+    path("archivos/<path:ruta>", archivo, name="archivo"),
+]

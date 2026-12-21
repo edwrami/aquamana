@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load siaa %}
+{% block titulo %}Tablero{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div><h4 class="mb-0">Tablero de gestión</h4>
+  <div class="text-muted small">{% if periodo %}Último periodo facturado: {{ periodo.nombre }}{% else %}Aún no hay facturación{% endif %}</div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card card-body kpi"><div class="etiqueta"><i class="bi bi-people"></i> Suscriptores activos</div><div class="valor">{{ kpi.activos|numero }}</div><div class="small text-muted">{{ kpi.suspendidos }} suspendidos o cortados</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card card-body kpi"><div class="etiqueta"><i class="bi bi-receipt"></i> Facturado último periodo</div><div class="valor">{{ kpi.facturado|moneda }}</div><div class="small text-muted">Recaudado {{ kpi.recaudo_periodo|moneda }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card card-body kpi"><div class="etiqueta"><i class="bi bi-percent"></i> Eficiencia de recaudo</div><div class="valor {% if kpi.eficiencia < 80 %}text-warning{% else %}text-success{% endif %}">{{ kpi.eficiencia }}%</div><div class="small text-muted">Hoy: {{ kpi.recaudo_hoy|moneda }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card card-body kpi"><div class="etiqueta"><i class="bi bi-hourglass-split"></i> Cartera total</div><div class="valor">{{ kpi.cartera|moneda }}</div><div class="small text-danger">Vencida {{ kpi.vencida|moneda }}</div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><a href="{% url 'pqr:pqr_lista' %}?estado=RADICADA" class="text-decoration-none"><div class="card card-body kpi"><div class="etiqueta">PQR abiertas</div><div class="valor text-body">{{ kpi.pqr_abiertas }}</div>{% if kpi.pqr_vencidas %}<div class="small text-danger">{{ kpi.pqr_vencidas }} fuera de plazo</div>{% endif %}</div></a></div>
+  <div class="col-6 col-lg-3"><a href="{% url 'operaciones:ordentrabajo_lista' %}" class="text-decoration-none"><div class="card card-body kpi"><div class="etiqueta">Órdenes abiertas</div><div class="valor text-body">{{ kpi.ot_abiertas }}</div></div></a></div>
+  <div class="col-6 col-lg-3"><a href="{% url 'lecturas:critica' %}" class="text-decoration-none"><div class="card card-body kpi"><div class="etiqueta">Lecturas en crítica</div><div class="valor text-body">{{ kpi.criticas }}</div></div></a></div>
+  <div class="col-6 col-lg-3"><a href="{% url 'cartera:morosos' %}" class="text-decoration-none"><div class="card card-body kpi"><div class="etiqueta">Morosos</div><div class="valor text-body"><i class="bi bi-arrow-right-circle"></i></div></div></a></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="card-header bg-white fw-semibold">Facturado vs. recaudado (últimos periodos)</div>
+    <div class="card-body"><canvas id="g1" height="110"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header bg-white fw-semibold">Consumo facturado (m³)</div>
+    <div class="card-body"><canvas id="g2" height="220"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header bg-white fw-semibold">PQR próximas a vencer</div>
+    <table class="table table-sm mb-0">{% for p in pqr_proximas %}<tr><td><a href="{% url 'pqr:detalle' p.pk %}">{{ p.radicado }}</a></td><td class="small">{{ p.get_causal_display|truncatechars:22 }}</td><td class="{% if p.vencida %}text-danger fw-bold{% endif %} small">{{ p.fecha_vencimiento|date:"d/m" }}</td></tr>{% empty %}<tr><td class="text-muted small">Sin PQR abiertas</td></tr>{% endfor %}</table></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header bg-white fw-semibold">Órdenes de trabajo abiertas</div>
+    <table class="table table-sm mb-0">{% for o in ot_urgentes %}<tr><td><a href="{% url 'operaciones:detalle' o.pk %}">{{ o.numero }}</a></td><td class="small">{{ o.get_tipo_display|truncatechars:22 }}</td><td>{% badge o "prioridad" %}</td></tr>{% empty %}<tr><td class="text-muted small">Sin órdenes abiertas</td></tr>{% endfor %}</table></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header bg-white fw-semibold">Materiales bajo stock mínimo</div>
+    <table class="table table-sm mb-0">{% for m in materiales_bajos %}<tr><td class="small">{{ m.nombre }}</td><td class="text-end text-danger">{{ m.stock|numero }} {{ m.unidad }}</td></tr>{% empty %}<tr><td class="text-muted small">Inventario en niveles normales</td></tr>{% endfor %}</table></div></div>
+</div>
+{{ serie|json_script:"serie" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const s = JSON.parse(document.getElementById('serie').textContent);
+const pesos = v => '$ ' + Math.round(v).toLocaleString('es-CO');
+new Chart(document.getElementById('g1'), {type: 'bar', data: {labels: s.map(x => x.periodo), datasets: [
+  {label: 'Facturado', data: s.map(x => x.facturado), backgroundColor: '#0b5394'},
+  {label: 'Recaudado', data: s.map(x => x.recaudado), backgroundColor: '#38a169'}]},
+  options: {scales: {y: {ticks: {callback: pesos}}}, plugins: {tooltip: {callbacks: {label: c => c.dataset.label + ': ' + pesos(c.raw)}}}}});
+new Chart(document.getElementById('g2'), {type: 'line', data: {labels: s.map(x => x.periodo), datasets: [
+  {label: 'm³', data: s.map(x => x.m3), borderColor: '#0b5394', backgroundColor: 'rgba(11,83,148,.15)', fill: true, tension: .3}]},
+  options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true}}}});
+</script>
+{% endblock %}

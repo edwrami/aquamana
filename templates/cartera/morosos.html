@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div><h4 class="mb-0">Morosos y suspensión</h4>
+  <div class="text-muted small">Suscriptores con {{ minimo }} o más facturas vencidas · deuda vencida total {{ total|moneda }}</div></div>
+  <form class="d-flex gap-2 align-items-center"><label class="small">Mínimo de facturas vencidas</label><input type="number" min="1" name="minimo" value="{{ minimo }}" class="form-control form-control-sm" style="width:80px"><button class="btn btn-sm btn-secondary">Filtrar</button></form>
+</div>
+<form method="post" class="card">{% csrf_token %}
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead><tr><th><input type="checkbox" class="form-check-input" onclick="document.querySelectorAll('.sel').forEach(c=>c.checked=this.checked)"></th><th>Código</th><th>Suscriptor</th><th>Dirección</th><th>Ruta</th><th class="text-end">Facturas vencidas</th><th class="text-end">Deuda vencida</th><th>Estado</th></tr></thead>
+    {% for m in morosos %}<tr>
+      <td>{% if m.estado == 'ACTIVO' %}<input type="checkbox" name="sel" value="{{ m.pk }}" class="form-check-input sel">{% endif %}</td>
+      <td><a href="{% url 'suscriptores:detalle' m.pk %}">{{ m.codigo }}</a></td><td>{{ m.nombre }}</td><td>{{ m.direccion }}</td><td>{{ m.ruta.codigo }}</td>
+      <td class="text-end">{{ m.vencidas }}</td><td class="text-end fw-semibold">{{ m.deuda|moneda }}</td><td>{% badge m "estado" %}</td></tr>
+    {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No hay suscriptores morosos con ese criterio.</td></tr>{% endfor %}
+  </table></div>
+  {% if morosos %}<div class="card-footer"><button class="btn btn-warning btn-sm"><i class="bi bi-scissors"></i> Generar órdenes de suspensión para los seleccionados</button></div>{% endif %}
+</form>
+{% endblock %}

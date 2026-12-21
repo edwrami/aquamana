@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h4 class="mb-0">Libro auxiliar · {{ cta }}</h4>
+  <form class="d-flex gap-2"><input type="date" name="desde" value="{{ desde }}" class="form-control form-control-sm"><input type="date" name="hasta" value="{{ hasta }}" class="form-control form-control-sm"><button class="btn btn-sm btn-primary">Ver</button></form>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Fecha</th><th>Comprobante</th><th>Descripción</th><th>Tercero</th><th class="text-end">Débito</th><th class="text-end">Crédito</th><th class="text-end">Saldo</th></tr></thead>
+  <tr class="table-light"><td colspan="6">Saldo inicial</td><td class="text-end">{{ inicial|moneda }}</td></tr>
+  {% for m, saldo in filas %}<tr><td>{{ m.comprobante.fecha|date:"d/m/Y" }}</td><td><a href="{% url 'contabilidad:comprobante' m.comprobante.pk %}">{{ m.comprobante.numero }}</a></td><td class="small">{{ m.comprobante.descripcion|truncatechars:60 }}</td><td class="small">{{ m.tercero|truncatechars:30 }}</td>
+    <td class="text-end">{% if m.debito %}{{ m.debito|moneda }}{% endif %}</td><td class="text-end">{% if m.credito %}{{ m.credito|moneda }}{% endif %}</td><td class="text-end">{{ saldo|moneda }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted text-center">Sin movimientos.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

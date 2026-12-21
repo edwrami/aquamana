@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h4>Crítica de lecturas</h4>
+<p class="text-muted small">Lecturas con desviación frente al promedio, consumo negativo o novedad de fuga o fraude. Revíselas antes de facturar.</p>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Periodo</th><th>Suscriptor</th><th>Anterior</th><th>Actual</th><th>Consumo</th><th>Promedio</th><th>Novedad</th><th>Foto</th><th></th></tr></thead>
+  {% for l in lecturas %}<tr>
+    <td>{{ l.periodo }}</td><td><a href="{% url 'suscriptores:detalle' l.suscriptor.pk %}">{{ l.suscriptor }}</a></td>
+    <td>{{ l.lectura_anterior }}</td><td>{{ l.lectura_actual|default:"—" }}</td>
+    <td class="fw-bold {% if l.consumo < 0 %}text-danger{% endif %}">{{ l.consumo }}</td><td>{{ l.promedio }}</td>
+    <td>{{ l.get_novedad_display }}</td><td>{% if l.foto %}<a href="{{ l.foto.url }}" target="_blank">Ver</a>{% endif %}</td>
+    <td><a class="btn btn-sm btn-primary" href="{% url 'lecturas:revisar' l.pk %}">Revisar</a></td></tr>
+  {% empty %}<tr><td colspan="9" class="text-center text-muted py-4"><i class="bi bi-check-circle text-success"></i> No hay lecturas pendientes de crítica.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between mb-3 gap-2">
+  <div><h4 class="mb-0">{{ p.radicado }} {% badge p "estado" %} {% if p.vencida %}<span class="badge text-bg-danger">Vencida</span>{% endif %}</h4>
+  <div class="text-muted small">{{ p.get_tipo_display }} · {{ p.get_causal_display }} · radicada {{ p.fecha_radicacion|date:"d/m/Y H:i" }} por {{ p.get_medio_display|lower }}</div></div>
+  <div class="d-flex gap-2 no-print">
+    {% if perms.pqr.change_pqr %}<a href="{% url 'pqr:pqr_editar' p.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>{% endif %}
+    <button onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card card-body small mb-3">
+      <div><strong>Solicitante:</strong> {{ p.nombre_solicitante }} {{ p.documento_solicitante }}</div>
+      <div><strong>Contacto:</strong> {{ p.telefono|default:"—" }} · {{ p.email|default:"—" }}</div>
+      <div><strong>Dirección de notificación:</strong> {{ p.direccion|default:"—" }}</div>
+      {% if p.suscriptor %}<div><strong>Suscriptor:</strong> <a href="{% url 'suscriptores:detalle' p.suscriptor.pk %}">{{ p.suscriptor }}</a></div>{% endif %}
+      {% if p.factura %}<div><strong>Factura reclamada:</strong> <a href="{% url 'facturacion:detalle' p.factura.pk %}">{{ p.factura }}</a></div>{% endif %}
+      <div><strong>Responsable:</strong> {{ p.responsable|default:"Sin asignar" }}</div>
+      <div><strong>Fecha límite:</strong> {{ p.fecha_vencimiento|date:"d/m/Y" }}{% if p.dias_restantes is not None %} ({{ p.dias_restantes }} días){% endif %}</div>
+      <hr><div class="fw-semibold">Descripción</div><div>{{ p.descripcion|linebreaksbr }}</div>
+      {% if p.respuesta %}<hr><div class="fw-semibold">Respuesta ({{ p.get_decision_display }}) · {{ p.fecha_respuesta|date:"d/m/Y" }}</div><div>{{ p.respuesta|linebreaksbr }}</div>{% endif %}
+    </div>
+    <div class="card no-print"><div class="card-header bg-white fw-semibold">Órdenes de trabajo asociadas</div>
+      <table class="table table-sm mb-0">{% for o in ordenes %}<tr><td><a href="{% url 'operaciones:detalle' o.pk %}">{{ o.numero }}</a></td><td>{{ o.get_tipo_display }}</td><td>{% badge o "estado" %}</td></tr>{% empty %}<tr><td class="text-muted">Ninguna</td></tr>{% endfor %}</table>
+      {% if perms.operaciones.add_ordentrabajo %}
+      <form method="post" action="{% url 'pqr:generar_orden' p.pk %}" class="card-footer d-flex gap-2">{% csrf_token %}
+        <select name="tipo" class="form-select form-select-sm">
+          <option value="REVISION">Revisión / verificación de consumo</option><option value="DANO_ACUEDUCTO">Daño acueducto</option>
+          <option value="DANO_ALCANTARILLADO">Daño alcantarillado</option><option value="LIMPIEZA_ALCANTARILLADO">Limpieza alcantarillado</option>
+          <option value="CAMBIO_MEDIDOR">Cambio de medidor</option><option value="OTRO">Otro</option></select>
+        <button class="btn btn-sm btn-outline-primary text-nowrap">Generar orden</button>
+      </form>{% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6 no-print">
+    <form method="post" class="card card-body">{% csrf_token %}
+      <h6>Gestionar / responder</h6>
+      {% for field in form %}<div class="mb-2"><label class="form-label small">{{ field.label }}</label>{{ field }}{% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+      <button class="btn btn-primary">Guardar</button>
+      <div class="form-text">Si no se responde en el plazo legal, puede configurarse el silencio administrativo positivo (Ley 142, art. 158).</div>
+    </form>
+  </div>
+</div>
+{% endblock %}

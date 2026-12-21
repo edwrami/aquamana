@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<h4>Simulador de liquidación</h4>
+<p class="text-muted small">Calcula el valor de una factura para una tarifa y un consumo, con la misma lógica que usa la facturación.</p>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <form class="card card-body" method="get">
+      {% for field in form %}
+        {% if field.widget_type == 'checkbox' %}<div class="form-check mb-2">{{ field }} <label class="form-check-label">{{ field.label }}</label></div>
+        {% else %}<div class="mb-3"><label class="form-label small">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endif %}
+      {% endfor %}
+      <button class="btn btn-primary">Calcular</button>
+    </form>
+  </div>
+  {% if lineas %}
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header bg-white">Rangos: básico <strong>{{ rangos.0 }}</strong> m³ · complementario <strong>{{ rangos.1 }}</strong> m³ · suntuario <strong>{{ rangos.2 }}</strong> m³</div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Concepto</th><th class="text-end">Cantidad</th><th class="text-end">Valor unitario</th><th class="text-end">Valor</th></tr></thead>
+        {% for l in lineas %}<tr><td>{{ l.concepto }}</td><td class="text-end">{{ l.cantidad|numero }}</td><td class="text-end">{{ l.valor_unitario|moneda }}</td><td class="text-end {% if l.valor < 0 %}text-success{% endif %}">{{ l.valor|moneda }}</td></tr>{% endfor %}
+        <tr class="table-light fw-bold"><td colspan="3">Total</td><td class="text-end">{{ total|moneda }}</td></tr>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

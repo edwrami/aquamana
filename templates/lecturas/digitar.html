@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h4>Digitación de lecturas por ruta</h4>
+<form method="get" class="card card-body mb-3 py-2"><div class="row g-2 align-items-end">
+  <div class="col-md-4"><label class="form-label small">Periodo</label>{{ form.periodo }}</div>
+  <div class="col-md-4"><label class="form-label small">Ruta</label>{{ form.ruta }}</div>
+  <div class="col-auto"><button class="btn btn-primary btn-sm">Cargar planilla</button></div>
+</div>
+{% if not form.fields.periodo.queryset.exists %}<div class="text-danger small mt-2">No hay periodos abiertos. Cree uno en «Periodos».</div>{% endif %}
+</form>
+{% if filas %}
+<form method="post" class="card">{% csrf_token %}
+  <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>#</th><th>Código</th><th>Suscriptor / dirección</th><th>Medidor</th><th>Anterior</th><th>Promedio</th><th style="width:130px">Lectura actual</th><th style="width:210px">Novedad</th><th>Consumo</th></tr></thead>
+    {% for f in filas %}
+    <tr {% if f.lectura.requiere_critica %}class="table-warning"{% endif %}>
+      <td>{{ f.s.orden_ruta }}</td><td>{{ f.s.codigo }}</td>
+      <td>{{ f.s.nombre }}<div class="small text-muted">{{ f.s.direccion }}</div></td>
+      <td class="small">{{ f.s.medidor_activo.serial|default:"—" }}</td>
+      <td>{{ f.anterior }}</td><td>{{ f.promedio }}</td>
+      <td><input type="number" min="0" name="lec_{{ f.s.pk }}" value="{{ f.lectura.lectura_actual|default_if_none:'' }}" class="form-control form-control-sm"></td>
+      <td><select name="nov_{{ f.s.pk }}" class="form-select form-select-sm">
+        {% for k, v in novedades %}<option value="{{ k }}" {% if f.lectura.novedad == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+      </select></td>
+      <td>{% if f.lectura %}{{ f.lectura.consumo_facturado }} m³{% if f.lectura.requiere_critica %} <i class="bi bi-exclamation-triangle text-warning" title="Requiere crítica"></i>{% endif %}{% else %}—{% endif %}</td>
+    </tr>{% endfor %}
+  </table></div>
+  <div class="card-footer"><button class="btn btn-primary"><i class="bi bi-save"></i> Guardar lecturas</button>
+    <span class="small text-muted ms-2">Las filas vacías con novedad «Normal» se omiten.</span></div>
+</form>
+{% elif form.is_bound %}<div class="alert alert-info">La ruta no tiene suscriptores facturables.</div>{% endif %}
+{% endblock %}

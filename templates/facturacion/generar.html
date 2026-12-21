@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h4>Generar facturación</h4>
+<p class="text-muted small">Liquida a todos los suscriptores activos o suspendidos del periodo. Incluye el cargo fijo, el consumo por rangos, los subsidios y contribuciones, los intereses de mora, las cuotas de acuerdos de pago, los cargos adicionales y los saldos a favor. Cada factura genera su asiento contable.</p>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <form method="post" class="card card-body" onsubmit="this.querySelector('button').disabled=true">{% csrf_token %}
+      {% for field in form %}<div class="mb-3"><label class="form-label small">{{ field.label }}</label>{{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{{ field.errors }}</div>{% endfor %}
+      <button class="btn btn-primary"><i class="bi bi-lightning-charge"></i> Generar facturas</button>
+    </form>
+  </div>
+  <div class="col-lg-8">
+    <div class="card"><div class="card-header bg-white fw-semibold">Estado de los periodos</div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Periodo</th><th>Estado</th><th>Suscriptores facturables</th><th>Lecturas</th><th>Críticas pendientes</th><th>Facturas</th><th></th></tr></thead>
+        {% for r in resumen %}<tr>
+          <td>{{ r.p.nombre }}</td><td>{{ r.p.get_estado_display }}</td><td>{{ r.facturables }}</td><td>{{ r.lecturas }}</td>
+          <td>{% if r.criticas %}<a href="{% url 'lecturas:critica' %}" class="text-danger fw-bold">{{ r.criticas }}</a>{% else %}0{% endif %}</td>
+          <td>{{ r.facturas }}</td>
+          <td>{% if r.facturas %}<a href="{% url 'facturacion:resumen' r.p.pk %}" class="btn btn-sm btn-outline-secondary">Resumen</a>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="7" class="text-muted text-center">No hay periodos abiertos.</td></tr>{% endfor %}
+      </table>
+    </div>
+    <div class="alert alert-light small mt-3 mb-0">Si un suscriptor no tiene lectura en el periodo, se le factura el consumo promedio de los últimos meses. Si está suspendido, se le factura 0 m³.</div>
+  </div>
+</div>
+{% endblock %}

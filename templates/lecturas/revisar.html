@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h4>Revisión de crítica · {{ l.suscriptor }}</h4>
+<div class="row g-3">
+  <div class="col-md-5"><div class="card card-body small">
+    <div><strong>Periodo:</strong> {{ l.periodo }}</div>
+    <div><strong>Lectura anterior:</strong> {{ l.lectura_anterior }}</div>
+    <div><strong>Lectura actual:</strong> {{ l.lectura_actual|default:"—" }}</div>
+    <div><strong>Consumo medido:</strong> {{ l.consumo }} m³ · <strong>Promedio:</strong> {{ l.promedio }} m³</div>
+    <div><strong>Consumo a facturar:</strong> {{ l.consumo_facturado }} m³ ({{ l.get_tipo_consumo_display }})</div>
+    {% if l.foto %}<img src="{{ l.foto.url }}" class="img-fluid mt-2 rounded">{% endif %}
+    <p class="mt-2 mb-0 text-muted">Si la lectura es correcta, guárdela sin cambios para confirmarla. Si hay error, corrija la lectura o la novedad. Para una revisión en terreno, genere una orden de trabajo de revisión desde la ficha del suscriptor.</p>
+  </div></div>
+  <div class="col-md-7"><form method="post" class="card card-body">{% csrf_token %}
+    {% for field in form %}<div class="mb-3"><label class="form-label small">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+    <button class="btn btn-primary">Confirmar crítica</button>
+  </form></div>
+</div>
+{% endblock %}

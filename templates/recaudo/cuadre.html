@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Cuadre de caja</h4>
+  <form class="d-flex gap-2 no-print"><input type="date" name="fecha" value="{{ fecha }}" class="form-control form-control-sm"><button class="btn btn-sm btn-primary">Ver</button>
+  <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button></form>
+</div>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card">
+    <div class="card-header bg-white">Total del día: <strong>{{ total.t|moneda }}</strong> ({{ total.n }} pagos)</div>
+    <table class="table table-sm mb-0"><thead><tr><th>Punto</th><th>Medio</th><th class="text-end">Pagos</th><th class="text-end">Valor</th></tr></thead>
+      {% for r in por_punto %}<tr><td>{{ r.punto__nombre }}</td><td>{{ r.medio }}</td><td class="text-end">{{ r.n }}</td><td class="text-end">{{ r.total|moneda }}</td></tr>{% endfor %}
+    </table></div></div>
+  <div class="col-lg-7"><div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Recibo</th><th>Suscriptor</th><th>Medio</th><th>Cajero</th><th class="text-end">Valor</th></tr></thead>
+    {% for p in pagos %}<tr><td><a href="{% url 'recaudo:recibo' p.pk %}">{{ p.numero }}</a></td><td>{{ p.suscriptor.codigo }} {{ p.suscriptor.nombre|truncatechars:25 }}</td><td>{{ p.get_medio_display }}</td><td>{{ p.registrado_por|default:"—" }}</td><td class="text-end">{{ p.valor|moneda }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted text-center">Sin pagos en la fecha.</td></tr>{% endfor %}
+  </table></div></div></div>
+</div>
+{% endblock %}

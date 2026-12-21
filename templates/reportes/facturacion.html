@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<h4>Facturación por periodo</h4>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Periodo</th><th class="text-end">Facturas</th><th class="text-end">Consumo m³</th><th class="text-end">Facturado</th><th class="text-end">Recaudado / financiado</th><th class="text-end">Pendiente</th><th class="text-end">Eficiencia</th><th></th></tr></thead>
+  {% for f in filas %}<tr><td>{{ f.p.nombre }}</td><td class="text-end">{{ f.n }}</td><td class="text-end">{{ f.m3|numero }}</td><td class="text-end">{{ f.t|moneda }}</td><td class="text-end">{{ f.rec|moneda }}</td><td class="text-end">{{ f.pend|moneda }}</td><td class="text-end">{{ f.ef }}%</td>
+    <td><a href="{% url 'facturacion:resumen' f.p.pk %}" class="btn btn-sm btn-outline-secondary">Detalle</a></td></tr>
+  {% empty %}<tr><td colspan="8" class="text-muted text-center">Sin facturación.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

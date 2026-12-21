@@ -1,0 +1,245 @@
+"""Pruebas integrales de SIAA: liquidación, facturación, recaudo, cartera, lecturas, API y pantallas."""
+import json
+from decimal import Decimal
+
+from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.db.models import Sum
+from django.test import TestCase
+from django.urls import reverse
+
+from cartera.services import crear_acuerdo
+from contabilidad.models import Comprobante, CuentaContable, Movimiento
+from core.models import Empresa
+from facturacion.models import CargoAdicional, Factura
+from facturacion.services import ErrorFacturacion, anular_factura, generar_factura
+from lecturas.models import Lectura, Periodo
+from operaciones.models import OrdenTrabajo
+from operaciones.services import ejecutar_orden
+from recaudo.models import PuntoRecaudo
+from recaudo.services import ErrorRecaudo, anular_pago, registrar_pago
+from suscriptores.models import Barrio, Medidor, Ruta, Suscriptor
+from tarifas.calculo import liquidar, rangos
+from tarifas.models import Tarifa
+
+
+def saldo_cuenta(codigo):
+    m = Movimiento.objects.filter(cuenta__codigo=codigo).aggregate(d=Sum("debito"), c=Sum("credito"))
+    return (m["d"] or 0) - (m["c"] or 0)
+
+
+class Base(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("cargar_demo", "--sin-demo", verbosity=0)
+        cls.empresa = Empresa.get()
+        cls.admin = User.objects.get(username="admin")
+        cls.barrio = Barrio.objects.create(nombre="Centro")
+        cls.ruta = Ruta.objects.create(codigo="R1", nombre="Ruta 1")
+        for estrato, pct in [(1, -50), (4, 0), (5, 50)]:
+            Tarifa.objects.create(nombre=f"E{estrato}", uso="RESIDENCIAL", estrato=estrato,
+                                  vigente_desde="2020-01-01", cf_acueducto=10000, m3_acueducto=3000,
+                                  cf_alcantarillado=5000, m3_alcantarillado=2000, porcentaje=pct)
+        cls.caja = PuntoRecaudo.objects.create(nombre="Caja", tipo="CAJA")
+
+    def suscriptor(self, estrato=4, **kw):
+        s = Suscriptor.objects.create(numero_documento="1", nombre="Prueba", direccion="Calle 1", barrio=self.barrio,
+                                      ruta=self.ruta, estrato=estrato, **kw)
+        Medidor.objects.create(serial=f"M{s.pk}", suscriptor=s, estado="INSTALADO", lectura_inicial=100)
+        return s
+
+    def periodo(self, anio=2026, mes=1):
+        return Periodo.crear(anio, mes, 15)
+
+    def factura_con_consumo(self, s, consumo, anio=2026, mes=1):
+        p = self.periodo(anio, mes)
+        anterior = Lectura.objects.filter(suscriptor=s).order_by("-periodo__anio", "-periodo__mes").first()
+        base = anterior.lectura_actual if anterior else 100
+        Lectura.objects.create(periodo=p, suscriptor=s, lectura_actual=base + consumo)
+        return generar_factura(s, p, self.admin)
+
+
+class LiquidacionTests(Base):
+    def test_rangos(self):
+        self.assertEqual(rangos(10, self.empresa), (10, 0, 0))
+        self.assertEqual(rangos(20, self.empresa), (16, 4, 0))
+        self.assertEqual(rangos(40, self.empresa), (16, 16, 8))
+
+    def test_subsidio_solo_sobre_cargo_fijo_y_basico(self):
+        t = Tarifa.objects.get(estrato=1)
+        lineas = liquidar(t, 20, self.empresa)
+        subsidios = [l["valor"] for l in lineas if l["tipo"] == "SUBSIDIO"]
+        # Acueducto: (10000 + 16*3000) * 50% ; Alcantarillado: (5000 + 16*2000) * 50%
+        self.assertEqual(subsidios, [Decimal("-29000"), Decimal("-18500")])
+
+    def test_contribucion_sobre_todo_el_servicio(self):
+        t = Tarifa.objects.get(estrato=5)
+        lineas = liquidar(t, 20, self.empresa, alcantarillado=False)
+        contrib = [l["valor"] for l in lineas if l["tipo"] == "CONTRIBUCION"]
+        self.assertEqual(contrib, [Decimal("35000")])  # (10000 + 20*3000) * 50%
+
+
+class FacturacionTests(Base):
+    def test_factura_y_asiento_cuadrado(self):
+        s = self.suscriptor()
+        f = self.factura_con_consumo(s, 20)
+        self.assertEqual(f.consumo_m3, 20)
+        self.assertEqual(f.total_mes, Decimal("10000") + 20 * 3000 + 5000 + 20 * 2000)
+        self.assertEqual(f.total_mes, f.detalles.aggregate(t=Sum("valor"))["t"])
+        self.assertTrue(f.comprobante.cuadrado)
+        self.assertEqual(saldo_cuenta("1318"), f.total_mes)
+
+    def test_no_duplica_factura_del_periodo(self):
+        s = self.suscriptor()
+        f = self.factura_con_consumo(s, 10)
+        with self.assertRaises(ErrorFacturacion):
+            generar_factura(s, f.periodo, self.admin)
+
+    def test_promedio_sin_lectura_e_intereses_de_mora(self):
+        s = self.suscriptor()
+        self.factura_con_consumo(s, 10, 2026, 1)
+        self.factura_con_consumo(s, 20, 2026, 2)
+        f3 = generar_factura(s, self.periodo(2026, 3), self.admin)  # sin lectura -> promedio
+        self.assertEqual(f3.consumo_m3, 15)
+        self.assertEqual(f3.tipo_consumo, "ESTIMADO")
+        self.assertTrue(f3.detalles.filter(tipo="INTERES_MORA").exists())
+        self.assertEqual(f3.deuda_anterior, Factura.objects.exclude(pk=f3.pk).aggregate(t=Sum("saldo"))["t"])
+
+    def test_cargo_adicional_y_anulacion(self):
+        s = self.suscriptor()
+        CargoAdicional.objects.create(suscriptor=s, concepto="Reconexión", valor=45000)
+        f = self.factura_con_consumo(s, 10)
+        self.assertTrue(f.detalles.filter(tipo="CARGO_ADICIONAL", valor=45000).exists())
+        anular_factura(f, "Error de lectura", self.admin)
+        f.refresh_from_db()
+        self.assertEqual(f.estado, Factura.ANULADA)
+        self.assertIsNone(CargoAdicional.objects.get().factura)
+        self.assertEqual(saldo_cuenta("1318"), 0)
+        self.assertEqual(Movimiento.objects.aggregate(d=Sum("debito"))["d"],
+                         Movimiento.objects.aggregate(c=Sum("credito"))["c"])
+
+
+class RecaudoTests(Base):
+    def test_pago_fifo_y_saldo_a_favor(self):
+        s = self.suscriptor()
+        f1 = self.factura_con_consumo(s, 10, 2026, 1)
+        f2 = self.factura_con_consumo(s, 10, 2026, 2)
+        pago = registrar_pago(s, f1.total_mes + 1000, self.caja)
+        f1.refresh_from_db(); f2.refresh_from_db()
+        self.assertEqual(f1.estado, Factura.PAGADA)
+        self.assertEqual(f2.estado, Factura.PARCIAL)
+        exceso = registrar_pago(s, f2.saldo + 5000, self.caja)
+        s.refresh_from_db()
+        self.assertEqual(s.saldo_favor, 5000)
+        self.assertEqual(exceso.abono_saldo_favor, 5000)
+        # El saldo a favor se descuenta en la siguiente factura
+        f3 = self.factura_con_consumo(s, 10, 2026, 3)
+        self.assertTrue(f3.detalles.filter(tipo="SALDO_FAVOR", valor=-5000).exists())
+        s.refresh_from_db()
+        self.assertEqual(s.saldo_favor, 0)
+        with self.assertRaises(ErrorRecaudo):
+            anular_pago(exceso, "prueba")  # su saldo a favor ya se usó
+        anular_pago(pago, "Consignación rechazada")
+        f1.refresh_from_db()
+        self.assertEqual(f1.saldo, f1.total_mes)
+        self.assertTrue(all(c.cuadrado for c in Comprobante.objects.all()))
+
+    def test_reconexion_automatica_al_ponerse_al_dia(self):
+        s = self.suscriptor()
+        f = self.factura_con_consumo(s, 10, 2025, 1)  # ya vencida
+        o = OrdenTrabajo.objects.create(tipo="SUSPENSION", suscriptor=s, descripcion="mora")
+        ejecutar_orden(o, "suspendido")
+        s.refresh_from_db()
+        self.assertEqual(s.estado, "SUSPENDIDO")
+        registrar_pago(s, f.total_mes, self.caja)
+        rec = s.ordenes.get(tipo="RECONEXION")
+        ejecutar_orden(rec, "reconectado")
+        s.refresh_from_db()
+        self.assertEqual(s.estado, "ACTIVO")
+        self.assertEqual(s.cargos_adicionales.get().valor, self.empresa.valor_reconexion)
+
+
+class CarteraTests(Base):
+    def test_acuerdo_de_pago(self):
+        s = self.suscriptor()
+        self.factura_con_consumo(s, 30, 2025, 1)
+        self.factura_con_consumo(s, 30, 2025, 2)
+        deuda = s.deuda_total
+        a = crear_acuerdo(s, 3, Decimal("1.0"), Decimal("20000"), self.caja)
+        self.assertEqual(a.valor_financiado, deuda - 20000)
+        self.assertEqual(s.deuda_total, 0)
+        self.assertEqual(a.cuotas.aggregate(t=Sum("capital"))["t"], a.valor_financiado)
+        f = self.factura_con_consumo(s, 10, 2025, 3)
+        self.assertTrue(f.detalles.filter(tipo="CUOTA_CAPITAL").exists())
+        self.assertEqual(saldo_cuenta("1384"), a.valor_financiado - a.cuotas.get(numero=1).capital)
+
+
+class LecturaTests(Base):
+    def test_critica_por_desviacion_y_negativo(self):
+        s = self.suscriptor()
+        for mes in (1, 2, 3):
+            self.factura_con_consumo(s, 10, 2026, mes)
+        p = self.periodo(2026, 4)
+        alta = Lectura.objects.create(periodo=p, suscriptor=s, lectura_actual=130 + 50)
+        self.assertTrue(alta.requiere_critica)
+        alta.lectura_actual = 100
+        alta.save()
+        self.assertEqual(alta.tipo_consumo, "PROMEDIO")
+        self.assertEqual(alta.consumo_facturado, 10)
+
+    def test_api_lecturas(self):
+        s = self.suscriptor()
+        self.periodo(2026, 1)
+        r = self.client.get("/api/suscriptores/")
+        self.assertEqual(r.json()[0]["lectura_anterior"], 100)
+        r = self.client.post("/api/lecturas/", json.dumps({"suscriptor_id": s.codigo, "lectura_actual": 118,
+                                                          "latitud": 4.6, "longitud": -74.08}),
+                             content_type="application/json")
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.json()["consumo"], 18)
+
+
+class PantallasTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("cargar_demo", verbosity=0)
+        cls.admin = User.objects.get(username="admin")
+
+    def test_todas_las_pantallas_cargan(self):
+        self.client.force_login(self.admin)
+        urls = ["/", "/configuracion/empresa/", "/tarifas/simulador/?tarifa=1&consumo=25&acueducto=on",
+                "/lecturas/digitar/", "/lecturas/critica/", "/facturacion/generar/", "/recaudo/registrar/",
+                "/recaudo/cuadre/", "/cartera/morosos/", "/cartera/edades/", "/contabilidad/balance/",
+                "/reportes/consumos/", "/reportes/recaudo/", "/reportes/facturacion/", "/reportes/indicadores/",
+                "/facturacion/exportar/", "/reportes/recaudo/?csv=1"]
+        from core.crud import Crud
+        from django.urls import get_resolver
+        for patron in get_resolver().url_patterns:
+            for sub in getattr(patron, "url_patterns", []):
+                nombre = getattr(sub, "name", "") or ""
+                if nombre.endswith("_lista") or nombre.endswith("_crear"):
+                    urls.append(reverse(f"{patron.namespace}:{nombre}"))
+        s = Suscriptor.objects.first()
+        urls += [reverse("suscriptores:detalle", args=[s.pk]), reverse("cartera:nuevo_acuerdo", args=[s.pk])]
+        for modelo, nombre in [(Factura, "facturacion:detalle"), (OrdenTrabajo, "operaciones:detalle"),
+                               (Comprobante, "contabilidad:comprobante"), (CuentaContable, "contabilidad:auxiliar")]:
+            urls.append(reverse(nombre, args=[modelo.objects.first().pk]))
+        from cartera.models import AcuerdoPago
+        from pqr.models import PQR
+        from recaudo.models import Pago
+        urls += [reverse("cartera:acuerdo", args=[AcuerdoPago.objects.first().pk]),
+                 reverse("pqr:detalle", args=[PQR.objects.first().pk]),
+                 reverse("recaudo:recibo", args=[Pago.objects.first().pk]),
+                 reverse("facturacion:resumen", args=[Periodo.objects.exclude(facturas=None).first().pk]),
+                 reverse("operaciones:ejecutar", args=[OrdenTrabajo.objects.filter(estado="ASIGNADA").first().pk]),
+                 reverse("lecturas:revisar", args=[Lectura.objects.filter(requiere_critica=True).first().pk])]
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200, url)
+        self.assertTrue(all(c.cuadrado for c in Comprobante.objects.all()))
+
+    def test_permisos_por_rol(self):
+        self.client.login(username="lector", password="demo12345")
+        self.assertEqual(self.client.get("/lecturas/digitar/").status_code, 200)
+        self.assertEqual(self.client.get("/recaudo/registrar/").status_code, 403)
+        self.assertEqual(self.client.get("/contabilidad/balance/").status_code, 403)

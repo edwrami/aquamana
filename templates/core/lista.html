@@ -1,0 +1,75 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h4 class="mb-0">{{ crud.titulo }}</h4>
+    {% if crud.descripcion %}<div class="text-muted small">{{ crud.descripcion }}</div>{% endif %}
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% for etiqueta, nombre_url, icono in crud.acciones %}
+      <a href="{% url nombre_url %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-{{ icono }}"></i> {{ etiqueta }}</a>
+    {% endfor %}
+    {% for etiqueta, nombre_url, icono in crud.acciones_post %}
+      <form method="post" action="{% url nombre_url %}" class="m-0">{% csrf_token %}
+        <button class="btn btn-outline-primary btn-sm"><i class="bi bi-{{ icono }}"></i> {{ etiqueta }}</button></form>
+    {% endfor %}
+    {% if puede_crear %}
+      <a href="{% url crud.ns|add:':'|add:crud.nombre|add:'_crear' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Nuevo</a>
+    {% endif %}
+  </div>
+</div>
+
+<form class="card card-body mb-3 py-2" method="get">
+  <div class="row g-2 align-items-end">
+    {% if crud.busqueda %}
+    <div class="col-md-4"><input name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Buscar..."></div>
+    {% endif %}
+    {% for f in filtros %}
+    <div class="col-md-2 col-6">
+      <select name="{{ f.nombre }}" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">{{ f.etiqueta }}: todos</option>
+        {% for k, v in f.opciones %}<option value="{{ k }}" {% if k == f.valor %}selected{% endif %}>{{ v }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endfor %}
+    <div class="col-auto"><button class="btn btn-sm btn-secondary"><i class="bi bi-search"></i></button>
+      <a href="?" class="btn btn-sm btn-link">Limpiar</a></div>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover table-sm mb-0">
+      <thead><tr>
+        {% for campo, etiqueta in crud.columnas %}<th>{{ etiqueta }}</th>{% endfor %}
+        <th class="text-end"></th>
+      </tr></thead>
+      <tbody>
+      {% for obj in object_list %}
+        <tr {% if crud.detalle %}class="fila-click" onclick="if(event.target.closest('a,button,form'))return;location='{% url crud.detalle obj.pk %}'"{% endif %}>
+          {% for campo, etiqueta in crud.columnas %}<td>{% celda obj campo %}</td>{% endfor %}
+          <td class="text-end text-nowrap">
+            {% if crud.detalle %}<a href="{% url crud.detalle obj.pk %}" class="btn btn-sm btn-outline-secondary" title="Ver"><i class="bi bi-eye"></i></a>{% endif %}
+            {% if puede_editar %}<a href="{% url crud.ns|add:':'|add:crud.nombre|add:'_editar' obj.pk %}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i></a>{% endif %}
+            {% if puede_eliminar %}<a href="{% url crud.ns|add:':'|add:crud.nombre|add:'_eliminar' obj.pk %}" class="btn btn-sm btn-outline-danger" title="Eliminar"><i class="bi bi-trash"></i></a>{% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="20" class="text-center text-muted py-4">No hay registros.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if is_paginated %}
+  <div class="card-footer d-flex justify-content-between align-items-center small">
+    <span>{{ page_obj.paginator.count }} registros · página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+    <div class="btn-group">
+      {% if page_obj.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?{{ params }}&page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+      {% if page_obj.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?{{ params }}&page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="card-footer small text-muted">{{ object_list|length }} registro(s)</div>
+  {% endif %}
+</div>
+{% endblock %}

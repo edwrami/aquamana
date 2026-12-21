@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between mb-3"><h4>Comprobante {{ c.numero }}</h4><button onclick="window.print()" class="btn btn-sm btn-outline-secondary no-print"><i class="bi bi-printer"></i></button></div>
+<div class="card card-body small mb-3">
+  <div><strong>Tipo:</strong> {{ c.get_tipo_display }} · <strong>Fecha:</strong> {{ c.fecha|date:"d/m/Y" }} · <strong>Soporte:</strong> {{ c.referencia|default:"—" }}</div>
+  <div><strong>Descripción:</strong> {{ c.descripcion }}</div>
+</div>
+<div class="card"><table class="table table-sm mb-0">
+  <thead><tr><th>Cuenta</th><th>Tercero</th><th class="text-end">Débito</th><th class="text-end">Crédito</th></tr></thead>
+  {% for m in movs %}<tr><td><a href="{% url 'contabilidad:auxiliar' m.cuenta.pk %}">{{ m.cuenta }}</a></td><td class="small">{{ m.tercero }}</td><td class="text-end">{% if m.debito %}{{ m.debito|moneda }}{% endif %}</td><td class="text-end">{% if m.credito %}{{ m.credito|moneda }}{% endif %}</td></tr>{% endfor %}
+  <tr class="fw-bold table-light"><td colspan="2">Totales {% if c.cuadrado %}<span class="badge text-bg-success">Cuadrado</span>{% else %}<span class="badge text-bg-danger">Descuadrado</span>{% endif %}</td><td class="text-end">{{ c.total_debito|moneda }}</td><td class="text-end">{{ c.total_credito|moneda }}</td></tr>
+</table></div>
+{% endblock %}

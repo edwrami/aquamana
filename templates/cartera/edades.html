@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between mb-3"><h4>Cartera por edades</h4><button onclick="window.print()" class="btn btn-sm btn-outline-secondary no-print"><i class="bi bi-printer"></i></button></div>
+<div class="row g-3 mb-3">
+  <div class="col"><div class="card card-body kpi"><div class="etiqueta">Corriente</div><div class="valor fs-5">{{ totales.corriente|moneda }}</div></div></div>
+  <div class="col"><div class="card card-body kpi"><div class="etiqueta">1 - 30 días</div><div class="valor fs-5">{{ totales.d30|moneda }}</div></div></div>
+  <div class="col"><div class="card card-body kpi"><div class="etiqueta">31 - 60 días</div><div class="valor fs-5">{{ totales.d60|moneda }}</div></div></div>
+  <div class="col"><div class="card card-body kpi"><div class="etiqueta">61 - 90 días</div><div class="valor fs-5">{{ totales.d90|moneda }}</div></div></div>
+  <div class="col"><div class="card card-body kpi"><div class="etiqueta">Más de 90</div><div class="valor fs-5 text-danger">{{ totales.mas90|moneda }}</div></div></div>
+  <div class="col"><div class="card card-body kpi"><div class="etiqueta">Total cartera</div><div class="valor fs-5">{{ totales.total|moneda }}</div></div></div>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Código</th><th>Suscriptor</th><th>Estado</th><th class="text-end">Corriente</th><th class="text-end">1-30</th><th class="text-end">31-60</th><th class="text-end">61-90</th><th class="text-end">+90</th><th class="text-end">Total</th></tr></thead>
+  {% for f in filas %}<tr><td><a href="{% url 'suscriptores:detalle' f.suscriptor_id %}">{{ f.suscriptor__codigo }}</a></td><td>{{ f.suscriptor__nombre }}</td><td>{{ f.suscriptor__estado|estado }}</td>
+    <td class="text-end">{{ f.corriente|moneda }}</td><td class="text-end">{{ f.d30|moneda }}</td><td class="text-end">{{ f.d60|moneda }}</td><td class="text-end">{{ f.d90|moneda }}</td><td class="text-end">{{ f.mas90|moneda }}</td><td class="text-end fw-semibold">{{ f.total|moneda }}</td></tr>
+  {% empty %}<tr><td colspan="9" class="text-center text-muted py-4">Sin cartera pendiente.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

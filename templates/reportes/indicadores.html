@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<h4>Indicadores de gestión</h4>
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card card-body kpi"><div class="etiqueta">Cobertura de micromedición</div><div class="valor">{{ micromedicion }}%</div><div class="small text-muted">{{ con_medidor }} de {{ total_s }} suscriptores con medidor</div></div></div>
+  <div class="col-md-4"><div class="card card-body kpi"><div class="etiqueta">PQR respondidas a tiempo</div><div class="valor">{{ pqr_oportunidad }}%</div></div></div>
+  <div class="col-md-4"><div class="card card-body kpi"><div class="etiqueta">Suscriptores por estado</div><div class="small">{% for e in por_estado %}{{ e.estado|estado }} {{ e.n }} &nbsp;{% endfor %}</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-header bg-white">PQR por causal</div><table class="table table-sm mb-0">
+    {% for c in pqr_por_causal %}<tr><td>{% for k, v in causales.items %}{% if k == c.causal %}{{ v }}{% endif %}{% endfor %}</td><td class="text-end">{{ c.n }}</td></tr>{% empty %}<tr><td class="text-muted">Sin datos</td></tr>{% endfor %}</table></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header bg-white">Órdenes de trabajo por tipo y estado</div><table class="table table-sm mb-0">
+    {% for o in ot_por_tipo %}<tr><td>{% for k, v in tipos_ot.items %}{% if k == o.tipo %}{{ v }}{% endif %}{% endfor %}</td><td>{{ o.estado|estado }}</td><td class="text-end">{{ o.n }}</td></tr>{% empty %}<tr><td class="text-muted">Sin datos</td></tr>{% endfor %}</table></div></div>
+</div>
+{% endblock %}

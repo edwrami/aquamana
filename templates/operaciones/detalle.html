@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between mb-3 gap-2">
+  <div><h4 class="mb-0">{{ o.numero }} · {{ o.get_tipo_display }} {% badge o "estado" %} {% badge o "prioridad" %}</h4>
+  <div class="text-muted small">Creada {{ o.fecha_creacion|date:"d/m/Y H:i" }}</div></div>
+  <div class="d-flex gap-2 no-print">
+    {% if o.estado != 'EJECUTADA' and o.estado != 'CANCELADA' and perms.operaciones.change_ordentrabajo %}
+      <a href="{% url 'operaciones:ordentrabajo_editar' o.pk %}" class="btn btn-sm btn-outline-primary">Editar / asignar</a>
+      <a href="{% url 'operaciones:ejecutar' o.pk %}" class="btn btn-sm btn-success"><i class="bi bi-check2-square"></i> Ejecutar</a>{% endif %}
+    <button onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card card-body small">
+    {% if o.suscriptor %}<div><strong>Suscriptor:</strong> <a href="{% url 'suscriptores:detalle' o.suscriptor.pk %}">{{ o.suscriptor }}</a> {% badge o.suscriptor "estado" %}</div>{% endif %}
+    <div><strong>Dirección:</strong> {{ o.direccion|default:"—" }}</div>
+    <div><strong>Técnico:</strong> {{ o.tecnico|default:"Sin asignar" }}</div>
+    <div><strong>Programada:</strong> {{ o.fecha_programada|date:"d/m/Y"|default:"—" }}</div>
+    {% if o.pqr %}<div><strong>PQR:</strong> <a href="{% url 'pqr:detalle' o.pqr.pk %}">{{ o.pqr.radicado }}</a></div>{% endif %}
+    <div><strong>Valor a cobrar:</strong> {{ o.valor_cobro|moneda }}</div>
+    <hr><div class="fw-semibold">Descripción</div><div>{{ o.descripcion|linebreaksbr }}</div>
+    {% if o.fecha_ejecucion %}<hr><div class="fw-semibold">Ejecución {{ o.fecha_ejecucion|date:"d/m/Y H:i" }}</div><div>{{ o.observaciones_ejecucion|linebreaksbr }}</div>
+      {% if o.medidor_instalado %}<div>Medidor instalado: {{ o.medidor_instalado }}</div>{% endif %}{% endif %}
+    {% for c in cargos %}<div class="mt-2 text-success">Cargo generado: {{ c.concepto }} {{ c.valor|moneda }}{% if c.factura %} (facturado en {{ c.factura }}){% endif %}</div>{% endfor %}
+  </div></div>
+  <div class="col-lg-6"><div class="card">
+    <div class="card-header bg-white fw-semibold">Materiales utilizados · costo {{ o.costo_materiales|moneda }}</div>
+    <table class="table table-sm mb-0"><thead><tr><th>Material</th><th class="text-end">Cantidad</th><th class="text-end">Costo</th></tr></thead>
+      {% for m in materiales %}<tr><td>{{ m.material }}</td><td class="text-end">{{ m.cantidad|numero:2 }}</td><td class="text-end">{{ m.costo_unitario|moneda }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">Sin materiales.</td></tr>{% endfor %}
+    </table>
+    {% if perms.operaciones.add_movimientoinventario %}
+    <form method="post" class="card-footer row g-2 no-print">{% csrf_token %}
+      <div class="col-7">{{ form_mat.material }}</div><div class="col-3">{{ form_mat.cantidad }}</div>
+      <div class="col-2"><button class="btn btn-sm btn-primary w-100">+</button></div>
+    </form>{% endif %}
+  </div></div>
+</div>
+{% endblock %}

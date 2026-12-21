@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<h4>Registrar pago</h4>
+<p class="text-muted small">El pago se aplica primero a las facturas más antiguas. Si sobra dinero, queda como saldo a favor del suscriptor.</p>
+<div class="row g-3">
+<div class="col-lg-7">
+<form method="post" class="card card-body">{% csrf_token %}
+  <div class="row g-3">
+  {% for field in form %}
+    <div class="{% if field.name == 'buscar' %}col-12{% else %}col-md-6{% endif %}">
+      <label class="form-label small fw-semibold">{{ field.label }}</label>{{ field }}
+      {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+  {% endfor %}
+  </div>
+  <button class="btn btn-success mt-3"><i class="bi bi-cash-coin"></i> Registrar pago</button>
+</form>
+</div>
+{% if info %}
+<div class="col-lg-5"><div class="card card-body small">
+  <h6>{{ info }}</h6>
+  <div>Deuda total: <strong>{{ info.deuda_total|moneda }}</strong></div>
+  <div>Vencida: {{ info.deuda_vencida|moneda }}</div>
+</div></div>
+{% endif %}
+</div>
+{% endblock %}
