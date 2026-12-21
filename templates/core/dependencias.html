@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><div><h4 class="mb-0">Dependencias</h4>
+<div class="small text-muted">Cree las áreas de la empresa y marque qué puede hacer cada una. Cada funcionario recibe los permisos de su dependencia.</div></div>
+{% if perms.core.add_dependencia %}<a href="{% url 'core:dependencia_nueva' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Nueva dependencia</a>{% endif %}</div>
+<div class="card"><table class="table table-sm table-hover mb-0"><thead><tr><th>Código</th><th>Dependencia</th><th>Depende de</th><th>Jefe</th><th>Funcionarios</th><th>Permisos</th><th>Activa</th></tr></thead>
+{% for d in deps %}<tr><td>{{ d.codigo }}</td><td><a href="{% url 'core:dependencia' d.pk %}">{{ d.nombre }}</a></td><td>{{ d.padre.nombre|default:"—" }}</td><td>{{ d.jefe|default:"—" }}</td>
+<td class="small">{% for f in d.funcionarios.all %}{{ f.usuario.username }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td><td>{{ d.grupo.permissions.count }}</td><td>{% if d.activa %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle text-muted"></i>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-muted text-center">No hay dependencias.</td></tr>{% endfor %}</table></div>
+{% endblock %}

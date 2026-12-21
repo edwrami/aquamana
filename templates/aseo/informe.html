@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"><h4 class="mb-0">Informe de aseo</h4>
+<form class="d-flex gap-2 no-print"><select name="periodo" class="form-select form-select-sm" onchange="this.form.submit()">{% for p in periodos %}<option value="{{ p.pk }}" {% if periodo and p.pk == periodo.pk %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+<button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button></form></div>
+<div class="row g-3 mb-3"><div class="col-md-3"><div class="card card-body"><div class="small text-muted">Facturado aseo</div><div class="fs-5 fw-bold">{{ total|moneda }}</div></div></div>
+<div class="col-md-3"><div class="card card-body"><div class="small text-muted">Toneladas facturadas</div><div class="fs-5 fw-bold">{{ toneladas|numero:2 }}</div></div></div></div>
+<div class="card mb-3"><table class="table table-sm mb-0"><thead><tr><th>Uso</th><th>Estrato</th><th>Concepto</th><th class="text-end">Suscriptores</th><th class="text-end">Cantidad</th><th class="text-end">Valor</th></tr></thead>
+{% for f in filas %}<tr><td>{{ f.factura__suscriptor__uso }}</td><td>{{ f.factura__suscriptor__estrato|default:"—" }}</td><td>{{ f.tipo }}</td><td class="text-end">{{ f.n }}</td><td class="text-end">{{ f.cant|numero:2 }}</td><td class="text-end">{{ f.valor|moneda }}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted text-center">Sin facturación de aseo en el periodo.</td></tr>{% endfor %}</table></div>
+{% if tercero %}<div class="card card-body"><h6>Liquidación al prestador {{ tercero.prestador }}</h6>
+<table class="table table-sm w-auto"><tr><td>Facturado por cuenta del prestador</td><td class="text-end">{{ tercero.facturado|moneda }}</td></tr>
+<tr><td>(−) Comisión por facturación y recaudo ({{ tercero.prestador.comision_pct }}%)</td><td class="text-end">{{ tercero.comision|moneda }}</td></tr>
+<tr class="fw-bold"><td>Neto a transferir (según recaudo efectivo)</td><td class="text-end">{{ tercero.neto|moneda }}</td></tr></table>
+<p class="small text-muted mb-0">El giro se hace sobre lo efectivamente recaudado, con una cuenta por pagar en Tesorería contra la cuenta de recaudos a favor de terceros.</p></div>{% endif %}
+{% endblock %}

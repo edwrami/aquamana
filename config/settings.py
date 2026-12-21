@@ -37,15 +37,20 @@ INSTALLED_APPS = [
     "almacen",
     "tesoreria",
     "presupuesto",
+    "aseo",
     "reportes",
+    "sincronizacion",
+    "movil",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "core.auditoria.AuditoriaMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -63,6 +68,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.empresa",
+                "sincronizacion.context_processors.estado",
             ],
         },
     },
@@ -70,19 +76,40 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# Base de datos: Supabase (PostgreSQL) si DATABASE_URL está definida en .env; si no, SQLite local.
+# ------------------------------------------------------------------------------------------- bases de datos
+# SIAA_MODO:
+#   servidor -> la base principal es local (este PC es el servidor de la oficina); funciona sin internet.
+#               Un proceso aparte (python manage.py sincronizar --continuo) copia todo a Supabase cuando hay
+#               conexión y trae las lecturas tomadas con la app Android.
+#   nube     -> trabaja directo sobre Supabase (necesita internet todo el tiempo).
+#   local    -> solo base local, sin Supabase (pruebas o instalaciones aisladas).
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
-if DATABASE_URL:
+SIAA_MODO = os.environ.get("SIAA_MODO", "servidor" if DATABASE_URL else "local")
+BD_LOCAL = Path(os.environ.get("SIAA_BD_LOCAL") or (BASE_DIR / "datos" / "siaa.sqlite3"))
+if SIAA_MODO == "local" and not os.environ.get("SIAA_BD_LOCAL") and (BASE_DIR / "db.sqlite3").exists():
+    BD_LOCAL = BASE_DIR / "db.sqlite3"  # compatibilidad con instalaciones anteriores
+BD_LOCAL.parent.mkdir(parents=True, exist_ok=True)
+
+_sqlite = {
+    "ENGINE": "django.db.backends.sqlite3",
+    "NAME": BD_LOCAL,
+    # WAL permite que varios usuarios de la red lean mientras otro escribe; IMMEDIATE evita bloqueos.
+    "OPTIONS": {"timeout": 30, "transaction_mode": "IMMEDIATE",
+                "init_command": "PRAGMA journal_mode=WAL;PRAGMA synchronous=NORMAL;PRAGMA foreign_keys=ON"},
+}
+if SIAA_MODO == "nube" and DATABASE_URL:
     import dj_database_url
 
     DATABASES = {"default": dj_database_url.parse(DATABASE_URL, conn_max_age=60, conn_health_checks=True)}
 else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
-        }
-    }
+    DATABASES = {"default": _sqlite}
+    if SIAA_MODO == "servidor" and DATABASE_URL:
+        import dj_database_url
+
+        nube = dj_database_url.parse(DATABASE_URL, conn_max_age=0)
+        nube.setdefault("OPTIONS", {})["connect_timeout"] = 8
+        nube["TEST"] = {"MIRROR": "default"}
+        DATABASES["nube"] = nube
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -132,7 +159,7 @@ SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("NEXT_PU
 SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "aquamana")
 STORAGES = {
     "default": {"BACKEND": "core.storage.EspejoStorage"},
-    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

@@ -64,6 +64,8 @@ class DetalleFactura(models.Model):
         ("COM_ACU", "Consumo complementario acueducto"), ("SUN_ACU", "Consumo suntuario acueducto"),
         ("CF_ALC", "Cargo fijo alcantarillado"), ("BAS_ALC", "Consumo básico alcantarillado"),
         ("COM_ALC", "Consumo complementario alcantarillado"), ("SUN_ALC", "Consumo suntuario alcantarillado"),
+        ("CF_ASE", "Aseo cargo fijo"), ("VAR_ASE", "Aseo cargo variable"), ("APR_ASE", "Aseo aprovechamiento"),
+        ("ASEO_TERCERO", "Aseo (recaudo para el prestador)"),
         ("SUBSIDIO", "Subsidio"), ("CONTRIBUCION", "Contribución de solidaridad"),
         ("INTERES_MORA", "Intereses de mora"), ("CUOTA_CAPITAL", "Cuota acuerdo de pago (capital)"),
         ("CUOTA_INTERES", "Cuota acuerdo de pago (interés)"), ("CARGO_ADICIONAL", "Otros cobros"),

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h4>Auditoría</h4>
+<form class="card card-body mb-3 py-2"><div class="row g-2">
+<div class="col-md-2"><input name="usuario" value="{{ g.usuario }}" class="form-control form-control-sm" placeholder="Usuario"></div>
+<div class="col-md-2"><input name="modelo" value="{{ g.modelo }}" class="form-control form-control-sm" placeholder="Tabla (ej. facturacion)"></div>
+<div class="col-md-2"><select name="accion" class="form-select form-select-sm"><option value="">Acción</option><option value="C">Creó</option><option value="M">Modificó</option><option value="B">Borró</option><option value="I">Ingresó</option></select></div>
+<div class="col-md-2"><input name="q" value="{{ g.q }}" class="form-control form-control-sm" placeholder="Texto"></div>
+<div class="col-md-2"><input type="date" name="desde" value="{{ g.desde }}" class="form-control form-control-sm"></div>
+<div class="col-md-1"><input type="date" name="hasta" value="{{ g.hasta }}" class="form-control form-control-sm"></div>
+<div class="col-md-1"><button class="btn btn-sm btn-primary">Buscar</button></div></div></form>
+<div class="card"><table class="table table-sm mb-0 small"><thead><tr><th>Fecha</th><th>Usuario</th><th>IP</th><th>Acción</th><th>Tabla</th><th>Registro</th><th>Descripción</th></tr></thead>
+{% for r in registros %}<tr><td>{{ r.fecha|date:"d/m/Y H:i:s" }}</td><td>{{ r.usuario }}</td><td>{{ r.ip }}</td><td>{{ r.get_accion_display }}</td><td>{{ r.modelo }}</td><td>{{ r.objeto_id }}</td><td>{% if r.datos %}<details><summary>{{ r.descripcion }}</summary><pre class="small mb-0">{{ r.datos|pprint }}</pre></details>{% else %}{{ r.descripcion }}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-muted text-center">Sin registros.</td></tr>{% endfor %}</table></div>
+<p class="small text-muted mt-2">Se muestran los últimos 500 registros que cumplen el filtro.</p>
+{% endblock %}

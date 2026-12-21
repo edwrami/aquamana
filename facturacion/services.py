@@ -35,8 +35,9 @@ def generar_factura(suscriptor, periodo, usuario=None, empresa=None):
         raise ErrorFacturacion(f"{suscriptor.codigo} ya tiene factura en {periodo}.")
     if suscriptor.estado not in Suscriptor.ESTADOS_FACTURABLES:
         raise ErrorFacturacion(f"{suscriptor.codigo} está {suscriptor.get_estado_display().lower()}.")
-    tarifa = Tarifa.para(suscriptor.uso, suscriptor.estrato, periodo.fecha_fin)
-    if not tarifa:
+    agua = suscriptor.servicio_acueducto or suscriptor.servicio_alcantarillado
+    tarifa = Tarifa.para(suscriptor.uso, suscriptor.estrato, periodo.fecha_fin) if agua else None
+    if agua and not tarifa:
         raise ErrorFacturacion(f"No hay tarifa vigente para {suscriptor.clase_uso} ({suscriptor.codigo}).")
 
     # 1. Consumo
@@ -49,7 +50,15 @@ def generar_factura(suscriptor, periodo, usuario=None, empresa=None):
         consumo, tipo_consumo = consumo_promedio(suscriptor, periodo, empresa.meses_promedio), "ESTIMADO"
 
     # 2. Servicios (cargo fijo, rangos, subsidio / contribución)
-    lineas = liquidar(tarifa, consumo, empresa, suscriptor.servicio_acueducto, suscriptor.servicio_alcantarillado)
+    lineas = liquidar(tarifa, consumo, empresa, suscriptor.servicio_acueducto,
+                      suscriptor.servicio_alcantarillado) if agua else []
+    if suscriptor.servicio_aseo and empresa.servicio_aseo:
+        from aseo.calculo import SinTarifaAseo
+        from aseo.calculo import liquidar as liquidar_aseo
+        try:
+            lineas += liquidar_aseo(suscriptor, periodo.fecha_fin)
+        except SinTarifaAseo as e:
+            raise ErrorFacturacion(str(e))
 
     # 3. Intereses de mora sobre saldo vencido
     vencido = (suscriptor.facturas_pendientes().filter(fecha_vencimiento__lt=periodo.fecha_emision)

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h4>Sincronización con la nube</h4>
+<p class="small text-muted">Este computador es el servidor de la oficina: todo se guarda primero aquí, con o sin internet. Cuando hay conexión los cambios se copian a Supabase y se reciben las lecturas tomadas con la app.</p>
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Conexión</div><div class="fs-5 fw-bold {% if conexion == 'en linea' %}text-success{% else %}text-danger{% endif %}">{{ conexion|capfirst }}</div></div></div>
+  <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Cambios por enviar</div><div class="fs-5 fw-bold">{{ pendientes }}</div></div></div>
+  <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Última sincronización</div><div class="fw-bold">{{ ultimo_ok|default:"—" }}</div></div></div>
+  <div class="col-md-3 d-flex align-items-center"><form method="post">{% csrf_token %}<button class="btn btn-primary" {% if not hay_nube %}disabled{% endif %}><i class="bi bi-arrow-repeat"></i> Sincronizar ahora</button></form></div>
+</div>
+{% if errores %}<h6>Registros con error (se reintentan solos)</h6>
+<div class="card"><table class="table table-sm mb-0 small"><thead><tr><th>Tabla</th><th>Registro</th><th>Intentos</th><th>Error</th></tr></thead>
+{% for e in errores %}<tr><td>{{ e.tabla }}</td><td>{{ e.registro }}</td><td>{{ e.intentos }}</td><td>{{ e.error|truncatechars:200 }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}

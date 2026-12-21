@@ -26,14 +26,26 @@ class Command(BaseCommand):
         from suscriptores.models import Suscriptor
 
         if not Suscriptor.objects.exists():
-            self.stdout.write("Base de datos vacía: cargando parámetros y datos de demostración...")
-            call_command("cargar_demo")
+            from sincronizacion import motor
+            nube_con_datos = False
+            if motor.hay_nube() and motor.nube_disponible():
+                try:
+                    nube_con_datos = Suscriptor.objects.using("nube").exists()
+                except Exception:
+                    nube_con_datos = False
+            if nube_con_datos:
+                self.stdout.write("Base local vacía: descargando la información de Supabase...")
+                call_command("sincronizar", descargar_todo=True)
+            else:
+                self.stdout.write("Base de datos vacía: cargando parámetros y datos de demostración...")
+                call_command("cargar_demo")
 
         call_command("sincronizar_archivos")
         self.respaldo()
 
     def respaldo(self):
         hoy = datetime.date.today().strftime("%Y-%m-%d")
+        self.copia_base(hoy)
         destino = settings.RESPALDOS_DIR / f"siaa_{hoy}.json"
         if destino.exists():
             return
@@ -49,3 +61,21 @@ class Command(BaseCommand):
         for a in antiguos:
             a.unlink()
         self.stdout.write(self.style.SUCCESS(f"Respaldo guardado: {destino}"))
+
+    def copia_base(self, hoy):
+        """Copia exacta de la base local SQLite (sirve para restaurar el servidor completo)."""
+        import sqlite3
+
+        if settings.DATABASES["default"]["ENGINE"] != "django.db.backends.sqlite3":
+            return
+        destino = settings.RESPALDOS_DIR / f"siaa_{hoy}.sqlite3"
+        if destino.exists():
+            return
+        origen = sqlite3.connect(str(settings.DATABASES["default"]["NAME"]))
+        copia = sqlite3.connect(str(destino))
+        with copia:
+            origen.backup(copia)
+        origen.close()
+        copia.close()
+        for a in sorted(settings.RESPALDOS_DIR.glob("siaa_*.sqlite3"))[:-CONSERVAR]:
+            a.unlink()

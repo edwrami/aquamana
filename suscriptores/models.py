@@ -61,6 +61,7 @@ class Suscriptor(models.Model):
                                                help_text="Obligatorio para uso residencial.")
     servicio_acueducto = models.BooleanField("Acueducto", default=True)
     servicio_alcantarillado = models.BooleanField("Alcantarillado", default=True)
+    servicio_aseo = models.BooleanField("Aseo", default=False)
     estado = models.CharField(max_length=12, choices=ESTADOS, default=ACTIVO)
     saldo_favor = models.DecimalField("Saldo a favor", max_digits=14, decimal_places=2, default=Decimal("0"))
     fecha_vinculacion = models.DateField("Fecha de vinculación", default=timezone.localdate)
@@ -80,7 +81,7 @@ class Suscriptor(models.Model):
     def clean(self):
         if self.uso == RESIDENCIAL and not self.estrato:
             raise ValidationError({"estrato": "El uso residencial requiere estrato."})
-        if not (self.servicio_acueducto or self.servicio_alcantarillado):
+        if not (self.servicio_acueducto or self.servicio_alcantarillado or self.servicio_aseo):
             raise ValidationError("El suscriptor debe tener al menos un servicio.")
 
     def save(self, *args, **kwargs):

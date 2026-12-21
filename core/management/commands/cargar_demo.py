@@ -122,9 +122,12 @@ class Command(BaseCommand):
                 ("Equipo de transporte", 120, True, "1675", "1540")]:
             GrupoActivo.objects.get_or_create(nombre=nombre, defaults={
                 "vida_util_meses": vida, "depreciable": dep, "cuenta_activo": cuenta(cgn_cod if cgn else niif_cod)})
-        for nombre, patrones in ROLES.items():
+        from core.models import Dependencia
+        for i, (nombre, patrones) in enumerate(ROLES.items(), start=1):
             g, _ = Group.objects.get_or_create(name=nombre)
-            g.permissions.set(permisos(patrones))
+            g.permissions.add(*permisos(patrones))  # solo agrega: respeta lo que el administrador personalizó
+            if not Dependencia.objects.filter(grupo=g).exists():
+                Dependencia.objects.create(codigo=str(100 * i), nombre=nombre, grupo=g)
         if not User.objects.filter(username="admin").exists():
             User.objects.create_superuser("admin", "", "admin123", first_name="Administrador")
             self.stdout.write("Usuario administrador: admin / admin123")
@@ -160,6 +163,9 @@ class Command(BaseCommand):
                 u.set_password("demo12345")
                 u.save()
             u.groups.add(Group.objects.get(name=rol))
+            from core.models import Dependencia, PerfilUsuario
+            PerfilUsuario.objects.get_or_create(usuario=u, defaults={
+                "dependencia": Dependencia.objects.filter(nombre=rol).first(), "cargo": rol})
             usuarios[username] = u
 
         barrios = [Barrio.objects.create(nombre=n, sector=s, zona=z) for n, s, z in [

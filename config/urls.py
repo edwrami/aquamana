@@ -27,6 +27,8 @@ urlpatterns = [
     path("almacen/", include("almacen.urls")),
     path("tesoreria/", include("tesoreria.urls")),
     path("presupuesto/", include("presupuesto.urls")),
+    path("sincronizacion/", include("sincronizacion.urls")),
+    path("aseo/", include("aseo.urls")),
     path("reportes/", include("reportes.urls")),
     path("api/", include("lecturas.api_urls")),
     path("archivos/<path:ruta>", archivo, name="archivo"),

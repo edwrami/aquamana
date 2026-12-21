@@ -7,3 +7,5 @@ staticfiles/
 .env
 .venv/
 venv/
+datos/
+servidor.txt

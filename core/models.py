@@ -106,3 +106,78 @@ class Consecutivo(models.Model):
             numero = obj.valor
         prefijo = prefijo if prefijo is not None else clave
         return f"{prefijo}-{numero:0{ancho}d}"
+
+
+class Dependencia(models.Model):
+    """Área de la organización (gerencia, comercial, almacén, tesorería...). La crea el administrador y define
+    qué puede hacer: sus permisos se guardan en un grupo de Django que se asigna a sus funcionarios."""
+
+    codigo = models.CharField("Código (TRD)", max_length=20, unique=True,
+                              help_text="Código de la dependencia para la tabla de retención documental.")
+    nombre = models.CharField(max_length=120, unique=True)
+    descripcion = models.TextField("Funciones", blank=True)
+    padre = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="hijas",
+                              verbose_name="Depende de")
+    jefe = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                             verbose_name="Jefe / responsable")
+    grupo = models.OneToOneField("auth.Group", on_delete=models.PROTECT, related_name="dependencia",
+                                 editable=False)
+    solo_sus_registros = models.BooleanField(
+        "Solo ve los documentos de su dependencia", default=False,
+        help_text="En correspondencia, PQR asignadas y solicitudes de almacén ve solo lo de su dependencia.")
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["codigo"]
+        verbose_name = "dependencia"
+        verbose_name_plural = "dependencias"
+
+    def __str__(self):
+        return f"{self.codigo} {self.nombre}"
+
+    def save(self, *args, **kwargs):
+        from django.contrib.auth.models import Group
+        if not self.grupo_id:
+            self.grupo = Group.objects.get_or_create(name=self.nombre[:150])[0]
+        elif self.grupo.name != self.nombre[:150]:
+            self.grupo.name = self.nombre[:150]
+            self.grupo.save(update_fields=["name"])
+        super().save(*args, **kwargs)
+
+
+class PerfilUsuario(models.Model):
+    usuario = models.OneToOneField("auth.User", on_delete=models.CASCADE, related_name="perfil")
+    dependencia = models.ForeignKey(Dependencia, on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name="funcionarios")
+    cargo = models.CharField(max_length=120, blank=True)
+    documento = models.CharField("Documento de identidad", max_length=20, blank=True)
+    telefono = models.CharField(max_length=50, blank=True)
+
+    class Meta:
+        verbose_name = "perfil de usuario"
+        verbose_name_plural = "perfiles de usuario"
+
+    def __str__(self):
+        return f"{self.usuario} - {self.dependencia or 'sin dependencia'}"
+
+
+class Auditoria(models.Model):
+    """Rastro de auditoría: quién creó, modificó o borró cada registro y cuándo."""
+
+    ACCIONES = [("C", "Creó"), ("M", "Modificó"), ("B", "Borró"), ("I", "Ingresó"), ("S", "Salió")]
+    fecha = models.DateTimeField(auto_now_add=True, db_index=True)
+    usuario = models.CharField(max_length=150, blank=True, db_index=True)
+    ip = models.CharField(max_length=45, blank=True)
+    accion = models.CharField(max_length=1, choices=ACCIONES)
+    modelo = models.CharField(max_length=100, db_index=True)
+    objeto_id = models.CharField(max_length=64, blank=True)
+    descripcion = models.CharField(max_length=255, blank=True)
+    datos = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["-fecha"]
+        verbose_name = "registro de auditoría"
+        verbose_name_plural = "auditoría"
+
+    def __str__(self):
+        return f"{self.fecha:%Y-%m-%d %H:%M} {self.usuario} {self.get_accion_display()} {self.modelo} {self.objeto_id}"
