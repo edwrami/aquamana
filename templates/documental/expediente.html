@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print"><h4 class="mb-0">Expediente {{ e.codigo }} <span class="badge text-bg-secondary">{{ e.get_estado_display }}</span></h4>
+<div class="d-flex gap-2">{% if e.estado == 'ABIERTO' and perms.documental.change_expediente %}<form method="post">{% csrf_token %}<button name="accion" value="cerrar" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Cerrar el expediente? No se podrán agregar documentos.')">Cerrar expediente</button></form>{% endif %}
+<a href="{% url 'documental:expediente_editar' e.pk %}" class="btn btn-sm btn-outline-primary">Editar</a><button onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i> Índice / hoja de control</button></div></div>
+<div class="card card-body small mb-3">
+<div class="text-center d-none d-print-block mb-2"><b>{{ empresa.nombre }}</b><br><b>ÍNDICE DEL EXPEDIENTE / HOJA DE CONTROL</b></div>
+<div class="row g-2"><div class="col-md-6"><b>Nombre:</b> {{ e.nombre }}</div><div class="col-md-3"><b>Dependencia:</b> {{ e.dependencia }}</div><div class="col-md-3"><b>Serie / subserie:</b> {{ e.subserie }}</div>
+<div class="col-md-3"><b>Apertura:</b> {{ e.fecha_apertura|date:"d/m/Y" }}</div><div class="col-md-3"><b>Cierre:</b> {{ e.fecha_cierre|date:"d/m/Y"|default:"—" }}</div><div class="col-md-3"><b>Folios:</b> {{ e.folios }}</div><div class="col-md-3"><b>Soporte:</b> {{ e.get_soporte_display }}</div>
+<div class="col-md-3"><b>Caja / carpeta:</b> {{ e.caja|default:"—" }} / {{ e.carpeta|default:"—" }}</div><div class="col-md-3"><b>Ubicación:</b> {{ e.ubicacion|default:"—" }}</div>
+{% if trd %}<div class="col-md-6"><b>TRD:</b> gestión {{ trd.anios_gestion }} años · central {{ trd.anios_central }} años · {{ trd.get_disposicion_display }}</div>{% endif %}</div></div>
+<div class="card mb-3"><table class="table table-sm mb-0 small"><thead><tr><th>Orden</th><th>Tipo documental</th><th>Asunto</th><th>Fecha</th><th>Folios</th><th>Huella SHA-256</th><th class="no-print"></th></tr></thead>
+{% for d in docs %}<tr><td>{{ d.orden }}</td><td>{{ d.tipo_documental }}</td><td>{{ d.asunto }}{% if d.radicado %} ({{ d.radicado.numero }}){% endif %}</td><td>{{ d.fecha|date:"d/m/Y" }}</td><td>{{ d.folios }}</td><td><code class="small">{{ d.huella|truncatechars:20 }}</code></td><td class="no-print">{% if d.archivo %}<a href="{{ d.archivo.url }}" target="_blank">Abrir</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-muted">Sin documentos.</td></tr>{% endfor %}</table></div>
+<div class="row g-3 no-print">
+{% if e.estado == 'ABIERTO' and perms.documental.add_documento %}<div class="col-lg-7"><form method="post" enctype="multipart/form-data" class="card card-body">{% csrf_token %}<h6>Agregar documento</h6>
+<div class="row g-2">{% for f in form %}<div class="col-md-6"><label class="form-label small">{{ f.label }}</label>{{ f }}{% for x in f.errors %}<div class="text-danger small">{{ x }}</div>{% endfor %}</div>{% endfor %}</div>
+<button name="accion" value="documento" class="btn btn-primary btn-sm mt-2">Agregar</button></form></div>{% endif %}
+<div class="col-lg-5"><div class="card card-body"><h6>Préstamos</h6>
+{% for p in prestamos %}<div class="small">{{ p.fecha|date:"d/m/Y" }} {{ p.solicitante }} — {{ p.get_estado_display }}{% if p.devuelto_el %} {{ p.devuelto_el|date:"d/m/Y" }}{% endif %}</div>{% empty %}<div class="small text-muted">Sin préstamos.</div>{% endfor %}
+{% if perms.documental.add_prestamo %}<form method="post" class="mt-2 d-flex flex-wrap gap-2">{% csrf_token %}<select name="solicitante" class="form-select form-select-sm">{% for u in usuarios %}<option value="{{ u.pk }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select>
+<input type="date" name="devolver_el" class="form-control form-control-sm" required><button name="accion" value="prestar" class="btn btn-sm btn-outline-primary">Prestar</button><button name="accion" value="devolver" class="btn btn-sm btn-outline-success">Registrar devolución</button></form>{% endif %}</div></div></div>
+{% endblock %}

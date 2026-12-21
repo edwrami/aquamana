@@ -65,6 +65,16 @@
   <a href="{% url 'pqr:pqr_lista' %}" class="{% if '/pqr/' in p %}activo{% endif %}"><i class="bi bi-chat-left-text"></i> PQR</a>
   {% endif %}
 
+  {% if perms.documental.view_radicado or perms.documental.view_expediente %}
+  <div class="seccion">Gestión documental</div>
+  {% if perms.documental.view_radicado %}<a href="{% url 'documental:bandeja' %}" class="{% if '/documental/bandeja' in p or '/documental/radica' in p %}activo{% endif %}"><i class="bi bi-envelope-paper"></i> Correspondencia</a>{% endif %}
+  {% if perms.documental.view_expediente %}<a href="{% url 'documental:expediente_lista' %}" class="{% if '/documental/expediente' in p %}activo{% endif %}"><i class="bi bi-folder2-open"></i> Expedientes</a>
+  <a href="{% url 'documental:transferencia_lista' %}" class="{% if '/documental/transferencia' in p %}activo{% endif %}"><i class="bi bi-box-arrow-right"></i> Transferencias (FUID)</a>
+  <a href="{% url 'documental:prestamo_lista' %}" class="{% if '/documental/prestamo' in p %}activo{% endif %}"><i class="bi bi-arrow-repeat"></i> Préstamos</a>
+  <a href="{% url 'documental:serie_lista' %}" class="{% if '/documental/serie' in p or '/documental/subserie' in p or '/documental/trd' in p or '/documental/retencion' in p %}activo{% endif %}"><i class="bi bi-table"></i> Series y TRD</a>
+  <a href="{% url 'documental:tipotramite_lista' %}" class="{% if '/documental/tipotramite' in p %}activo{% endif %}"><i class="bi bi-hourglass"></i> Términos de respuesta</a>{% endif %}
+  {% endif %}
+
   {% if perms.operaciones.view_ordentrabajo %}
   <div class="seccion">Operaciones</div>
   <a href="{% url 'operaciones:ordentrabajo_lista' %}" class="{% if '/orden' in p %}activo{% endif %}"><i class="bi bi-tools"></i> Órdenes de trabajo</a>

@@ -18,11 +18,11 @@ from contabilidad.puc import PUC_BASICO
 from core.models import Empresa
 
 APPS = ["core", "suscriptores", "tarifas", "lecturas", "facturacion", "recaudo", "cartera", "pqr",
-        "operaciones", "contabilidad", "almacen", "tesoreria", "presupuesto"]
+        "operaciones", "contabilidad", "almacen", "tesoreria", "presupuesto", "aseo", "documental"]
 
 ROLES = {
     "Gerente / Administrador": [f"{a}.*" for a in APPS],
-    "Comercial y facturación": ["suscriptores.*", "tarifas.view_*", "lecturas.*", "facturacion.*", "cartera.*",
+    "Comercial y facturación": ["suscriptores.*", "aseo.*", "tarifas.view_*", "lecturas.*", "facturacion.*", "cartera.*",
                                 "pqr.view_*", "pqr.add_pqr", "operaciones.view_*", "operaciones.add_ordentrabajo",
                                 "recaudo.view_*"],
     "Lector de medidores": ["lecturas.view_*", "lecturas.add_lectura", "lecturas.change_lectura",
@@ -34,9 +34,11 @@ ROLES = {
                               "operaciones.change_material", "operaciones.view_movimientoinventario",
                               "operaciones.view_ordentrabajo", "contabilidad.view_tercero", "contabilidad.add_tercero",
                               "tesoreria.view_conceptoretencion", "presupuesto.view_registropresupuestal"],
+    "Gestión documental y archivo": ["documental.*", "suscriptores.view_suscriptor", "pqr.view_pqr"],
     "Presupuesto": ["presupuesto.*", "contabilidad.view_tercero", "contabilidad.add_tercero",
                     "tesoreria.view_cuentaporpagar", "tesoreria.view_egreso"],
-    "Atención al usuario (PQR)": ["pqr.*", "suscriptores.view_*", "suscriptores.change_suscriptor",
+    "Atención al usuario (PQR)": ["pqr.*", "documental.view_radicado", "documental.add_radicado",
+                                  "documental.change_radicado", "documental.view_expediente", "suscriptores.view_*", "suscriptores.change_suscriptor",
                                   "facturacion.view_*", "lecturas.view_*", "operaciones.view_ordentrabajo",
                                   "operaciones.add_ordentrabajo", "recaudo.view_*"],
     "Operaciones y mantenimiento": ["operaciones.*", "suscriptores.view_*", "suscriptores.add_medidor",
@@ -110,6 +112,8 @@ class Command(BaseCommand):
         VigenciaFiscal.objects.get_or_create(anio=2026, defaults={
             "uvt": Decimal("52374"), "norma_uvt": "Resolución DIAN 000238 de 2025", "smmlv": Decimal("0")})
         cargar_conceptos()
+        from documental.semillas import cargar as cargar_documental
+        cargar_documental()
         Bodega.principal()
         cgn = empresa.marco_contable == "CGN_EMPRESAS"
         for nombre, vida, dep, cgn_cod, niif_cod in [

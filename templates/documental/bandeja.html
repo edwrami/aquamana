@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"><h4 class="mb-0">Correspondencia</h4>
+<div class="d-flex gap-2">{% if perms.documental.add_radicado %}<a class="btn btn-primary btn-sm" href="{% url 'documental:radicar' %}?tipo=E"><i class="bi bi-inbox"></i> Radicar entrada</a>
+<a class="btn btn-outline-primary btn-sm" href="{% url 'documental:radicar' %}?tipo=S"><i class="bi bi-send"></i> Radicar salida</a>
+<a class="btn btn-outline-primary btn-sm" href="{% url 'documental:radicar' %}?tipo=I"><i class="bi bi-arrow-left-right"></i> Interna</a>{% endif %}</div></div>
+<form class="card card-body mb-3 py-2"><div class="row g-2">
+<div class="col-md-4"><input name="q" value="{{ g.q }}" class="form-control form-control-sm" placeholder="Número, asunto, remitente, documento"></div>
+<div class="col-md-2"><select name="estado" class="form-select form-select-sm" onchange="this.form.submit()"><option value="pendientes" {% if estado == 'pendientes' %}selected{% endif %}>Pendientes</option><option value="" {% if not estado %}selected{% endif %}>Todos</option>{% for k, v in estados %}<option value="{{ k }}" {% if estado == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+<div class="col-md-2"><select name="tipo" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">Entrada, salida e interna</option><option value="E" {% if g.tipo == 'E' %}selected{% endif %}>Entrada</option><option value="S" {% if g.tipo == 'S' %}selected{% endif %}>Salida</option><option value="I" {% if g.tipo == 'I' %}selected{% endif %}>Interna</option></select></div>
+<div class="col-md-2 form-check ms-2 mt-1"><input type="checkbox" name="mios" value="1" class="form-check-input" {% if g.mios %}checked{% endif %} onchange="this.form.submit()"> <label class="form-check-label small">Asignados a mí</label></div>
+<div class="col-auto"><button class="btn btn-sm btn-secondary"><i class="bi bi-search"></i></button></div></div></form>
+<div class="card"><table class="table table-sm table-hover mb-0 small"><thead><tr><th>Radicado</th><th>Fecha</th><th>Remitente</th><th>Asunto</th><th>Dependencia</th><th>Responsable</th><th>Vence</th><th>Estado</th></tr></thead>
+{% for r in radicados %}{% with d=r.dias_restantes %}<tr class="{% if d is not None and d < 0 %}table-danger{% elif d is not None and d <= 3 %}table-warning{% endif %}">
+<td><a href="{% url 'documental:radicado' r.pk %}">{{ r.numero }}</a></td><td>{{ r.fecha|date:"d/m/Y H:i" }}</td><td>{{ r.remitente|truncatechars:30 }}</td><td>{{ r.asunto|truncatechars:50 }}</td><td>{{ r.dependencia.nombre }}</td><td>{{ r.responsable|default:"—" }}</td>
+<td>{{ r.vencimiento|date:"d/m/Y"|default:"—" }}{% if d is not None %} <span class="badge text-bg-{% if d < 0 %}danger{% elif d <= 3 %}warning{% else %}light{% endif %}">{% if d < 0 %}vencido {{ d }}{% else %}{{ d }} días{% endif %}</span>{% endif %}</td><td>{{ r.get_estado_display }}</td></tr>{% endwith %}
+{% empty %}<tr><td colspan="8" class="text-muted text-center">No hay radicados.</td></tr>{% endfor %}</table></div>
+{% endblock %}

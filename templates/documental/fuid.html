@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print"><h4 class="mb-0">{{ t }} <span class="badge text-bg-secondary">{{ t.get_estado_display }}</span></h4>
+<div class="d-flex gap-2">{% if t.estado == 'PREPARACION' and perms.documental.change_transferencia %}<form method="post">{% csrf_token %}<button name="accion" value="ejecutar" class="btn btn-sm btn-primary" onclick="return confirm('¿Ejecutar? Cambia el estado de los expedientes.')">Ejecutar</button></form>{% endif %}
+<button onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i> FUID</button></div></div>
+<div class="card card-body"><div class="text-center mb-2"><b>{{ empresa.nombre }}</b><br><b>FORMATO ÚNICO DE INVENTARIO DOCUMENTAL (FUID)</b><br>{{ t.get_tipo_display }} · Dependencia: {{ t.dependencia }} · Fecha: {{ t.fecha|date:"d/m/Y" }} {% if t.acta %}· {{ t.acta }}{% endif %}</div>
+<table class="table table-sm table-bordered small"><thead><tr><th>No.</th><th>Código</th><th>Nombre del expediente</th><th>Fecha inicial</th><th>Fecha final</th><th>Caja</th><th>Carpeta</th><th>Folios</th><th>Soporte</th><th>Notas</th></tr></thead>
+{% for e in exps %}<tr><td>{{ forloop.counter }}</td><td>{{ e.codigo }}</td><td>{{ e.nombre }}</td><td>{{ e.fecha_apertura|date:"d/m/Y" }}</td><td>{{ e.fecha_cierre|date:"d/m/Y"|default:"" }}</td><td>{{ e.caja }}</td><td>{{ e.carpeta }}</td><td>{{ e.folios }}</td><td>{{ e.get_soporte_display }}</td><td>{{ e.observacion|truncatechars:40 }}</td></tr>
+{% empty %}<tr><td colspan="10" class="text-muted">Agregue los expedientes.</td></tr>{% endfor %}</table>
+<div class="row mt-4 text-center small"><div class="col">______________________<br>Entregado por</div><div class="col">______________________<br>Recibido por</div></div></div>
+{% if t.estado == 'PREPARACION' and candidatos %}<form method="post" class="card card-body mt-3 no-print">{% csrf_token %}<h6>Expedientes que pueden incluirse</h6>
+{% for e in candidatos %}<div class="form-check small"><input class="form-check-input" type="checkbox" name="exp" value="{{ e.pk }}"> {{ e.codigo }} {{ e.nombre }} ({{ e.fecha_cierre|date:"Y"|default:e.anio }})</div>{% endfor %}
+<button name="accion" value="agregar" class="btn btn-sm btn-outline-primary mt-2">Agregar al inventario</button></form>{% endif %}
+{% endblock %}

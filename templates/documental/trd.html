@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print"><h4 class="mb-0">Tabla de retención documental</h4>
+<form class="d-flex gap-2"><select name="dependencia" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">Todas las dependencias</option>{% for d in deps %}<option value="{{ d.pk }}" {% if dep and d.pk == dep.pk %}selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+<button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button></form></div>
+<div class="card card-body"><div class="text-center mb-2"><b>{{ empresa.nombre }}</b><br><b>TABLA DE RETENCIÓN DOCUMENTAL</b>{% if dep %}<br>Dependencia: {{ dep }}{% endif %}</div>
+<table class="table table-sm table-bordered small"><thead><tr><th rowspan="2">Código</th><th rowspan="2">Series, subseries y tipos documentales</th><th colspan="2" class="text-center">Retención (años)</th><th colspan="4" class="text-center">Disposición final</th><th rowspan="2">Soporte</th><th rowspan="2">Procedimiento</th></tr>
+<tr><th>Gestión</th><th>Central</th><th>CT</th><th>E</th><th>S</th><th>M/D</th></tr></thead>
+{% for f in filas %}<tr>{% if not dep %}{% endif %}<td>{{ f.dependencia.codigo }}.{{ f.subserie.serie.codigo }}.{{ f.subserie.codigo }}</td><td><b>{{ f.subserie.serie.nombre }}</b> / {{ f.subserie.nombre }}<ul class="mb-0">{% for t in f.tipos %}<li>{{ t }}</li>{% endfor %}</ul></td>
+<td class="text-center">{{ f.anios_gestion }}</td><td class="text-center">{{ f.anios_central }}</td>{% for k in "CT,E,S,MD"|cut:"" %}{% endfor %}
+<td class="text-center">{% if f.disposicion == 'CT' %}X{% endif %}</td><td class="text-center">{% if f.disposicion == 'E' %}X{% endif %}</td><td class="text-center">{% if f.disposicion == 'S' %}X{% endif %}</td><td class="text-center">{% if f.disposicion == 'MD' %}X{% endif %}</td>
+<td>{{ f.get_soporte_display }}</td><td>{{ f.procedimiento }}</td></tr>{% empty %}<tr><td colspan="10" class="text-muted">Sin filas en la TRD.</td></tr>{% endfor %}</table>
+<div class="row mt-4 text-center small"><div class="col">______________________<br>Secretario(a) del Comité de Archivo</div><div class="col">______________________<br>Jefe de la dependencia</div></div></div>
+{% endblock %}

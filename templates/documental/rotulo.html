@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rótulo {{ r.numero }}</title>
+<style>body{font-family:Arial,sans-serif;margin:0}.r{border:1px solid #000;width:8.5cm;padding:6px;font-size:11px}.n{font-size:16px;font-weight:bold}</style></head>
+<body onload="window.print()"><div class="r"><div><b>{{ empresa.nombre }}</b></div><div class="n">Radicado {{ r.numero }}</div>
+<div>Fecha: {{ r.fecha|date:"d/m/Y H:i:s" }} · Folios: {{ r.folios }}{% if r.anexos %} · Anexos: {{ r.anexos }}{% endif %}</div>
+<div>{% if r.tipo == 'E' %}Remite: {{ r.remitente|truncatechars:45 }}{% else %}Destino: {{ r.destinatario|truncatechars:45 }}{% endif %}</div>
+<div>Destino interno: {{ r.dependencia.nombre }}</div><div>Radicó: {{ r.radicado_por|default:"" }}{% if r.vencimiento %} · Respuesta antes de: {{ r.vencimiento|date:"d/m/Y" }}{% endif %}</div>
+<div style="font-size:9px">Consulte el estado de su trámite con este número.</div></div></body></html>

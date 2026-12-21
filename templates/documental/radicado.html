@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">Radicado {{ r.numero }} <span class="badge text-bg-secondary">{{ r.get_estado_display }}</span></h4>
+<div class="d-flex gap-2"><a href="{% url 'documental:rotulo' r.pk %}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-upc"></i> Rótulo</a>
+{% if r.tipo == 'E' and not r.respuesta and perms.documental.add_radicado %}<a href="{% url 'documental:radicar' %}?tipo=S&responde={{ r.pk }}" class="btn btn-sm btn-primary">Radicar respuesta</a>{% endif %}</div></div>
+<div class="row g-3"><div class="col-lg-7"><div class="card card-body small">
+<div class="row g-2">
+<div class="col-6"><b>Tipo:</b> {{ r.get_tipo_display }} · {{ r.get_medio_display }}</div><div class="col-6"><b>Fecha:</b> {{ r.fecha|date:"d/m/Y H:i:s" }}</div>
+<div class="col-6"><b>Remitente:</b> {{ r.remitente }} {{ r.identificacion }}</div><div class="col-6"><b>Destinatario:</b> {{ r.destinatario|default:"—" }}</div>
+<div class="col-6"><b>Dirección / correo:</b> {{ r.direccion|default:"—" }}</div><div class="col-6"><b>Dependencia:</b> {{ r.dependencia }}</div>
+<div class="col-12"><b>Asunto:</b> {{ r.asunto }}</div>
+<div class="col-6"><b>Trámite:</b> {{ r.tramite|default:"—" }}</div><div class="col-6"><b>Vence:</b> {{ r.vencimiento|date:"d/m/Y"|default:"—" }}{% if r.dias_restantes is not None %} ({{ r.dias_restantes }} días hábiles){% endif %}</div>
+<div class="col-6"><b>Folios:</b> {{ r.folios }} {{ r.anexos }}</div><div class="col-6"><b>Radicó:</b> {{ r.radicado_por|default:"" }}</div>
+{% if r.suscriptor %}<div class="col-6"><b>Suscriptor:</b> <a href="{% url 'suscriptores:detalle' r.suscriptor.pk %}">{{ r.suscriptor }}</a></div>{% endif %}
+{% if r.expediente %}<div class="col-6"><b>Expediente:</b> <a href="{% url 'documental:expediente' r.expediente.pk %}">{{ r.expediente.codigo }}</a></div>{% endif %}
+{% if r.respuesta %}<div class="col-6"><b>Respondido con:</b> <a href="{% url 'documental:radicado' r.respuesta.pk %}">{{ r.respuesta.numero }}</a> {{ r.fecha_respuesta|date:"d/m/Y" }}</div>{% endif %}
+{% if r.archivo %}<div class="col-12"><a href="{{ r.archivo.url }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-pdf"></i> Ver documento digitalizado</a></div>{% endif %}
+{% if r.observacion %}<div class="col-12"><b>Observación:</b> {{ r.observacion }}</div>{% endif %}
+</div></div></div>
+{% if perms.documental.change_radicado %}<div class="col-lg-5">
+<form method="post" class="card card-body mb-2">{% csrf_token %}<label class="small fw-semibold">Asignar responsable</label><div class="d-flex gap-2"><select name="responsable" class="form-select form-select-sm"><option value="">—</option>{% for u in usuarios %}<option value="{{ u.pk }}" {% if r.responsable_id == u.pk %}selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select><button name="accion" value="asignar" class="btn btn-sm btn-outline-primary">Asignar</button></div></form>
+<form method="post" class="card card-body mb-2">{% csrf_token %}<label class="small fw-semibold">Cambiar estado</label><div class="d-flex gap-2"><select name="estado" class="form-select form-select-sm">{% for k, v in estados %}<option value="{{ k }}" {% if r.estado == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><button name="accion" value="estado" class="btn btn-sm btn-outline-primary">Guardar</button></div></form>
+<form method="post" class="card card-body">{% csrf_token %}<label class="small fw-semibold">Archivar en expediente (abiertos de {{ r.dependencia.nombre }})</label><div class="d-flex gap-2"><select name="expediente" class="form-select form-select-sm">{% for e in expedientes %}<option value="{{ e.pk }}">{{ e.codigo }} {{ e.nombre|truncatechars:40 }}</option>{% endfor %}</select><button name="accion" value="archivar" class="btn btn-sm btn-outline-primary">Archivar</button></div></form>
+</div>{% endif %}</div>
+{% endblock %}

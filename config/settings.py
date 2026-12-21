@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "tesoreria",
     "presupuesto",
     "aseo",
+    "documental",
     "reportes",
     "sincronizacion",
     "movil",
