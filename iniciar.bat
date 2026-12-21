@@ -17,16 +17,22 @@ where git >nul 2>nul && if exist .git (
   git pull --ff-only
 )
 
+if not exist .venv\Scripts\python.exe (
+  echo Creando el entorno de Python de SIAA...
+  python -m venv .venv
+)
+set PY=.venv\Scripts\python.exe
 echo Verificando dependencias...
-python -m pip install -q -r requirements.txt
+%PY% -m pip install -q -r requirements.txt
 
-python manage.py migrate
-python manage.py migrate --database nube 2>nul
-python manage.py preparar_equipo
-python manage.py collectstatic --noinput >nul
+%PY% manage.py migrate
+%PY% manage.py migrate --database nube 2>nul
+%PY% manage.py preparar_equipo
+%PY% manage.py preparar_movil >nul 2>nul
+%PY% manage.py collectstatic --noinput >nul
 
 rem Sincronizacion con Supabase en otra ventana: sigue funcionando sin internet y sube todo al volver
-start "SIAA - Sincronizacion" /min python manage.py sincronizar --continuo
+start "SIAA - Sincronizacion" /min %PY% manage.py sincronizar --continuo
 
 for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do set IP=%%a
 set IP=%IP: =%
@@ -40,4 +46,4 @@ echo   Deje esta ventana abierta. Ctrl+C para detener.
 echo  ============================================================
 echo.
 start "" http://127.0.0.1:8000
-python -m waitress --listen=0.0.0.0:8000 --threads=8 config.wsgi:application
+%PY% -m waitress --listen=0.0.0.0:8000 --threads=8 config.wsgi:application

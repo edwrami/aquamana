@@ -29,27 +29,39 @@ Abra http://127.0.0.1:8000.
 Para una instalación real sin datos de ejemplo use `python manage.py cargar_demo --sin-demo` y
 cambie la clave de `admin`.
 
-## Instalación en cada computador (Supabase)
+## Instalación: servidor de la oficina y equipos clientes
 
-Todos los computadores comparten la misma base de datos PostgreSQL y el Storage `aquamana` en Supabase.
+SIAA trabaja **con o sin internet**. Un computador de la oficina es el servidor: guarda la base de datos local
+(`datos/siaa.sqlite3`) y copia todo a Supabase cuando hay conexión; los demás se conectan a él por la red local.
 
-1. Instale Python 3.11 o superior y Git.
-2. `git clone https://github.com/edwrami/aquamana.git` y entre a la carpeta.
-3. Copie `.env.example` como `.env` y complete la contraseña de la base de datos y `SUPABASE_SERVICE_KEY`.
-   **El archivo `.env` no se sube a GitHub**: páselo a cada computador por un medio privado.
-4. Doble clic en `iniciar.bat`. En cada arranque baja las actualizaciones del repositorio, aplica
-   migraciones, sincroniza archivos y guarda un respaldo.
+**Servidor**
+1. Instale Python 3.11+ y Git. `git clone https://github.com/edwrami/aquamana.git`.
+2. Copie `.env.example` como `.env` y complete la contraseña de Supabase (y opcionalmente `SUPABASE_SERVICE_KEY` y
+   `ANTHROPIC_API_KEY`). **`.env` no se sube a GitHub.**
+3. Doble clic en `iniciar.bat`: crea el entorno `.venv`, instala dependencias, migra la base local y la de la nube,
+   descarga la información de Supabase si la base local está vacía, abre la ventana de **sincronización** (cada
+   30 s; sin internet sigue trabajando y sube al volver) y publica SIAA en `http://IP-del-servidor:8000`.
 
-**Copias locales:** cada computador tiene la carpeta `SIAA_Archivos` en su Escritorio, con:
+**Clientes**: doble clic en `iniciar_cliente.bat` (pide una vez la IP del servidor).
 
-- `archivos/`: fotos y demás archivos subidos. Cada archivo se guarda aquí y se sube al bucket
-  `aquamana` de Supabase. Si no hay internet, queda pendiente y se sube en el siguiente arranque
-  (`python manage.py sincronizar_archivos`). Los archivos subidos desde otros computadores se descargan aquí.
-- `respaldos/`: un respaldo JSON diario de la base de datos (se conservan los últimos 15).
+**App Android de lecturas**: `app_android/` (Kotlin). El APK compilado queda en `Escritorio/SIAA_Archivos/SIAA-Lecturas.apk`.
+Los lectores se crean en Supabase → Authentication. La app trabaja sin señal y envía las lecturas al volver la conexión.
 
-Los datos de demostración se cargan una sola vez, cuando la base de Supabase no tiene suscriptores.
+**Copias locales**: `Escritorio/SIAA_Archivos` (archivos subidos y respaldos diarios de la base).
+
+**Manual de usuario**: dentro de SIAA (menú *Manual de usuario*) y en `docs/manual/`.
 
 ## Módulos
+
+Además de los módulos de la tabla: **Aseo** (CRA 720/2015, aforos, facturación conjunta), **Gestión documental**
+(ventanilla única, plazos en días hábiles con festivos, TRD, expedientes con huella SHA-256, FUID, préstamos),
+**Nómina** (seguridad social, retención procedimiento 1, provisiones, PILA, archivo para nómina electrónica),
+**Cobro persuasivo y coactivo** y **otras carteras**, **PAC**, **Centros de costo**, **Panel gerencial**,
+**Informes a entes de control** (CHIP, CUIPO, SIA, SUI, exógena 1001, formulario 350, ReteICA), módulos opcionales
+de alcaldía (**predial**, **industria y comercio**, **planeación / plan de desarrollo**), **Dependencias y permisos**
+creados por el administrador, **Auditoría** y **Asistente en lenguaje natural** (Claude con internet, Ollama local
+sin internet; solo lectura y respetando los permisos de cada usuario).
+
 
 | Módulo | Contenido |
 |---|---|

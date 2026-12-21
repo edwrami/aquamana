@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
+from core.ayuda import ayuda
 from core.views import archivo
 from reportes.views import dashboard
 
@@ -34,7 +35,10 @@ urlpatterns = [
     path("coactivo/", include("coactivo.urls")),
     path("tributos/", include("tributos.urls")),
     path("planeacion/", include("planeacion.urls")),
+    path("asistente/", include("asistente.urls")),
     path("reportes/", include("reportes.urls")),
     path("api/", include("lecturas.api_urls")),
     path("archivos/<path:ruta>", archivo, name="archivo"),
+    path("ayuda/", ayuda, name="ayuda"),
+    path("ayuda/<str:capitulo>/", ayuda, name="ayuda_capitulo"),
 ]

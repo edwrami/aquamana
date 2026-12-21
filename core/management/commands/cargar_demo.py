@@ -19,7 +19,7 @@ from core.models import Empresa
 
 APPS = ["core", "suscriptores", "tarifas", "lecturas", "facturacion", "recaudo", "cartera", "pqr",
         "operaciones", "contabilidad", "almacen", "tesoreria", "presupuesto", "aseo", "documental", "nomina", "coactivo", "tributos",
-        "planeacion"]
+        "planeacion", "asistente"]
 
 ROLES = {
     "Gerente / Administrador": [f"{a}.*" for a in APPS],
@@ -142,9 +142,12 @@ class Command(BaseCommand):
         from core.models import Dependencia
         for i, (nombre, patrones) in enumerate(ROLES.items(), start=1):
             g, _ = Group.objects.get_or_create(name=nombre)
-            g.permissions.add(*permisos(patrones))  # solo agrega: respeta lo que el administrador personalizó
+            g.permissions.add(*permisos(patrones + ["asistente.add_consultaia"]))  # solo agrega permisos
             if not Dependencia.objects.filter(grupo=g).exists():
-                Dependencia.objects.create(codigo=str(100 * i), nombre=nombre, grupo=g)
+                codigo = 100 * i
+                while Dependencia.objects.filter(codigo=str(codigo)).exists():
+                    codigo += 100
+                Dependencia.objects.create(codigo=str(codigo), nombre=nombre, grupo=g)
         if not User.objects.filter(username="admin").exists():
             User.objects.create_superuser("admin", "", "admin123", first_name="Administrador")
             self.stdout.write("Usuario administrador: admin / admin123")

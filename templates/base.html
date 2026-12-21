@@ -14,6 +14,8 @@
 <nav class="sidebar">
   <div class="marca"><i class="bi bi-droplet-half"></i> SIAA<small>{{ empresa.sigla|default:"Acueducto y Alcantarillado" }}</small></div>
   <a href="{% url 'inicio' %}" class="{% if p == '/' %}activo{% endif %}"><i class="bi bi-speedometer2"></i> Tablero</a>
+  {% if perms.asistente.add_consultaia %}<a href="{% url 'asistente:chat' %}" class="{% if '/asistente/' in p %}activo{% endif %}"><i class="bi bi-stars"></i> Asistente</a>{% endif %}
+  <a href="{% url 'ayuda' %}" class="{% if '/ayuda/' in p %}activo{% endif %}"><i class="bi bi-question-circle"></i> Manual de usuario</a>
 
   {% if perms.suscriptores.view_suscriptor %}
   <div class="seccion">Comercial</div>

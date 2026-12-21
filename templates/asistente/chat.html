@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-2"><h4 class="mb-0"><i class="bi bi-stars"></i> Asistente SIAA</h4>
+<div class="small">{% if claude %}<span class="badge text-bg-success">Claude</span>{% endif %}{% if ollama %} <span class="badge text-bg-secondary">Local (Ollama)</span>{% endif %}{% if not claude and not ollama %}<span class="badge text-bg-danger">Sin motor configurado</span>{% endif %}
+<a href="?nueva=1" class="btn btn-sm btn-outline-secondary ms-2">Nueva conversación</a></div></div>
+<p class="small text-muted">Pregunte por la información de su dependencia en lenguaje natural o cómo hacer un proceso. Solo consulta: no modifica datos y solo ve lo que su usuario tiene permitido.</p>
+<div id="conv" class="card card-body mb-2" style="height:55vh;overflow-y:auto">
+{% for m in mensajes %}<div class="mb-3 {% if m.rol == 'usuario' %}text-end{% endif %}"><div class="d-inline-block p-2 rounded {% if m.rol == 'usuario' %}bg-primary text-white{% else %}bg-light border{% endif %} text-start" style="max-width:90%"><div class="md">{{ m.texto }}</div>{% if m.proveedor %}<div class="small text-muted mt-1">{{ m.proveedor }}</div>{% endif %}</div></div>{% empty %}
+<div class="text-muted small">Ejemplos:<ul>{% for e in ejemplos %}<li><a href="#" onclick="document.getElementById('q').value=this.innerText;return false">{{ e }}</a></li>{% endfor %}</ul></div>{% endfor %}
+</div>
+<form id="f" class="d-flex gap-2">{% csrf_token %}<input id="q" name="pregunta" class="form-control" placeholder="Escriba su pregunta..." autocomplete="off" autofocus><button class="btn btn-primary" id="b"><i class="bi bi-send"></i></button></form>
+<script>
+function md(t){ // tablas y negrillas Markdown básicas
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const l=esc(t).split('\n');let h='',tab=false;
+  for(const x of l){ if(/^\s*\|/.test(x)){ if(/^\s*\|[\s:-|]+\|\s*$/.test(x)) continue;
+      const c=x.trim().replace(/^\||\|$/g,'').split('|'); h+=(tab?'':'<table class="table table-sm table-bordered small my-1">')+'<tr>'+c.map(v=>'<td>'+v.trim()+'</td>').join('')+'</tr>'; tab=true; }
+    else { if(tab){h+='</table>';tab=false;} h+=x.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')+'<br>'; } }
+  return h+(tab?'</table>':'');}
+document.querySelectorAll('.md').forEach(e=>e.innerHTML=md(e.textContent));
+const conv=document.getElementById('conv');conv.scrollTop=conv.scrollHeight;
+function burbuja(t,u,p){const d=document.createElement('div');d.className='mb-3'+(u?' text-end':'');d.innerHTML='<div class="d-inline-block p-2 rounded '+(u?'bg-primary text-white':'bg-light border')+' text-start" style="max-width:90%"><div>'+(u?t.replace(/</g,'&lt;'):md(t))+'</div>'+(p?'<div class="small text-muted mt-1">'+p+'</div>':'')+'</div>';conv.appendChild(d);conv.scrollTop=conv.scrollHeight;return d;}
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();const q=document.getElementById('q');if(!q.value.trim())return;
+ burbuja(q.value,true);const esp=burbuja('Consultando…',false);const fd=new FormData(e.target);q.value='';document.getElementById('b').disabled=true;
+ try{const r=await fetch("{% url 'asistente:preguntar' %}",{method:'POST',body:fd});const j=await r.json();esp.remove();
+   burbuja(j.respuesta||j.error,false,j.proveedor?(j.proveedor+(j.consultas&&j.consultas.length?' · '+j.consultas.length+' consulta(s)':'')):'');}
+ catch(err){esp.remove();burbuja('No hay conexión con el servidor.',false);}
+ document.getElementById('b').disabled=false;};
+</script>
+{% endblock %}

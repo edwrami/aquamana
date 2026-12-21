@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "coactivo",
     "tributos",
     "planeacion",
+    "asistente",
     "reportes",
     "sincronizacion",
     "movil",
