@@ -3,7 +3,7 @@ from django.urls import path
 from core.crud import Crud
 
 from . import views
-from .models import Comprobante, CuentaContable, CuentaParametro, Tercero, VigenciaFiscal
+from .models import CentroCosto, Comprobante, CuentaContable, CuentaParametro, Tercero, VigenciaFiscal
 
 app_name = "contabilidad"
 cuentas = Crud(CuentaContable, columnas=["codigo", "nombre", "naturaleza", "acepta_movimiento", "requiere_tercero",
@@ -32,6 +32,9 @@ parametros = Crud(CuentaParametro, columnas=["clave", "descripcion", "cuenta"], 
                   eliminar=False, relacionados=["cuenta"],
                   descripcion="Cuenta que usa cada proceso automático. Cámbiela si su catálogo usa otra subcuenta.")
 
+centros = Crud(CentroCosto, columnas=["codigo", "nombre", "sede", "servicio", "activo"], busqueda=["codigo", "nombre"],
+               filtros=["servicio", "activo"])
+
 urlpatterns = [
     path("comprobante/<int:pk>/", views.comprobante, name="comprobante"),
     path("balance/", views.balance, name="balance"),
@@ -45,4 +48,4 @@ urlpatterns = [
     path("estado/resultados/", views.estados, {"tipo": "resultados"}, name="resultados"),
     path("auxiliar-tercero/", views.auxiliar_tercero, name="auxiliar_tercero"),
 ] + cuentas.urls(app_name) + comprobantes.urls(app_name) + terceros.urls(app_name) + vigencias.urls(app_name) + \
-    parametros.urls(app_name)
+    parametros.urls(app_name) + centros.urls(app_name)

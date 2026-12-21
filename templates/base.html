@@ -116,6 +116,14 @@
   <a href="{% url 'presupuesto:ejecucion_ingresos' %}" class="{% if '/ejecucion/ingresos' in p or '/ejecucioningreso/' in p %}activo{% endif %}"><i class="bi bi-graph-up-arrow"></i> Ejecución de ingresos</a>
   {% endif %}
 
+  {% if perms.nomina.view_periodonomina %}
+  <div class="seccion">Nómina</div>
+  <a href="{% url 'nomina:periodonomina_lista' %}" class="{% if '/nomina/periodo' in p %}activo{% endif %}"><i class="bi bi-cash"></i> Periodos de nómina</a>
+  <a href="{% url 'nomina:empleado_lista' %}" class="{% if '/nomina/empleado' in p %}activo{% endif %}"><i class="bi bi-person-badge"></i> Empleados</a>
+  <a href="{% url 'nomina:novedad_lista' %}" class="{% if '/nomina/novedad' in p %}activo{% endif %}"><i class="bi bi-plus-slash-minus"></i> Novedades</a>
+  <a href="{% url 'nomina:conceptonomina_lista' %}" class="{% if '/nomina/concepto' in p %}activo{% endif %}"><i class="bi bi-list-check"></i> Conceptos</a>
+  {% endif %}
+
   {% if perms.contabilidad.view_comprobante %}
   <div class="seccion">Contabilidad</div>
   <a href="{% url 'contabilidad:comprobante_lista' %}" class="{% if '/comprobante' in p %}activo{% endif %}"><i class="bi bi-journal-bookmark"></i> Comprobantes</a>
@@ -126,6 +134,7 @@
   <a href="{% url 'contabilidad:resultados' %}" class="{% if '/estado/resultados' in p %}activo{% endif %}"><i class="bi bi-clipboard2-pulse"></i> Estado de resultados</a>
   <a href="{% url 'contabilidad:auxiliar_tercero' %}" class="{% if '/auxiliar-tercero/' in p %}activo{% endif %}"><i class="bi bi-person-lines-fill"></i> Auxiliar por tercero</a>
   <a href="{% url 'contabilidad:periodos' %}" class="{% if '/periodos/' in p %}activo{% endif %}"><i class="bi bi-lock"></i> Periodos y cierre</a>
+  <a href="{% url 'contabilidad:centrocosto_lista' %}" class="{% if '/centrocosto/' in p %}activo{% endif %}"><i class="bi bi-diagram-3"></i> Centros de costo</a>
   <a href="{% url 'contabilidad:vigenciafiscal_lista' %}" class="{% if '/vigenciafiscal/' in p %}activo{% endif %}"><i class="bi bi-calendar2-range"></i> Vigencias (UVT)</a>
   {% endif %}
   {% if perms.contabilidad.view_tercero %}

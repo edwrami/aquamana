@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"><h4 class="mb-0">{{ p }} <span class="badge text-bg-secondary">{{ p.get_estado_display }}</span></h4>
+<form method="post" class="d-flex gap-2">{% csrf_token %}
+{% if p.estado == 'ABIERTO' or p.estado == 'LIQUIDADO' %}<a class="btn btn-sm btn-outline-primary" href="{% url 'nomina:novedad_crear' %}?periodo={{ p.pk }}">Registrar novedad</a>
+<button name="accion" value="liquidar" class="btn btn-sm btn-primary">{% if p.estado == 'LIQUIDADO' %}Volver a liquidar{% else %}Liquidar{% endif %}</button>{% endif %}
+{% if p.estado == 'LIQUIDADO' %}<button name="accion" value="contabilizar" class="btn btn-sm btn-success" onclick="return confirm('¿Contabilizar la nómina? Después no se puede reliquidar.')">Contabilizar</button>{% endif %}
+{% if p.estado == 'CONTABILIZADO' %}<button name="accion" value="pagar" class="btn btn-sm btn-success">Enviar a pago (Tesorería)</button>{% endif %}
+<a class="btn btn-sm btn-outline-secondary" href="{% url 'nomina:exportar' p.pk %}">CSV</a><a class="btn btn-sm btn-outline-secondary" href="{% url 'nomina:exportar' p.pk %}?formato=json">Nómina electrónica (JSON)</a></form></div>
+<div class="row g-3 mb-3">{% for k, v in tot.items %}<div class="col"><div class="card card-body py-2"><div class="small text-muted">{{ k|capfirst|cut:"_" }}</div><div class="fw-bold">{{ v|moneda }}</div></div></div>{% endfor %}</div>
+<div class="card mb-3"><table class="table table-sm table-hover mb-0"><thead><tr><th>Empleado</th><th>Cargo</th><th class="text-end">Días</th><th class="text-end">IBC</th><th class="text-end">Devengado</th><th class="text-end">Deducciones</th><th class="text-end">Neto</th><th class="text-end">Aportes empleador</th><th class="text-end">Provisiones</th><th></th></tr></thead>
+{% for l in liqs %}<tr><td>{{ l.empleado.tercero.nombre }}</td><td>{{ l.empleado.cargo }}</td><td class="text-end">{{ l.dias|numero }}</td><td class="text-end">{{ l.ibc|moneda }}</td><td class="text-end">{{ l.devengado|moneda }}</td><td class="text-end">{{ l.deducido|moneda }}</td><td class="text-end fw-semibold">{{ l.neto|moneda }}</td><td class="text-end">{{ l.aportes_empleador|moneda }}</td><td class="text-end">{{ l.provisiones|moneda }}</td>
+<td><a href="{% url 'nomina:desprendible' l.pk %}" target="_blank">Desprendible</a></td></tr>{% empty %}<tr><td colspan="10" class="text-muted text-center">Sin liquidar.</td></tr>{% endfor %}</table></div>
+{% if aportes %}<h6>Resumen de aportes por entidad (para la planilla PILA)</h6><div class="card"><table class="table table-sm mb-0 w-auto"><thead><tr><th>Subsistema</th><th>Entidad</th><th class="text-end">Valor</th></tr></thead>
+{% for s, e, v in aportes %}<tr><td>{{ s }}</td><td>{{ e }}</td><td class="text-end">{{ v|moneda }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% if p.comprobante %}<p class="small mt-2">Comprobante contable: <a href="{% url 'contabilidad:comprobante' p.comprobante.pk %}">{{ p.comprobante.numero }}</a></p>{% endif %}
+{% endblock %}

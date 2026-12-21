@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "presupuesto",
     "aseo",
     "documental",
+    "nomina",
     "reportes",
     "sincronizacion",
     "movil",

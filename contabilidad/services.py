@@ -9,7 +9,7 @@ from core.models import Consecutivo
 from .models import Comprobante, CuentaContable, CuentaParametro, Movimiento, PeriodoContable
 from .puc import CUENTAS, PUC_BASICO
 
-PREFIJOS = {"FACTURACION": "CF", "RECAUDO": "CR", "FINANCIACION": "CA", "AJUSTE": "AJ",
+PREFIJOS = {"NOMINA": "NM", "FACTURACION": "CF", "RECAUDO": "CR", "FINANCIACION": "CA", "AJUSTE": "AJ",
             "EGRESO": "CE", "ANULACION": "AN", "CAUSACION": "CC", "INGRESO": "RC", "ALMACEN": "AL",
             "DEPRECIACION": "DP", "DIARIO": "ND", "APERTURA": "SI", "CIERRE": "CI"}
 CERO = Decimal("0")
@@ -74,7 +74,8 @@ def registrar(tipo, descripcion, lineas, fecha=None, referencia="", usuario=None
     agrupado = defaultdict(lambda: [CERO, CERO, "", CERO])
     for linea in lineas:
         clave, debito, credito = linea[:3]
-        k = clave.pk if isinstance(clave, CuentaContable) else clave
+        cc = linea[5] if len(linea) > 5 else None
+        k = (clave.pk if isinstance(clave, CuentaContable) else clave, cc.pk if cc else None)
         agrupado[k][0] += Decimal(debito or 0)
         agrupado[k][1] += Decimal(credito or 0)
         if len(linea) > 3 and linea[3]:
@@ -94,21 +95,21 @@ def registrar(tipo, descripcion, lineas, fecha=None, referencia="", usuario=None
             tipo=tipo, numero=Consecutivo.siguiente(f"COMP_{tipo}", PREFIJOS[tipo]), fecha=fecha,
             descripcion=descripcion[:255], referencia=referencia[:60],
             creado_por=usuario if usuario and usuario.is_authenticated else None)
-        for k, (d, c, detalle, base) in agrupado.items():
+        for (k, cc), (d, c, detalle, base) in agrupado.items():
             cta = CuentaContable.objects.get(pk=k) if isinstance(k, int) else cuenta(k)
             neto_d, neto_c = (d - c, CERO) if d >= c else (CERO, c - d)
             if neto_d or neto_c:
                 Movimiento.objects.create(comprobante=comp, cuenta=cta, tercero=(tercero or "")[:200],
                                           tercero_ref=tercero_ref, detalle=detalle[:200], debito=neto_d,
-                                          credito=neto_c, base=base)
+                                          credito=neto_c, base=base, centro_costo_id=cc)
     return comp
 
 
 def reversar(comprobante, descripcion, usuario=None, fecha=None):
     if comprobante is None:
         return None
-    movs = list(comprobante.movimientos.select_related("cuenta", "tercero_ref"))
-    lineas = [(m.cuenta, m.credito, m.debito, m.detalle, m.base) for m in movs]
+    movs = list(comprobante.movimientos.select_related("cuenta", "tercero_ref", "centro_costo"))
+    lineas = [(m.cuenta, m.credito, m.debito, m.detalle, m.base, m.centro_costo) for m in movs]
     tercero = movs[0].tercero if movs else ""
     tercero_ref = movs[0].tercero_ref if movs else None
     return registrar("ANULACION", descripcion, lineas, fecha=fecha, referencia=comprobante.numero,

@@ -43,6 +43,10 @@ class Empresa(models.Model):
     agente_reteica = models.BooleanField("Agente de retención de ICA", default=False)
     gran_contribuyente = models.BooleanField(default=False)
     autorretenedor = models.BooleanField(default=False)
+    exonerada_aportes = models.BooleanField(
+        "Exonerada de salud, ICBF y SENA (art. 114-1 E.T.)", default=False,
+        help_text="Solo sociedades y personas jurídicas declarantes de renta, para trabajadores que devenguen "
+                  "menos de 10 salarios mínimos. Las entidades oficiales normalmente no aplican.")
 
     # Parámetros comerciales (regulación CRA)
     consumo_basico_m3 = models.PositiveIntegerField("Límite consumo básico (m³)", default=16)

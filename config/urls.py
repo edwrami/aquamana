@@ -30,6 +30,7 @@ urlpatterns = [
     path("sincronizacion/", include("sincronizacion.urls")),
     path("aseo/", include("aseo.urls")),
     path("documental/", include("documental.urls")),
+    path("nomina/", include("nomina.urls")),
     path("reportes/", include("reportes.urls")),
     path("api/", include("lecturas.api_urls")),
     path("archivos/<path:ruta>", archivo, name="archivo"),

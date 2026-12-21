@@ -48,7 +48,7 @@ class Comprobante(models.Model):
              ("AJUSTE", "Ajuste / nota"), ("EGRESO", "Egreso"), ("ANULACION", "Anulación"),
              ("CAUSACION", "Causación de cuentas por pagar"), ("INGRESO", "Recibo de caja / ingreso"),
              ("ALMACEN", "Almacén"), ("DEPRECIACION", "Depreciación"), ("DIARIO", "Nota de contabilidad"),
-             ("APERTURA", "Saldos iniciales"), ("CIERRE", "Cierre del ejercicio")]
+             ("APERTURA", "Saldos iniciales"), ("CIERRE", "Cierre del ejercicio"), ("NOMINA", "Nómina")]
     tipo = models.CharField(max_length=15, choices=TIPOS)
     numero = models.CharField("Número", max_length=30, unique=True)
     fecha = models.DateField(default=timezone.localdate)
@@ -86,6 +86,8 @@ class Movimiento(models.Model):
                                     related_name="movimientos", verbose_name="Tercero (NIT)")
     detalle = models.CharField(max_length=200, blank=True)
     base = models.DecimalField("Base (retenciones)", max_digits=16, decimal_places=2, default=Decimal("0"))
+    centro_costo = models.ForeignKey("CentroCosto", on_delete=models.PROTECT, null=True, blank=True,
+                                     related_name="movimientos")
     debito = models.DecimalField("Débito", max_digits=16, decimal_places=2, default=Decimal("0"))
     credito = models.DecimalField("Crédito", max_digits=16, decimal_places=2, default=Decimal("0"))
 
@@ -147,6 +149,10 @@ class VigenciaFiscal(models.Model):
     anio = models.PositiveIntegerField("Año", unique=True)
     uvt = models.DecimalField("Valor UVT", max_digits=12, decimal_places=2)
     smmlv = models.DecimalField("Salario mínimo mensual", max_digits=12, decimal_places=2, default=Decimal("0"))
+    auxilio_transporte = models.DecimalField("Auxilio de transporte", max_digits=12, decimal_places=2,
+                                             default=Decimal("0"))
+    horas_mes = models.PositiveSmallIntegerField("Horas laborales al mes (divisor hora ordinaria)", default=220,
+                                                 help_text="Ley 2101 de 2021: 44 h/semana = 220; 42 h/semana = 210.")
     norma_uvt = models.CharField("Norma que fija la UVT", max_length=120, blank=True)
 
     class Meta:
@@ -156,6 +162,10 @@ class VigenciaFiscal(models.Model):
 
     def __str__(self):
         return f"{self.anio}: UVT {self.uvt}"
+
+    @classmethod
+    def de(cls, fecha):
+        return cls.objects.filter(anio__lte=fecha.year).order_by("-anio").first()
 
     @classmethod
     def uvt_de(cls, fecha):
@@ -198,3 +208,23 @@ class PeriodoContable(models.Model):
     @classmethod
     def esta_cerrado(cls, fecha):
         return cls.objects.filter(anio=fecha.year, mes=fecha.month, cerrado=True).exists()
+
+
+class CentroCosto(models.Model):
+    """Centros de costo y sedes para distribuir gastos y costos (acueducto, alcantarillado, aseo, administración...)."""
+
+    codigo = models.CharField(max_length=20, unique=True)
+    nombre = models.CharField(max_length=120)
+    sede = models.CharField(max_length=100, blank=True)
+    servicio = models.CharField(max_length=20, blank=True,
+                                choices=[("ACUEDUCTO", "Acueducto"), ("ALCANTARILLADO", "Alcantarillado"),
+                                         ("ASEO", "Aseo"), ("ADMINISTRACION", "Administración común")])
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["codigo"]
+        verbose_name = "centro de costo"
+        verbose_name_plural = "centros de costo y sedes"
+
+    def __str__(self):
+        return f"{self.codigo} {self.nombre}"

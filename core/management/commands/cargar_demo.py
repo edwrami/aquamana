@@ -18,7 +18,7 @@ from contabilidad.puc import PUC_BASICO
 from core.models import Empresa
 
 APPS = ["core", "suscriptores", "tarifas", "lecturas", "facturacion", "recaudo", "cartera", "pqr",
-        "operaciones", "contabilidad", "almacen", "tesoreria", "presupuesto", "aseo", "documental"]
+        "operaciones", "contabilidad", "almacen", "tesoreria", "presupuesto", "aseo", "documental", "nomina"]
 
 ROLES = {
     "Gerente / Administrador": [f"{a}.*" for a in APPS],
@@ -35,6 +35,8 @@ ROLES = {
                               "operaciones.view_ordentrabajo", "contabilidad.view_tercero", "contabilidad.add_tercero",
                               "tesoreria.view_conceptoretencion", "presupuesto.view_registropresupuestal"],
     "Gestión documental y archivo": ["documental.*", "suscriptores.view_suscriptor", "pqr.view_pqr"],
+    "Talento humano y nómina": ["nomina.*", "contabilidad.view_tercero", "contabilidad.add_tercero",
+                                "contabilidad.change_tercero", "core.view_dependencia"],
     "Presupuesto": ["presupuesto.*", "contabilidad.view_tercero", "contabilidad.add_tercero",
                     "tesoreria.view_cuentaporpagar", "tesoreria.view_egreso"],
     "Atención al usuario (PQR)": ["pqr.*", "documental.view_radicado", "documental.add_radicado",
@@ -110,10 +112,15 @@ class Command(BaseCommand):
             CuentaContable.objects.get_or_create(codigo=codigo, defaults={"nombre": nombre, "naturaleza": nat})
         cargar(empresa.marco_contable)
         VigenciaFiscal.objects.get_or_create(anio=2026, defaults={
-            "uvt": Decimal("52374"), "norma_uvt": "Resolución DIAN 000238 de 2025", "smmlv": Decimal("0")})
+            "uvt": Decimal("52374"), "norma_uvt": "Resolución DIAN 000238 de 2025", "smmlv": Decimal("1750905"),
+            "auxilio_transporte": Decimal("249095")})
         cargar_conceptos()
         from documental.semillas import cargar as cargar_documental
         cargar_documental()
+        from nomina.services import cargar_conceptos as cargar_conceptos_nomina
+        cargar_conceptos_nomina()
+        VigenciaFiscal.objects.filter(anio=2026, smmlv=0).update(smmlv=Decimal("1750905"),
+                                                                  auxilio_transporte=Decimal("249095"))
         Bodega.principal()
         cgn = empresa.marco_contable == "CGN_EMPRESAS"
         for nombre, vida, dep, cgn_cod, niif_cod in [

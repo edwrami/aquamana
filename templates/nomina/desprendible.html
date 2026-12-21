@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="card card-body" style="max-width:800px">
+<div class="d-flex justify-content-between"><div><b>{{ empresa.nombre }}</b><div class="small">NIT {{ empresa.nit }}</div></div><div class="text-end"><b>COMPROBANTE DE PAGO DE NÓMINA</b><div>{{ l.periodo }}</div><div class="small">Pago: {{ l.periodo.fecha_pago|date:"d/m/Y" }}</div></div></div><hr>
+<div class="row small"><div class="col-6"><b>{{ l.empleado.tercero.nombre }}</b><br>{{ l.empleado.tercero.get_tipo_documento_display }} {{ l.empleado.tercero.documento }}</div><div class="col-6"><b>Cargo:</b> {{ l.empleado.cargo }}<br><b>Salario:</b> {{ l.empleado.salario|moneda }} · <b>Días:</b> {{ l.dias|numero }}</div></div>
+<div class="row mt-3"><div class="col-6"><h6>Devengos</h6><table class="table table-sm">{% for x in devengos %}<tr><td>{{ x.concepto.nombre }}{% if x.cantidad %} ({{ x.cantidad|numero:1 }}){% endif %}</td><td class="text-end">{{ x.valor|moneda }}</td></tr>{% endfor %}<tr class="fw-bold"><td>Total devengado</td><td class="text-end">{{ l.devengado|moneda }}</td></tr></table></div>
+<div class="col-6"><h6>Deducciones</h6><table class="table table-sm">{% for x in deducciones %}<tr><td>{{ x.concepto.nombre }}</td><td class="text-end">{{ x.valor|moneda }}</td></tr>{% endfor %}<tr class="fw-bold"><td>Total deducciones</td><td class="text-end">{{ l.deducido|moneda }}</td></tr></table></div></div>
+<div class="fs-5 fw-bold text-end">Neto a pagar: {{ l.neto|moneda }}</div>
+<div class="row mt-5 text-center small"><div class="col">______________________<br>Empleador</div><div class="col">______________________<br>Recibí conforme</div></div>
+<button onclick="window.print()" class="btn btn-sm btn-outline-secondary mt-3 no-print"><i class="bi bi-printer"></i> Imprimir</button></div>
+{% endblock %}
