@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h4 class="mb-1">{{ tipo }}</h4>
+<p class="text-muted small">Guarde como borrador para revisarlo, o apruébelo de una vez: al aprobar se mueve el kardex y se contabiliza.</p>
+<form method="post" class="card card-body">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-3">
+  {% for field in form.visible_fields %}
+    <div class="{% if field.widget_type == 'textarea' or field.name == 'conceptos_retencion' %}col-12{% else %}col-md-4{% endif %}">
+      <label class="form-label small fw-semibold">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+      {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+  {% endfor %}
+  </div>
+  <h6 class="mt-4">Elementos</h6>
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="alert alert-danger py-2">{{ formset.non_form_errors }}</div>{% endif %}
+  <table class="table table-sm align-middle">
+    <thead><tr><th style="width:45%">Elemento</th><th>Cantidad</th><th>Costo unitario{% if 'SALIDA' in codigo_tipo or codigo_tipo == 'TRASLADO' or codigo_tipo == 'BAJA' %} <span class="text-muted small">(se usa el promedio)</span>{% endif %}</th><th>IVA %</th><th>Quitar</th></tr></thead>
+    {% for f in formset %}
+    <tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}
+      <td>{{ f.material }}{% for e in f.material.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</td>
+      <td>{{ f.cantidad }}{% for e in f.cantidad.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</td>
+      <td>{{ f.costo_unitario }}</td><td>{{ f.iva_pct }}</td><td>{{ f.DELETE }}</td></tr>
+    {% endfor %}
+  </table>
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-primary" name="borrador"><i class="bi bi-save"></i> Guardar borrador</button>
+    <button class="btn btn-primary" name="aprobar" value="1"><i class="bi bi-check2-circle"></i> Guardar y aprobar</button>
+    <a href="javascript:history.back()" class="btn btn-link">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

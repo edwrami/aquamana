@@ -6,12 +6,33 @@ from django.db.models import Sum
 from django.utils import timezone
 
 
+def digito_verificacion(nit):
+    """Dígito de verificación DIAN para un NIT."""
+    pesos = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71]
+    digitos = [int(c) for c in str(nit) if c.isdigit()][::-1]
+    if not digitos:
+        return ""
+    r = sum(d * p for d, p in zip(digitos, pesos)) % 11
+    return str(r if r < 2 else 11 - r)
+
+
 class CuentaContable(models.Model):
     NATURALEZAS = [("D", "Débito"), ("C", "Crédito")]
     codigo = models.CharField("Código", max_length=20, unique=True)
     nombre = models.CharField(max_length=200)
     naturaleza = models.CharField(max_length=1, choices=NATURALEZAS)
     activa = models.BooleanField(default=True)
+    acepta_movimiento = models.BooleanField("Acepta movimiento (auxiliar)", default=True,
+                                            help_text="Las cuentas de grupo (1, 11, 1105...) solo totalizan.")
+    requiere_tercero = models.BooleanField(default=False)
+
+    @property
+    def nivel(self):
+        return {1: 1, 2: 2, 4: 3, 6: 4}.get(len(self.codigo), 5)
+
+    @property
+    def clase(self):
+        return self.codigo[:1]
 
     class Meta:
         ordering = ["codigo"]
@@ -24,7 +45,10 @@ class CuentaContable(models.Model):
 
 class Comprobante(models.Model):
     TIPOS = [("FACTURACION", "Facturación"), ("RECAUDO", "Recaudo"), ("FINANCIACION", "Acuerdo de pago"),
-             ("AJUSTE", "Ajuste / nota"), ("EGRESO", "Egreso"), ("ANULACION", "Anulación")]
+             ("AJUSTE", "Ajuste / nota"), ("EGRESO", "Egreso"), ("ANULACION", "Anulación"),
+             ("CAUSACION", "Causación de cuentas por pagar"), ("INGRESO", "Recibo de caja / ingreso"),
+             ("ALMACEN", "Almacén"), ("DEPRECIACION", "Depreciación"), ("DIARIO", "Nota de contabilidad"),
+             ("APERTURA", "Saldos iniciales"), ("CIERRE", "Cierre del ejercicio")]
     tipo = models.CharField(max_length=15, choices=TIPOS)
     numero = models.CharField("Número", max_length=30, unique=True)
     fecha = models.DateField(default=timezone.localdate)
@@ -58,7 +82,10 @@ class Movimiento(models.Model):
     comprobante = models.ForeignKey(Comprobante, on_delete=models.CASCADE, related_name="movimientos")
     cuenta = models.ForeignKey(CuentaContable, on_delete=models.PROTECT, related_name="movimientos")
     tercero = models.CharField(max_length=200, blank=True)
+    tercero_ref = models.ForeignKey("Tercero", on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name="movimientos", verbose_name="Tercero (NIT)")
     detalle = models.CharField(max_length=200, blank=True)
+    base = models.DecimalField("Base (retenciones)", max_digits=16, decimal_places=2, default=Decimal("0"))
     debito = models.DecimalField("Débito", max_digits=16, decimal_places=2, default=Decimal("0"))
     credito = models.DecimalField("Crédito", max_digits=16, decimal_places=2, default=Decimal("0"))
 
@@ -68,3 +95,106 @@ class Movimiento(models.Model):
 
     def __str__(self):
         return f"{self.cuenta.codigo} D:{self.debito} C:{self.credito}"
+
+
+class Tercero(models.Model):
+    """Proveedores, contratistas, empleados, bancos, entidades: todo el que tenga NIT o cédula."""
+
+    TIPOS_DOC = [("NIT", "NIT"), ("CC", "Cédula de ciudadanía"), ("CE", "Cédula de extranjería"),
+                 ("PA", "Pasaporte"), ("TI", "Tarjeta de identidad"), ("PEP", "Permiso especial")]
+    PERSONAS = [("NATURAL", "Persona natural"), ("JURIDICA", "Persona jurídica")]
+    tipo_documento = models.CharField(max_length=4, choices=TIPOS_DOC, default="NIT")
+    documento = models.CharField("Número de documento", max_length=20, unique=True)
+    dv = models.CharField("DV", max_length=1, blank=True, editable=False)
+    nombre = models.CharField("Nombre o razón social", max_length=200)
+    tipo_persona = models.CharField(max_length=10, choices=PERSONAS, default="JURIDICA")
+    responsable_iva = models.BooleanField("Responsable de IVA", default=False)
+    declarante_renta = models.BooleanField("Declarante de renta", default=True)
+    autorretenedor = models.BooleanField(default=False)
+    gran_contribuyente = models.BooleanField(default=False)
+    regimen_simple = models.BooleanField("Régimen simple de tributación", default=False,
+                                         help_text="No se les practica retención en la fuente a título de renta.")
+    direccion = models.CharField(max_length=200, blank=True)
+    municipio = models.CharField(max_length=100, blank=True)
+    telefono = models.CharField(max_length=50, blank=True)
+    email = models.EmailField(blank=True)
+    banco = models.CharField("Banco para pagos", max_length=80, blank=True)
+    cuenta_bancaria = models.CharField("Cuenta para pagos", max_length=40, blank=True)
+    es_proveedor = models.BooleanField("Proveedor / contratista", default=True)
+    es_empleado = models.BooleanField("Empleado", default=False)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["nombre"]
+        verbose_name = "tercero"
+        verbose_name_plural = "terceros"
+
+    def __str__(self):
+        return f"{self.documento_completo} - {self.nombre}"
+
+    @property
+    def documento_completo(self):
+        return f"{self.documento}-{self.dv}" if self.dv else self.documento
+
+    def save(self, *args, **kwargs):
+        self.dv = digito_verificacion(self.documento) if self.tipo_documento == "NIT" else ""
+        super().save(*args, **kwargs)
+
+
+class VigenciaFiscal(models.Model):
+    """Valores que cambian cada año (UVT, salario mínimo). Los fija el administrador."""
+
+    anio = models.PositiveIntegerField("Año", unique=True)
+    uvt = models.DecimalField("Valor UVT", max_digits=12, decimal_places=2)
+    smmlv = models.DecimalField("Salario mínimo mensual", max_digits=12, decimal_places=2, default=Decimal("0"))
+    norma_uvt = models.CharField("Norma que fija la UVT", max_length=120, blank=True)
+
+    class Meta:
+        ordering = ["-anio"]
+        verbose_name = "vigencia fiscal (UVT)"
+        verbose_name_plural = "vigencias fiscales (UVT)"
+
+    def __str__(self):
+        return f"{self.anio}: UVT {self.uvt}"
+
+    @classmethod
+    def uvt_de(cls, fecha):
+        v = cls.objects.filter(anio__lte=fecha.year).order_by("-anio").first()
+        return v.uvt if v else Decimal("0")
+
+
+class CuentaParametro(models.Model):
+    """Cuenta que usa cada proceso automático (caja, bancos, ingresos, retenciones...). Editable por el administrador."""
+
+    clave = models.CharField(max_length=40, unique=True)
+    descripcion = models.CharField("Uso", max_length=200)
+    cuenta = models.ForeignKey(CuentaContable, on_delete=models.PROTECT)
+
+    class Meta:
+        ordering = ["clave"]
+        verbose_name = "cuenta parametrizada"
+        verbose_name_plural = "cuentas parametrizadas (contabilización automática)"
+
+    def __str__(self):
+        return f"{self.clave} → {self.cuenta}"
+
+
+class PeriodoContable(models.Model):
+    anio = models.PositiveIntegerField("Año")
+    mes = models.PositiveSmallIntegerField()
+    cerrado = models.BooleanField(default=False)
+    cerrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    fecha_cierre = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = [("anio", "mes")]
+        ordering = ["-anio", "-mes"]
+        verbose_name = "periodo contable"
+        verbose_name_plural = "periodos contables"
+
+    def __str__(self):
+        return f"{self.anio}-{self.mes:02d} ({'cerrado' if self.cerrado else 'abierto'})"
+
+    @classmethod
+    def esta_cerrado(cls, fecha):
+        return cls.objects.filter(anio=fecha.year, mes=fecha.month, cerrado=True).exists()

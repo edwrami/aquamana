@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">Programación de pagos</h4>
+<button onclick="window.print()" class="btn btn-outline-secondary btn-sm no-print"><i class="bi bi-printer"></i></button></div>
+<div class="row g-3 mb-3"><div class="col-md-3"><div class="card card-body"><div class="small text-muted">Total por pagar</div><div class="fs-5 fw-bold">{{ total|moneda }}</div></div></div>
+<div class="col-md-3"><div class="card card-body"><div class="small text-muted">Vencido</div><div class="fs-5 fw-bold text-danger">{{ vencido|moneda }}</div></div></div></div>
+<div class="card"><table class="table table-sm table-hover mb-0"><thead><tr><th>Vence</th><th>CxP</th><th>Tercero</th><th>Soporte</th><th>Concepto</th><th class="text-end">Saldo</th><th class="no-print"></th></tr></thead>
+{% for c in pend %}<tr class="{% if c.vencimiento and c.vencimiento < hoy %}table-danger{% endif %}"><td>{{ c.vencimiento|date:"d/m/Y"|default:"—" }}</td><td><a href="{% url 'tesoreria:cxp' c.pk %}">{{ c.numero }}</a></td><td>{{ c.tercero.nombre }}</td><td>{{ c.documento_soporte }}</td><td>{{ c.descripcion|truncatechars:50 }}</td><td class="text-end">{{ c.saldo|moneda }}</td>
+<td class="no-print">{% if perms.tesoreria.add_egreso %}<a href="{% url 'tesoreria:nuevo_egreso' %}?tercero={{ c.tercero.pk }}" class="btn btn-sm btn-outline-primary">Pagar</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-muted text-center">No hay cuentas por pagar pendientes.</td></tr>{% endfor %}</table></div>
+{% endblock %}

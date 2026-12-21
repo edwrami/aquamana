@@ -14,17 +14,16 @@ def detalle(request, pk):
     o = get_object_or_404(OrdenTrabajo.objects.select_related("suscriptor", "tecnico", "pqr"), pk=pk)
     form_mat = MaterialOrdenForm(request.POST or None)
     if request.method == "POST":
-        if not request.user.has_perm("operaciones.add_movimientoinventario"):
-            messages.error(request, "No tiene permiso para registrar materiales.")
+        if not request.user.has_perm("almacen.add_documentoalmacen"):
+            messages.error(request, "No tiene permiso para sacar materiales del almacén.")
         elif form_mat.is_valid():
-            mov = form_mat.save(commit=False)
-            mov.tipo, mov.orden, mov.usuario, mov.documento = "SALIDA", o, request.user, o.numero
+            from almacen.services import salida_a_orden
             try:
-                mov.full_clean()
-                mov.save()
-                messages.success(request, "Material registrado.")
-            except Exception as e:  # ValidationError de existencia
-                messages.error(request, "; ".join(getattr(e, "messages", [str(e)])))
+                doc = salida_a_orden(o, form_mat.cleaned_data["material"], form_mat.cleaned_data["cantidad"],
+                                     request.user)
+                messages.success(request, f"Material entregado con la salida de almacén {doc.numero}.")
+            except Exception as e:  # existencia insuficiente, periodo cerrado...
+                messages.error(request, "; ".join(getattr(e, "messages", None) or [str(e)]))
             return redirect("operaciones:detalle", o.pk)
     return render(request, "operaciones/detalle.html", {
         "o": o, "materiales": o.materiales.select_related("material"), "form_mat": form_mat,

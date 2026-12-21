@@ -60,7 +60,42 @@
   {% if perms.operaciones.view_ordentrabajo %}
   <div class="seccion">Operaciones</div>
   <a href="{% url 'operaciones:ordentrabajo_lista' %}" class="{% if '/orden' in p %}activo{% endif %}"><i class="bi bi-tools"></i> Órdenes de trabajo</a>
-  <a href="{% url 'operaciones:material_lista' %}" class="{% if '/material/' in p or '/movimientoinventario/' in p %}activo{% endif %}"><i class="bi bi-box-seam"></i> Inventario</a>
+  {% endif %}
+
+  {% if perms.almacen.view_documentoalmacen or perms.almacen.view_activo %}
+  <div class="seccion">Almacén</div>
+  {% if perms.almacen.view_documentoalmacen %}
+  <a href="{% url 'almacen:documentoalmacen_lista' %}" class="{% if '/almacen/documento' in p or '/almacen/nuevo' in p %}activo{% endif %}"><i class="bi bi-arrow-left-right"></i> Entradas y salidas</a>
+  <a href="{% url 'almacen:material_lista' %}" class="{% if '/almacen/material' in p or '/kardex/' in p %}activo{% endif %}"><i class="bi bi-box-seam"></i> Elementos y kardex</a>
+  <a href="{% url 'almacen:existencias' %}" class="{% if '/existencias/' in p %}activo{% endif %}"><i class="bi bi-boxes"></i> Existencias</a>
+  <a href="{% url 'almacen:tomafisica_lista' %}" class="{% if '/toma' in p %}activo{% endif %}"><i class="bi bi-clipboard-check"></i> Toma física</a>
+  <a href="{% url 'almacen:bodega_lista' %}" class="{% if '/bodega/' in p %}activo{% endif %}"><i class="bi bi-building"></i> Bodegas</a>
+  {% endif %}
+  {% if perms.almacen.view_activo %}
+  <a href="{% url 'almacen:activo_lista' %}" class="{% if '/almacen/activo' in p or '/grupoactivo/' in p or '/depreci' in p %}activo{% endif %}"><i class="bi bi-pc-display"></i> Activos fijos</a>
+  {% endif %}
+  {% endif %}
+
+  {% if perms.tesoreria.view_cuentaporpagar or perms.tesoreria.view_egreso %}
+  <div class="seccion">Tesorería</div>
+  <a href="{% url 'tesoreria:cuentaporpagar_lista' %}" class="{% if '/tesoreria/cuentaporpagar' in p or '/cxp/' in p %}activo{% endif %}"><i class="bi bi-receipt-cutoff"></i> Cuentas por pagar</a>
+  <a href="{% url 'tesoreria:programacion' %}" class="{% if '/programacion/' in p %}activo{% endif %}"><i class="bi bi-calendar-week"></i> Programación de pagos</a>
+  <a href="{% url 'tesoreria:egreso_lista' %}" class="{% if '/tesoreria/egreso' in p %}activo{% endif %}"><i class="bi bi-cash-stack"></i> Egresos</a>
+  <a href="{% url 'tesoreria:recibocaja_lista' %}" class="{% if '/tesoreria/recibo' in p %}activo{% endif %}"><i class="bi bi-piggy-bank"></i> Recibos de caja</a>
+  <a href="{% url 'tesoreria:conciliacion_lista' %}" class="{% if '/conciliacion' in p %}activo{% endif %}"><i class="bi bi-check2-square"></i> Conciliación bancaria</a>
+  <a href="{% url 'tesoreria:cuentabancaria_lista' %}" class="{% if '/cuentabancaria/' in p %}activo{% endif %}"><i class="bi bi-bank2"></i> Bancos y cajas</a>
+  <a href="{% url 'tesoreria:conceptoretencion_lista' %}" class="{% if '/conceptoretencion/' in p %}activo{% endif %}"><i class="bi bi-percent"></i> Retenciones</a>
+  <a href="{% url 'tesoreria:certificado' %}" class="{% if '/certificado/' in p %}activo{% endif %}"><i class="bi bi-award"></i> Certificados</a>
+  {% endif %}
+
+  {% if empresa.maneja_presupuesto and perms.presupuesto.view_rubro %}
+  <div class="seccion">Presupuesto</div>
+  <a href="{% url 'presupuesto:rubro_lista' %}" class="{% if '/rubro/' in p or '/importar/' in p %}activo{% endif %}"><i class="bi bi-diagram-3"></i> Rubros</a>
+  <a href="{% url 'presupuesto:cdp_lista' %}" class="{% if '/cdp' in p %}activo{% endif %}"><i class="bi bi-file-earmark-check"></i> CDP</a>
+  <a href="{% url 'presupuesto:registropresupuestal_lista' %}" class="{% if '/registropresupuestal/' in p or '/rp/' in p %}activo{% endif %}"><i class="bi bi-file-earmark-lock"></i> Registros (RP)</a>
+  <a href="{% url 'presupuesto:modificacion_lista' %}" class="{% if '/modificacion' in p %}activo{% endif %}"><i class="bi bi-pencil-square"></i> Modificaciones</a>
+  <a href="{% url 'presupuesto:ejecucion_gastos' %}" class="{% if '/ejecucion/gastos' in p %}activo{% endif %}"><i class="bi bi-bar-chart-steps"></i> Ejecución de gastos</a>
+  <a href="{% url 'presupuesto:ejecucion_ingresos' %}" class="{% if '/ejecucion/ingresos' in p or '/ejecucioningreso/' in p %}activo{% endif %}"><i class="bi bi-graph-up-arrow"></i> Ejecución de ingresos</a>
   {% endif %}
 
   {% if perms.contabilidad.view_comprobante %}
@@ -68,6 +103,15 @@
   <a href="{% url 'contabilidad:comprobante_lista' %}" class="{% if '/comprobante' in p %}activo{% endif %}"><i class="bi bi-journal-bookmark"></i> Comprobantes</a>
   <a href="{% url 'contabilidad:cuentacontable_lista' %}" class="{% if '/cuentacontable/' in p or '/auxiliar/' in p %}activo{% endif %}"><i class="bi bi-list-ol"></i> Plan de cuentas</a>
   <a href="{% url 'contabilidad:balance' %}" class="{% if '/balance/' in p %}activo{% endif %}"><i class="bi bi-journal-text"></i> Balance de prueba</a>
+  <a href="{% url 'contabilidad:mayor' %}" class="{% if '/mayor/' in p or '/diario/' in p %}activo{% endif %}"><i class="bi bi-book"></i> Libros mayor y diario</a>
+  <a href="{% url 'contabilidad:situacion' %}" class="{% if '/estado/situacion' in p %}activo{% endif %}"><i class="bi bi-clipboard2-data"></i> Situación financiera</a>
+  <a href="{% url 'contabilidad:resultados' %}" class="{% if '/estado/resultados' in p %}activo{% endif %}"><i class="bi bi-clipboard2-pulse"></i> Estado de resultados</a>
+  <a href="{% url 'contabilidad:auxiliar_tercero' %}" class="{% if '/auxiliar-tercero/' in p %}activo{% endif %}"><i class="bi bi-person-lines-fill"></i> Auxiliar por tercero</a>
+  <a href="{% url 'contabilidad:periodos' %}" class="{% if '/periodos/' in p %}activo{% endif %}"><i class="bi bi-lock"></i> Periodos y cierre</a>
+  <a href="{% url 'contabilidad:vigenciafiscal_lista' %}" class="{% if '/vigenciafiscal/' in p %}activo{% endif %}"><i class="bi bi-calendar2-range"></i> Vigencias (UVT)</a>
+  {% endif %}
+  {% if perms.contabilidad.view_tercero %}
+  <a href="{% url 'contabilidad:tercero_lista' %}" class="{% if '/tercero/' in p %}activo{% endif %}"><i class="bi bi-person-vcard"></i> Terceros</a>
   {% endif %}
 
   <div class="seccion">Reportes</div>

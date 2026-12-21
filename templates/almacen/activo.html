@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">Hoja de vida: {{ a }} {% badge a 'estado' %}</h4>
+<div class="no-print d-flex gap-2">{% if perms.almacen.change_activo %}<a href="{% url 'almacen:activo_editar' a.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>{% endif %}<button onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button></div></div>
+<div class="row g-3">
+<div class="col-lg-6"><div class="card card-body small">
+  <div class="row g-2">
+    <div class="col-6"><b>Grupo:</b> {{ a.grupo }}</div><div class="col-6"><b>Serial:</b> {{ a.serial|default:"—" }}</div>
+    <div class="col-6"><b>Marca / modelo:</b> {{ a.marca }} {{ a.modelo }}</div><div class="col-6"><b>Ubicación:</b> {{ a.ubicacion|default:"—" }}</div>
+    <div class="col-6"><b>Dependencia:</b> {{ a.dependencia|default:"—" }}</div><div class="col-6"><b>Responsable:</b> {{ a.responsable.nombre|default:"—" }}</div>
+    <div class="col-6"><b>Adquisición:</b> {{ a.fecha_adquisicion|date:"d/m/Y" }} {{ a.documento_ingreso }}</div><div class="col-6"><b>Proveedor:</b> {{ a.tercero.nombre|default:"—" }}</div>
+    <div class="col-6"><b>Costo:</b> {{ a.costo|moneda }}</div><div class="col-6"><b>Valor residual:</b> {{ a.valor_residual|moneda }}</div>
+    <div class="col-6"><b>Vida útil:</b> {{ a.vida_util }} meses · cuota {{ a.cuota_mensual|moneda }}</div><div class="col-6"><b>Dep. acumulada:</b> {{ a.depreciacion_acumulada|moneda }}</div>
+    <div class="col-12 fs-6"><b>Valor en libros:</b> {{ a.valor_en_libros|moneda }}</div>
+  </div></div>
+  <h6 class="mt-3">Movimientos</h6>
+  <div class="card"><table class="table table-sm mb-0"><thead><tr><th>Fecha</th><th>Tipo</th><th>Responsable</th><th>Dependencia</th><th>Acta</th><th>Observación</th></tr></thead>
+  {% for m in movs %}<tr><td>{{ m.fecha|date:"d/m/Y" }}</td><td>{{ m.get_tipo_display }}</td><td>{{ m.responsable.nombre|default:"" }}</td><td>{{ m.dependencia }}</td><td>{{ m.acta }}</td><td>{{ m.observacion }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">Sin movimientos.</td></tr>{% endfor %}</table></div>
+</div>
+<div class="col-lg-6 no-print">
+{% if a.estado != 'BAJA' and perms.almacen.change_activo %}
+  <form method="post" class="card card-body mb-3">{% csrf_token %}<h6>Asignar, trasladar o reintegrar</h6>
+    <div class="row g-2">{% for f in form_mov %}<div class="col-md-6"><label class="form-label small">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+    <button name="accion" value="movimiento" class="btn btn-primary btn-sm mt-2">Registrar</button></form>
+  <form method="post" class="card card-body border-danger">{% csrf_token %}<h6 class="text-danger">Dar de baja</h6>
+    <div class="row g-2">{% for f in form_baja %}<div class="col-md-6"><label class="form-label small">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div>
+    <button name="accion" value="baja" class="btn btn-outline-danger btn-sm mt-2" onclick="return confirm('¿Dar de baja el activo? Se contabiliza la pérdida del valor en libros.')">Dar de baja</button></form>
+{% endif %}
+  <h6 class="mt-3">Depreciaciones</h6>
+  <div class="card"><table class="table table-sm mb-0"><thead><tr><th>Periodo</th><th class="text-end">Valor</th></tr></thead>
+  {% for d in deps %}<tr><td>{{ d.depreciacion.anio }}-{{ d.depreciacion.mes|stringformat:"02d" }}</td><td class="text-end">{{ d.valor|moneda }}</td></tr>{% empty %}<tr><td colspan="2" class="text-muted">Sin depreciaciones.</td></tr>{% endfor %}</table></div>
+</div></div>
+{% endblock %}

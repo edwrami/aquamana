@@ -18,7 +18,7 @@ from contabilidad.puc import PUC_BASICO
 from core.models import Empresa
 
 APPS = ["core", "suscriptores", "tarifas", "lecturas", "facturacion", "recaudo", "cartera", "pqr",
-        "operaciones", "contabilidad"]
+        "operaciones", "contabilidad", "almacen", "tesoreria", "presupuesto"]
 
 ROLES = {
     "Gerente / Administrador": [f"{a}.*" for a in APPS],
@@ -27,15 +27,23 @@ ROLES = {
                                 "recaudo.view_*"],
     "Lector de medidores": ["lecturas.view_*", "lecturas.add_lectura", "lecturas.change_lectura",
                             "suscriptores.view_*"],
-    "Tesorería / Caja": ["recaudo.*", "facturacion.view_*", "cartera.*", "suscriptores.view_*",
-                         "contabilidad.view_*", "operaciones.add_ordentrabajo", "operaciones.view_ordentrabajo"],
+    "Tesorería / Caja": ["recaudo.*", "facturacion.view_*", "cartera.*", "suscriptores.view_*", "tesoreria.*",
+                         "contabilidad.view_*", "contabilidad.add_tercero", "contabilidad.change_tercero",
+                         "presupuesto.view_*", "operaciones.add_ordentrabajo", "operaciones.view_ordentrabajo"],
+    "Almacén e inventarios": ["almacen.*", "operaciones.view_material", "operaciones.add_material",
+                              "operaciones.change_material", "operaciones.view_movimientoinventario",
+                              "operaciones.view_ordentrabajo", "contabilidad.view_tercero", "contabilidad.add_tercero",
+                              "tesoreria.view_conceptoretencion", "presupuesto.view_registropresupuestal"],
+    "Presupuesto": ["presupuesto.*", "contabilidad.view_tercero", "contabilidad.add_tercero",
+                    "tesoreria.view_cuentaporpagar", "tesoreria.view_egreso"],
     "Atención al usuario (PQR)": ["pqr.*", "suscriptores.view_*", "suscriptores.change_suscriptor",
                                   "facturacion.view_*", "lecturas.view_*", "operaciones.view_ordentrabajo",
                                   "operaciones.add_ordentrabajo", "recaudo.view_*"],
     "Operaciones y mantenimiento": ["operaciones.*", "suscriptores.view_*", "suscriptores.add_medidor",
                                     "suscriptores.change_medidor", "pqr.view_*", "pqr.change_pqr"],
     "Contabilidad": ["contabilidad.*", "facturacion.view_*", "recaudo.view_*", "cartera.view_*",
-                     "suscriptores.view_*"],
+                     "suscriptores.view_*", "tesoreria.view_*", "almacen.view_*", "almacen.add_depreciacion",
+                     "presupuesto.view_*", "operaciones.view_material", "operaciones.view_movimientoinventario"],
 }
 
 USUARIOS_DEMO = [("comercial", "Comercial y facturación", "Laura", "Comercial"),
@@ -89,9 +97,31 @@ class Command(BaseCommand):
 
     # ------------------------------------------------------------------ parametrización
     def parametrizar(self):
-        Empresa.get()
+        from almacen.models import Bodega, GrupoActivo
+        from contabilidad.management.commands.cargar_catalogo import cargar
+        from contabilidad.models import VigenciaFiscal
+        from contabilidad.services import cuenta
+        from tesoreria.semillas import cargar_conceptos
+
+        empresa = Empresa.get()
         for codigo, nombre, nat in PUC_BASICO:
             CuentaContable.objects.get_or_create(codigo=codigo, defaults={"nombre": nombre, "naturaleza": nat})
+        cargar(empresa.marco_contable)
+        VigenciaFiscal.objects.get_or_create(anio=2026, defaults={
+            "uvt": Decimal("52374"), "norma_uvt": "Resolución DIAN 000238 de 2025", "smmlv": Decimal("0")})
+        cargar_conceptos()
+        Bodega.principal()
+        cgn = empresa.marco_contable == "CGN_EMPRESAS"
+        for nombre, vida, dep, cgn_cod, niif_cod in [
+                ("Terrenos", 0, False, "1605", "1504"), ("Edificaciones", 600, True, "1640", "1516"),
+                ("Plantas, ductos y túneles", 480, True, "1645", "1556"),
+                ("Redes de acueducto y alcantarillado", 600, True, "165001", "1556"),
+                ("Maquinaria y equipo", 180, True, "1655", "1520"),
+                ("Muebles, enseres y equipo de oficina", 120, True, "1665", "1524"),
+                ("Equipo de cómputo y comunicación", 60, True, "1670", "1528"),
+                ("Equipo de transporte", 120, True, "1675", "1540")]:
+            GrupoActivo.objects.get_or_create(nombre=nombre, defaults={
+                "vida_util_meses": vida, "depreciable": dep, "cuenta_activo": cuenta(cgn_cod if cgn else niif_cod)})
         for nombre, patrones in ROLES.items():
             g, _ = Group.objects.get_or_create(name=nombre)
             g.permissions.set(permisos(patrones))

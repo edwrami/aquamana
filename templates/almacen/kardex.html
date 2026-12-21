@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div><h4 class="mb-0">Kardex: {{ m.codigo }} - {{ m.nombre }}</h4>
+  <div class="small text-muted">Método: promedio ponderado · Existencia {{ m.stock|numero:2 }} {{ m.get_unidad_display }} · Costo promedio {{ m.costo_unitario|moneda }} · Valor {{ m.valor_inventario|moneda }}</div></div>
+  <form class="d-flex gap-2 no-print">
+    <select name="bodega" class="form-select form-select-sm"><option value="">Todas las bodegas</option>{% for b in bodegas %}<option value="{{ b.pk }}" {% if b.pk|stringformat:'s' == bodega %}selected{% endif %}>{{ b }}</option>{% endfor %}</select>
+    <input type="date" name="desde" value="{{ desde }}" class="form-control form-control-sm"><input type="date" name="hasta" value="{{ hasta }}" class="form-control form-control-sm">
+    <button class="btn btn-sm btn-primary">Ver</button><button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button>
+    {% if perms.operaciones.change_material %}<a class="btn btn-sm btn-outline-primary" href="{% url 'almacen:material_editar' m.pk %}">Editar elemento</a>{% endif %}
+  </form>
+</div>
+<div class="mb-2 small">{% for e in existencias %}<span class="badge text-bg-light border me-1">{{ e.bodega }}: {{ e.cantidad|numero:2 }}</span>{% endfor %}</div>
+<div class="card"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Fecha</th><th>Documento</th><th>Bodega</th><th>Movimiento</th><th class="text-end">Entrada</th><th class="text-end">Salida</th><th class="text-end">Costo unit.</th><th class="text-end">Valor</th><th class="text-end">Saldo</th><th class="text-end">Costo prom.</th></tr></thead>
+  {% for mv in movs %}<tr>
+    <td>{{ mv.fecha|date:"d/m/Y H:i" }}</td>
+    <td>{% if mv.documento_almacen %}<a href="{% url 'almacen:documento' mv.documento_almacen.pk %}">{{ mv.documento_almacen.numero }}</a>{% else %}{{ mv.documento }}{% endif %}</td>
+    <td>{{ mv.bodega|default:"—" }}</td><td>{{ mv.observacion|default:mv.get_tipo_display }}</td>
+    <td class="text-end">{% if mv.signo > 0 %}{{ mv.cantidad|numero:2 }}{% endif %}</td><td class="text-end">{% if mv.signo < 0 %}{{ mv.cantidad|numero:2 }}{% endif %}</td>
+    <td class="text-end">{{ mv.costo_unitario|moneda }}</td><td class="text-end">{{ mv.valor|moneda }}</td>
+    <td class="text-end fw-semibold">{{ mv.saldo_cantidad|numero:2 }}</td><td class="text-end">{{ mv.saldo_costo|moneda }}</td></tr>
+  {% empty %}<tr><td colspan="10" class="text-center text-muted">Sin movimientos.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

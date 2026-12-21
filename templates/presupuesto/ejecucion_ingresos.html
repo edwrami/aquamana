@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"><h4 class="mb-0">Ejecución presupuestal de ingresos {{ anio }}</h4>
+<form class="d-flex gap-2 no-print"><input type="number" name="anio" value="{{ anio }}" class="form-control form-control-sm" style="width:100px"><button class="btn btn-sm btn-primary">Ver</button>
+<a href="{% url 'presupuesto:consolidar' %}" class="btn btn-sm btn-outline-primary text-nowrap">Traer desde contabilidad</a>
+<button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button></form></div>
+<div class="card table-responsive"><table class="table table-sm table-hover mb-0 small">
+<thead><tr><th>Rubro</th><th class="text-end">Aforo inicial</th><th class="text-end">Modificaciones</th><th class="text-end">Definitivo</th><th class="text-end">Reconocido</th><th class="text-end">Recaudado</th><th class="text-end">Por recaudar</th><th class="text-end">% recaudo</th></tr></thead>
+{% for f in filas %}<tr class="{% if not f.rubro.acepta_movimiento %}fw-bold table-light{% endif %}"><td>{{ f.rubro.codigo }} {{ f.rubro.nombre }}</td>
+<td class="text-end">{{ f.apropiacion_inicial|moneda }}</td><td class="text-end">{{ f.modificaciones|moneda }}</td><td class="text-end">{{ f.definitiva|moneda }}</td><td class="text-end">{{ f.reconocido|moneda }}</td><td class="text-end">{{ f.recaudado|moneda }}</td><td class="text-end">{{ f.por_recaudar|moneda }}</td><td class="text-end">{{ f.pct }}%</td></tr>
+{% empty %}<tr><td colspan="8" class="text-muted text-center">No hay rubros de ingreso para {{ anio }}.</td></tr>{% endfor %}</table></div>
+{% endblock %}

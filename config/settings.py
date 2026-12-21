@@ -34,6 +34,9 @@ INSTALLED_APPS = [
     "pqr",
     "operaciones",
     "contabilidad",
+    "almacen",
+    "tesoreria",
+    "presupuesto",
     "reportes",
 ]
 

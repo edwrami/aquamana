@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">{{ c }} {% badge c 'estado' %}</h4>
+<button onclick="window.print()" class="btn btn-outline-secondary btn-sm no-print"><i class="bi bi-printer"></i></button></div>
+<div class="row g-3">
+<div class="col-lg-5">
+  <div class="card card-body small">
+    <table class="table table-sm mb-0">
+      <tr><td>Saldo en libros (cuenta {{ c.cuenta_bancaria.cuenta_contable.codigo }})</td><td class="text-end">{{ r.saldo_libros|moneda }}</td></tr>
+      <tr><td>(−) Consignaciones en tránsito (en libros, no en extracto)</td><td class="text-end">{{ r.consignaciones_transito|moneda }}</td></tr>
+      <tr><td>(+) Cheques / pagos pendientes de cobro</td><td class="text-end">{{ r.cheques_pendientes|moneda }}</td></tr>
+      <tr><td>(+) Notas crédito del banco no registradas</td><td class="text-end">{{ r.notas_credito|moneda }}</td></tr>
+      <tr><td>(−) Notas débito del banco no registradas (comisiones, GMF)</td><td class="text-end">{{ r.notas_debito|moneda }}</td></tr>
+      <tr class="fw-bold"><td>Saldo conciliado</td><td class="text-end">{{ r.saldo_conciliado|moneda }}</td></tr>
+      <tr><td>Saldo según extracto</td><td class="text-end">{{ c.saldo_extracto|moneda }}</td></tr>
+      <tr class="fw-bold {% if r.diferencia %}text-danger{% else %}text-success{% endif %}"><td>Diferencia</td><td class="text-end">{{ r.diferencia|moneda }}</td></tr>
+    </table>
+  </div>
+  {% if puede %}
+  <div class="card card-body mt-3 no-print small">
+    <form method="post" class="d-flex gap-2 mb-2">{% csrf_token %}<input type="number" step="0.01" name="saldo_extracto" value="{{ c.saldo_extracto|stringformat:'s' }}" class="form-control form-control-sm"><button name="accion" value="saldo" class="btn btn-sm btn-outline-primary text-nowrap">Saldo extracto</button></form>
+    <form method="post" enctype="multipart/form-data" class="mb-2">{% csrf_token %}
+      <label class="form-label">Extracto del banco en CSV: <code>fecha;descripción;referencia;valor</code> (o débito;crédito)</label>
+      <div class="d-flex gap-2"><input type="file" name="archivo" accept=".csv,.txt" class="form-control form-control-sm"><button name="accion" value="importar" class="btn btn-sm btn-outline-primary">Importar</button></div></form>
+    <form method="post" class="d-flex gap-2">{% csrf_token %}<button name="accion" value="auto" class="btn btn-sm btn-primary">Cruzar automáticamente</button>
+      <button name="accion" value="cerrar" class="btn btn-sm btn-outline-success" onclick="return confirm('¿Cerrar la conciliación?')">Cerrar conciliación</button></form>
+  </div>{% endif %}
+</div>
+<div class="col-lg-7">
+  <form method="post">{% csrf_token %}
+  <h6>Movimientos en libros sin conciliar</h6>
+  <div class="card mb-3"><table class="table table-sm mb-0"><thead><tr>{% if puede %}<th></th>{% endif %}<th>Fecha</th><th>Comprobante</th><th>Detalle</th><th class="text-end">Débito</th><th class="text-end">Crédito</th></tr></thead>
+  {% for m in r.libros_pend %}<tr>{% if puede %}<td><input type="checkbox" name="mov" value="{{ m.pk }}" class="form-check-input"></td>{% endif %}<td>{{ m.comprobante.fecha|date:"d/m/Y" }}</td><td>{{ m.comprobante.numero }}</td><td>{{ m.tercero|truncatechars:30 }} {{ m.detalle }}</td><td class="text-end">{{ m.debito|moneda }}</td><td class="text-end">{{ m.credito|moneda }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Todo conciliado.</td></tr>{% endfor %}</table></div>
+  {% if puede and r.libros_pend %}<button name="accion" value="marcar" class="btn btn-sm btn-outline-primary mb-3 no-print">Marcar seleccionados como conciliados</button>{% endif %}
+  </form>
+  <h6>Partidas del extracto sin registrar en libros</h6>
+  <div class="card"><table class="table table-sm mb-0"><thead><tr><th>Fecha</th><th>Descripción</th><th>Ref.</th><th class="text-end">Valor</th></tr></thead>
+  {% for l in r.extracto_pend %}<tr><td>{{ l.fecha|date:"d/m/Y" }}</td><td>{{ l.descripcion }}</td><td>{{ l.referencia }}</td><td class="text-end">{{ l.valor|moneda }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">Sin partidas pendientes.</td></tr>{% endfor %}</table></div>
+</div></div>
+<div class="row mt-5 text-center small"><div class="col">_____________________<br>Elaboró: {{ c.elaboro|default:"" }}</div><div class="col">_____________________<br>Revisó / Contador</div></div>
+{% endblock %}

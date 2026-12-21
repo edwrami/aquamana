@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="row justify-content-center"><div class="col-lg-6">
+<h4>Iniciar toma física de inventario</h4>
+<p class="small text-muted">Se toma una foto de las existencias del sistema. Cuente físicamente, registre las cantidades y aplique: las diferencias generan ajustes (sobrantes y faltantes) con su comprobante contable.</p>
+<form method="post" class="card card-body">{% csrf_token %}
+  <label class="form-label small fw-semibold">Bodega</label>
+  <select name="bodega" class="form-select mb-3">{% for b in bodegas %}<option value="{{ b.pk }}">{{ b }}</option>{% endfor %}</select>
+  <label class="form-label small fw-semibold">Responsables del conteo</label>
+  <input name="responsables" class="form-control mb-3" placeholder="Almacenista, control interno...">
+  <button class="btn btn-primary">Iniciar</button>
+</form></div></div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"><h4 class="mb-0">Libro mayor y balances</h4>
+<form class="d-flex gap-2 no-print"><select name="nivel" class="form-select form-select-sm"><option value="1" {% if nivel == 1 %}selected{% endif %}>Clase</option><option value="2" {% if nivel == 2 %}selected{% endif %}>Grupo</option><option value="4" {% if nivel == 4 %}selected{% endif %}>Cuenta</option><option value="6" {% if nivel == 6 %}selected{% endif %}>Subcuenta</option></select>
+<input type="date" name="desde" value="{{ desde }}" class="form-control form-control-sm"><input type="date" name="hasta" value="{{ hasta }}" class="form-control form-control-sm"><button class="btn btn-sm btn-primary">Ver</button>
+<button name="csv" value="1" class="btn btn-sm btn-outline-success">CSV</button><button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button></form></div>
+<div class="card"><table class="table table-sm table-hover mb-0"><thead><tr><th>Cuenta</th><th>Nombre</th><th class="text-end">Saldo inicial</th><th class="text-end">Débitos</th><th class="text-end">Créditos</th><th class="text-end">Saldo final</th></tr></thead>
+{% for f in filas %}<tr><td>{{ f.codigo }}</td><td>{{ f.nombre }}</td><td class="text-end">{{ f.inicial|moneda }}</td><td class="text-end">{{ f.d|moneda }}</td><td class="text-end">{{ f.c|moneda }}</td><td class="text-end fw-semibold">{{ f.final|moneda }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted text-center">Sin movimientos.</td></tr>{% endfor %}</table></div>
+{% endblock %}

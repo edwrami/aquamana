@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print"><h4 class="mb-0">Recibo de caja {{ r.numero }} {% badge r 'estado' %}</h4>
+<div class="d-flex gap-2">{% if r.estado == 'APLICADO' and perms.tesoreria.delete_recibocaja %}<form method="post">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" onclick="return confirm('¿Anular el recibo?')">Anular</button></form>{% endif %}
+<button onclick="window.print()" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer"></i></button></div></div>
+<div class="card card-body">
+  <div class="d-flex justify-content-between"><div><b>{{ empresa.nombre }}</b><div class="small">NIT {{ empresa.nit }}</div></div>
+  <div class="text-end"><b>RECIBO DE CAJA</b><div>No. {{ r.numero }}</div><div class="small">{{ r.fecha|date:"d/m/Y" }}</div></div></div><hr>
+  <p><b>Recibido de:</b> {{ r.tercero }}<br><b>La suma de:</b> {{ r.valor|moneda }}<br><b>Por concepto de:</b> {{ r.concepto }}<br>
+  <b>Ingresa a:</b> {{ r.cuenta_bancaria }} · <b>Cuenta:</b> {{ r.cuenta_credito }}{% if r.rubro %}<br><b>Rubro:</b> {{ r.rubro }}{% endif %}</p>
+  {% if r.comprobante %}<div class="small no-print">Comprobante: <a href="{% url 'contabilidad:comprobante' r.comprobante.pk %}">{{ r.comprobante.numero }}</a></div>{% endif %}
+  <div class="row mt-5 text-center small"><div class="col">_____________________<br>Tesorero(a)</div><div class="col">_____________________<br>Entrega</div></div>
+</div>
+{% endblock %}

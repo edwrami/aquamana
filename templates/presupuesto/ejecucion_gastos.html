@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"><h4 class="mb-0">Ejecución presupuestal de gastos {{ anio }}</h4>
+<form class="d-flex gap-2 no-print"><input type="number" name="anio" value="{{ anio }}" class="form-control form-control-sm" style="width:100px"><button class="btn btn-sm btn-primary">Ver</button>
+<button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button></form></div>
+<div class="card table-responsive"><table class="table table-sm table-hover mb-0 small">
+<thead><tr><th>Rubro</th><th class="text-end">Inicial</th><th class="text-end">Modificaciones</th><th class="text-end">Definitiva</th><th class="text-end">CDP</th><th class="text-end">Compromisos (RP)</th><th class="text-end">Obligaciones</th><th class="text-end">Pagos</th><th class="text-end">Saldo disponible</th><th class="text-end">Reservas</th><th class="text-end">CxP presup.</th></tr></thead>
+{% for f in filas %}<tr class="{% if not f.rubro.acepta_movimiento %}fw-bold table-light{% endif %}"><td>{{ f.rubro.codigo }} {{ f.rubro.nombre }}</td>
+<td class="text-end">{{ f.apropiacion_inicial|moneda }}</td><td class="text-end">{{ f.modificaciones|moneda }}</td><td class="text-end">{{ f.definitiva|moneda }}</td><td class="text-end">{{ f.disponibilidades|moneda }}</td><td class="text-end">{{ f.compromisos|moneda }}</td><td class="text-end">{{ f.obligaciones|moneda }}</td><td class="text-end">{{ f.pagos|moneda }}</td><td class="text-end">{{ f.saldo|moneda }}</td><td class="text-end">{{ f.reservas|moneda }}</td><td class="text-end">{{ f.cxp|moneda }}</td></tr>
+{% empty %}<tr><td colspan="11" class="text-muted text-center">No hay rubros de gasto para {{ anio }}.</td></tr>{% endfor %}</table></div>
+<p class="small text-muted mt-2">Reservas = compromisos sin obligar al corte. CxP presupuestales = obligaciones sin pagar. Al cierre de la vigencia se constituyen según el régimen presupuestal de la empresa.</p>
+{% endblock %}

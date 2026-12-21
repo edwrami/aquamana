@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">{{ t }} {% badge t 'estado' %}</h4>
+<button onclick="window.print()" class="btn btn-sm btn-outline-secondary no-print"><i class="bi bi-printer"></i> Planilla</button></div>
+<p class="small">Responsables: {{ t.responsables|default:"—" }}</p>
+<form method="post">{% csrf_token %}
+<div class="card"><table class="table table-sm mb-0 align-middle">
+  <thead><tr><th>Código</th><th>Elemento</th><th>Unidad</th><th class="text-end">Sistema</th><th style="width:160px">Conteo físico</th><th class="text-end">Diferencia</th></tr></thead>
+  {% for it in items %}<tr><td>{{ it.material.codigo }}</td><td>{{ it.material.nombre }}</td><td>{{ it.material.get_unidad_display }}</td><td class="text-end">{{ it.cantidad_sistema|numero:2 }}</td>
+    <td>{% if t.estado == 'ABIERTA' %}<input name="c_{{ it.pk }}" value="{{ it.cantidad_contada|default_if_none:'' }}" class="form-control form-control-sm text-end">{% else %}{{ it.cantidad_contada|numero:2 }}{% endif %}</td>
+    <td class="text-end {% if it.diferencia and it.diferencia < 0 %}text-danger{% elif it.diferencia %}text-success{% endif %}">{{ it.diferencia|default_if_none:""|numero:2 }}</td></tr>{% endfor %}
+</table></div>
+{% if t.estado == 'ABIERTA' %}<div class="mt-3 d-flex gap-2 no-print"><button class="btn btn-outline-primary">Guardar conteos</button>
+<button name="accion" value="aplicar" class="btn btn-primary" onclick="return confirm('¿Aplicar la toma física? Se generan los ajustes.')">Aplicar ajustes</button></div>{% endif %}
+</form>
+<div class="row mt-5 text-center small"><div class="col">_______________________<br>Almacenista</div><div class="col">_______________________<br>Control interno</div></div>
+{% endblock %}

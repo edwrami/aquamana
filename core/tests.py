@@ -24,7 +24,7 @@ from tarifas.models import Tarifa
 
 
 def saldo_cuenta(codigo):
-    m = Movimiento.objects.filter(cuenta__codigo=codigo).aggregate(d=Sum("debito"), c=Sum("credito"))
+    m = Movimiento.objects.filter(cuenta__codigo__startswith=codigo).aggregate(d=Sum("debito"), c=Sum("credito"))
     return (m["d"] or 0) - (m["c"] or 0)
 
 

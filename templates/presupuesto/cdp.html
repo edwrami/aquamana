@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print"><h4 class="mb-0">CDP {{ c.numero }} {% badge c 'estado' %}</h4>
+<div class="d-flex gap-2">{% if c.estado == 'VIGENTE' and c.saldo > 0 %}
+{% if perms.presupuesto.add_registropresupuestal %}<a href="{% url 'presupuesto:nuevo_rp' c.pk %}" class="btn btn-primary btn-sm">Expedir registro presupuestal</a>{% endif %}
+{% if perms.presupuesto.change_cdp %}<form method="post">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" onclick="return confirm('¿Liberar el saldo / anular el CDP?')">{% if registros %}Liberar saldo{% else %}Anular{% endif %}</button></form>{% endif %}{% endif %}
+<button onclick="window.print()" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer"></i></button></div></div>
+<div class="card card-body">
+  <div class="text-center"><b>{{ empresa.nombre }}</b><br>NIT {{ empresa.nit }}<h5 class="mt-2">CERTIFICADO DE DISPONIBILIDAD PRESUPUESTAL No. {{ c.numero }}</h5><div class="small">Vigencia fiscal {{ c.anio }} · Fecha {{ c.fecha|date:"d/m/Y" }}</div></div>
+  <p class="mt-3">El suscrito responsable de presupuesto certifica que en el presupuesto de gastos de la vigencia {{ c.anio }} existe apropiación disponible y libre de afectación para respaldar el siguiente compromiso:</p>
+  <p><b>Objeto:</b> {{ c.objeto }}<br>{% if c.dependencia %}<b>Dependencia:</b> {{ c.dependencia }} {% endif %}{% if c.solicitante %}<b>Solicitante:</b> {{ c.solicitante }}{% endif %}</p>
+  <table class="table table-sm"><thead><tr><th>Rubro</th><th>Fuente</th><th class="text-end">Valor</th><th class="text-end">Liberado</th><th class="text-end">Saldo</th></tr></thead>
+  {% for l in lineas %}<tr><td>{{ l.rubro }}</td><td>{{ l.rubro.fuente }}</td><td class="text-end">{{ l.valor|moneda }}</td><td class="text-end">{{ l.liberado|moneda }}</td><td class="text-end">{{ l.saldo|moneda }}</td></tr>{% endfor %}
+  <tr class="fw-bold"><td colspan="2">Total</td><td class="text-end">{{ c.valor|moneda }}</td><td class="text-end">{{ c.liberado|moneda }}</td><td class="text-end">{{ c.saldo|moneda }}</td></tr></table>
+  {% if registros %}<h6>Registros presupuestales</h6><ul class="small">{% for r in registros %}<li><a href="{% url 'presupuesto:rp' r.pk %}">RP {{ r.numero }}</a> {{ r.tercero.nombre }} — {{ r.valor|moneda }} {% if r.estado == 'ANULADO' %}(anulado){% endif %}</li>{% endfor %}</ul>{% endif %}
+  <div class="mt-5 small">_____________________________<br>Responsable de presupuesto · Expidió: {{ c.expidio|default:"" }}</div>
+</div>
+{% endblock %}

@@ -18,6 +18,32 @@ class Empresa(models.Model):
     departamento = models.CharField(max_length=100, default="Departamento")
     codigo_sui = models.CharField("Código SUI", max_length=30, blank=True)
 
+    # Naturaleza jurídica y marco normativo (el administrador lo escoge; el sistema se ajusta)
+    NATURALEZAS = [("OFICIAL", "Oficial (municipal / departamental / EICE)"),
+                   ("MIXTA", "Mixta"),
+                   ("PRIVADA", "Privada (S.A. E.S.P.)"),
+                   ("COMUNITARIA", "Organización comunitaria / junta de acueducto / asociación de usuarios")]
+    MARCOS = [("CGN_EMPRESAS", "CGN - Marco para empresas que no cotizan (Res. 414/2014 y 139/2015)"),
+              ("NIIF_PLENAS", "NIIF plenas - Grupo 1"),
+              ("NIIF_PYMES", "NIIF para las Pymes - Grupo 2 (Decreto 2420/2015)"),
+              ("SIMPLIFICADA", "Contabilidad simplificada - Grupo 3 (microempresas)")]
+    naturaleza = models.CharField("Naturaleza jurídica", max_length=12, choices=NATURALEZAS, default="OFICIAL")
+    marco_contable = models.CharField("Marco contable", max_length=12, choices=MARCOS, default="CGN_EMPRESAS",
+                                      help_text="Define el catálogo de cuentas base y los estados financieros.")
+    maneja_presupuesto = models.BooleanField(
+        "Maneja presupuesto público", default=True,
+        help_text="Obligatorio para empresas oficiales (Decreto 115/1996, compilado en el Decreto 1068/2015). "
+                  "Activa CDP, registro presupuestal, obligación y pago.")
+    servicio_acueducto = models.BooleanField("Presta acueducto", default=True)
+    servicio_alcantarillado = models.BooleanField("Presta alcantarillado", default=True)
+    servicio_aseo = models.BooleanField("Presta aseo", default=False)
+    responsable_iva = models.BooleanField("Responsable de IVA", default=False)
+    agente_retencion = models.BooleanField("Agente de retención en la fuente", default=True)
+    agente_reteiva = models.BooleanField("Agente de retención de IVA", default=False)
+    agente_reteica = models.BooleanField("Agente de retención de ICA", default=False)
+    gran_contribuyente = models.BooleanField(default=False)
+    autorretenedor = models.BooleanField(default=False)
+
     # Parámetros comerciales (regulación CRA)
     consumo_basico_m3 = models.PositiveIntegerField("Límite consumo básico (m³)", default=16)
     consumo_complementario_m3 = models.PositiveIntegerField("Límite consumo complementario (m³)", default=32)
@@ -53,6 +79,10 @@ class Empresa(models.Model):
     def get(cls):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
+    @property
+    def es_oficial(self):
+        return self.naturaleza in ("OFICIAL", "MIXTA")
 
 
 class Consecutivo(models.Model):

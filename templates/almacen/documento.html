@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 no-print">
+  <h4 class="mb-0">{{ d.get_tipo_display }} {{ d.numero }} {% badge d 'estado' %}</h4>
+  <div class="d-flex gap-2">
+    {% if d.estado == 'BORRADOR' %}
+      <form method="post">{% csrf_token %}<button name="accion" value="aprobar" class="btn btn-primary btn-sm"><i class="bi bi-check2-circle"></i> Aprobar</button>
+      <button name="accion" value="eliminar" class="btn btn-outline-danger btn-sm" onclick="return confirm('¿Eliminar el borrador?')">Eliminar</button></form>
+    {% elif d.estado == 'APROBADO' and perms.almacen.delete_documentoalmacen %}
+      <form method="post" class="d-flex gap-1">{% csrf_token %}<input name="motivo" class="form-control form-control-sm" placeholder="Motivo de anulación" required>
+      <button name="accion" value="anular" class="btn btn-outline-danger btn-sm" onclick="return confirm('¿Anular el documento? Se reversan kardex y contabilidad.')">Anular</button></form>
+    {% endif %}
+    <button onclick="window.print()" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer"></i> Imprimir</button>
+  </div>
+</div>
+<div class="card card-body">
+  <div class="d-flex justify-content-between">
+    <div><div class="fw-bold">{{ empresa.nombre }}</div><div class="small">NIT {{ empresa.nit }}</div></div>
+    <div class="text-end"><div class="fw-bold">{{ d.get_tipo_display|upper }}</div><div>No. {{ d.numero|default:"BORRADOR" }}</div><div class="small">Fecha {{ d.fecha|date:"d/m/Y" }}</div></div>
+  </div>
+  <hr>
+  <div class="row small g-2">
+    <div class="col-md-4"><b>Bodega:</b> {{ d.bodega }}{% if d.bodega_destino %} → {{ d.bodega_destino }}{% endif %}</div>
+    {% if d.tercero %}<div class="col-md-4"><b>Proveedor:</b> {{ d.tercero }}</div>{% endif %}
+    {% if d.factura_proveedor %}<div class="col-md-4"><b>Factura / soporte:</b> {{ d.factura_proveedor }}</div>{% endif %}
+    {% if d.contrato %}<div class="col-md-4"><b>Contrato:</b> {{ d.contrato }}</div>{% endif %}
+    {% if d.dependencia %}<div class="col-md-4"><b>Dependencia:</b> {{ d.dependencia }}</div>{% endif %}
+    {% if d.recibe %}<div class="col-md-4"><b>Recibe / entrega:</b> {{ d.recibe }}</div>{% endif %}
+    {% if d.orden %}<div class="col-md-4"><b>Orden de trabajo:</b> {{ d.orden.numero }}</div>{% endif %}
+    {% if d.registro_presupuestal %}<div class="col-md-4"><b>RP:</b> {{ d.registro_presupuestal }}</div>{% endif %}
+  </div>
+  <table class="table table-sm mt-3">
+    <thead><tr><th>Código</th><th>Elemento</th><th>Unidad</th><th class="text-end">Cantidad</th><th class="text-end">Costo unit.</th><th class="text-end">Valor</th>{% if d.tipo == 'ENTRADA_COMPRA' %}<th class="text-end">IVA</th>{% endif %}</tr></thead>
+    {% for i in items %}<tr><td>{{ i.material.codigo }}</td><td>{{ i.material.nombre }}</td><td>{{ i.material.get_unidad_display }}</td>
+      <td class="text-end">{{ i.cantidad|numero:2 }}</td><td class="text-end">{{ i.costo_unitario|moneda }}</td><td class="text-end">{{ i.valor|moneda }}</td>{% if d.tipo == 'ENTRADA_COMPRA' %}<td class="text-end">{{ i.valor_iva|moneda }}</td>{% endif %}</tr>{% endfor %}
+    <tr class="fw-bold"><td colspan="5" class="text-end">Total</td><td class="text-end">{{ d.subtotal|moneda }}</td>{% if d.tipo == 'ENTRADA_COMPRA' %}<td class="text-end">{{ d.iva|moneda }}</td>{% endif %}</tr>
+  </table>
+  {% if d.observacion %}<p class="small"><b>Observaciones:</b> {{ d.observacion }}</p>{% endif %}
+  <div class="small no-print">
+    {% if d.comprobante %}Comprobante contable: <a href="{% url 'contabilidad:comprobante' d.comprobante.pk %}">{{ d.comprobante.numero }}</a>{% endif %}
+    {% if d.cuenta_por_pagar %} · Cuenta por pagar: <a href="{% url 'tesoreria:cxp' d.cuenta_por_pagar.pk %}">{{ d.cuenta_por_pagar.numero }}</a>{% endif %}
+  </div>
+  <div class="row mt-5 text-center small"><div class="col">_________________________<br>Almacenista</div><div class="col">_________________________<br>Recibe / entrega</div></div>
+</div>
+{% endblock %}

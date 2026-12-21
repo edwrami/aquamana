@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 no-print"><h4 class="mb-0">{{ titulo }}</h4>
+<form class="d-flex gap-2"><select name="nivel" class="form-select form-select-sm"><option value="2" {% if nivel == 2 %}selected{% endif %}>Grupos</option><option value="4" {% if nivel == 4 %}selected{% endif %}>Cuentas</option><option value="6" {% if nivel == 6 %}selected{% endif %}>Subcuentas</option></select>
+{% if tipo == 'resultados' %}<input type="date" name="desde" value="{{ desde }}" class="form-control form-control-sm">{% endif %}<input type="date" name="hasta" value="{{ hasta }}" class="form-control form-control-sm"><button class="btn btn-sm btn-primary">Ver</button>
+<button name="csv" value="1" class="btn btn-sm btn-outline-success">CSV</button><button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button></form></div>
+<div class="card card-body">
+<div class="text-center mb-3"><b>{{ empresa.nombre }}</b><br>NIT {{ empresa.nit }}<br><b>{{ titulo|upper }}</b><br>{% if tipo == 'resultados' %}Del {{ desde }} al {{ hasta }}{% else %}A {{ hasta }}{% endif %}<br><span class="small">{{ empresa.get_marco_contable_display }} · Cifras en pesos colombianos</span></div>
+<table class="table table-sm">
+{% for f in filas %}<tr class="{% if f.nivel == 1 %}fw-bold table-light{% endif %}"><td>{% if f.nivel > 1 %}&nbsp;&nbsp;&nbsp;{% endif %}{{ f.codigo }}</td><td>{{ f.nombre }}</td><td class="text-end">{{ f.valor|moneda }}</td></tr>{% endfor %}
+{% if tipo == 'situacion' %}
+<tr><td></td><td>Resultado del ejercicio en curso (sin cierre)</td><td class="text-end">{{ utilidad|moneda }}</td></tr>
+<tr class="fw-bold"><td></td><td>Total activo</td><td class="text-end">{{ activo|moneda }}</td></tr>
+<tr class="fw-bold"><td></td><td>Total pasivo + patrimonio</td><td class="text-end">{{ pasivo_patrimonio|moneda }}</td></tr>
+{% else %}
+<tr class="fw-bold"><td></td><td>Total ingresos</td><td class="text-end">{{ ingresos|moneda }}</td></tr>
+<tr class="fw-bold"><td></td><td>Total gastos y costos</td><td class="text-end">{{ gastos|moneda }}</td></tr>
+<tr class="fw-bold fs-6"><td></td><td>{% if utilidad >= 0 %}Excedente / utilidad{% else %}Déficit / pérdida{% endif %} del periodo</td><td class="text-end">{{ utilidad|moneda }}</td></tr>
+{% endif %}
+</table>
+<div class="row mt-5 text-center small"><div class="col">_____________________<br>Representante legal</div><div class="col">_____________________<br>Contador público · T.P.</div>{% if empresa.es_oficial %}<div class="col">_____________________<br>Revisor fiscal / Control interno</div>{% endif %}</div>
+</div>
+{% endblock %}

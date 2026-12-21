@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"><h4 class="mb-0">Libro diario</h4>
+<form class="d-flex gap-2 no-print"><input type="date" name="desde" value="{{ desde }}" class="form-control form-control-sm"><input type="date" name="hasta" value="{{ hasta }}" class="form-control form-control-sm"><button class="btn btn-sm btn-primary">Ver</button>
+<button name="csv" value="1" class="btn btn-sm btn-outline-success">CSV</button><button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button></form></div>
+{% if recortado %}<div class="alert alert-info small">Se muestran los primeros 3.000 movimientos. Descargue el CSV para el libro completo.</div>{% endif %}
+<div class="card"><table class="table table-sm mb-0 small"><thead><tr><th>Fecha</th><th>Comprobante</th><th>Cuenta</th><th>Tercero</th><th>Detalle</th><th class="text-end">Débito</th><th class="text-end">Crédito</th></tr></thead>
+{% for m in movs %}<tr><td>{{ m.comprobante.fecha|date:"d/m/Y" }}</td><td><a href="{% url 'contabilidad:comprobante' m.comprobante_id %}">{{ m.comprobante.numero }}</a></td><td>{{ m.cuenta.codigo }} {{ m.cuenta.nombre|truncatechars:35 }}</td><td>{{ m.tercero|truncatechars:30 }}</td><td>{{ m.detalle|truncatechars:40 }}</td><td class="text-end">{{ m.debito|moneda }}</td><td class="text-end">{{ m.credito|moneda }}</td></tr>{% endfor %}
+<tr class="fw-bold table-light"><td colspan="5">Totales</td><td class="text-end">{{ td|moneda }}</td><td class="text-end">{{ tc|moneda }}</td></tr></table></div>
+{% endblock %}

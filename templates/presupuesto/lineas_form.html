@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<h4 class="mb-1">{{ titulo }}</h4><p class="text-muted small">{{ ayuda }}</p>
+{% if anio %}<form class="mb-2 no-print" method="get"><label class="small">Vigencia <input type="number" name="anio" value="{{ anio }}" class="form-control form-control-sm d-inline-block" style="width:100px" onchange="this.form.submit()"></label></form>{% endif %}
+<form method="post" class="card card-body">{% csrf_token %}{% if anio %}<input type="hidden" name="anio" value="{{ anio }}">{% endif %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-3">{% for f in form %}<div class="{% if f.widget_type == 'textarea' %}col-12{% else %}col-md-4{% endif %}"><label class="form-label small fw-semibold">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+  <h6 class="mt-4">Rubros</h6>{{ formset.management_form }}
+  <table class="table table-sm"><thead><tr><th style="width:70%">Rubro</th><th>Valor</th></tr></thead>
+  {% for f in formset %}<tr><td>{{ f.rubro }}</td><td>{{ f.valor }}</td></tr>{% endfor %}</table>
+  {% if rubros %}<details class="small mb-3"><summary>Saldos disponibles</summary><table class="table table-sm">{% for r in rubros %}<tr><td>{{ r }}</td><td class="text-end">{{ r.saldo_disponible|moneda }}</td></tr>{% endfor %}</table></details>{% endif %}
+  <div><button class="btn btn-primary">Expedir</button> <a href="javascript:history.back()" class="btn btn-link">Cancelar</a></div>
+</form>
+{% endblock %}

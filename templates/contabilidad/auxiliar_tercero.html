@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"><h4 class="mb-0">Auxiliar por tercero</h4>
+<form class="d-flex gap-2 no-print"><select name="tercero" class="form-select form-select-sm"><option value="">Tercero...</option>{% for t in terceros %}<option value="{{ t.pk }}" {% if tercero and t.pk == tercero.pk %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+<input type="date" name="desde" value="{{ desde }}" class="form-control form-control-sm"><input type="date" name="hasta" value="{{ hasta }}" class="form-control form-control-sm"><button class="btn btn-sm btn-primary">Ver</button>
+<button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button></form></div>
+{% if tercero %}<div class="card"><table class="table table-sm mb-0 small"><thead><tr><th>Cuenta</th><th>Fecha</th><th>Comprobante</th><th>Detalle</th><th class="text-end">Base</th><th class="text-end">Débito</th><th class="text-end">Crédito</th></tr></thead>
+{% for m in movs %}<tr><td>{{ m.cuenta.codigo }} {{ m.cuenta.nombre|truncatechars:30 }}</td><td>{{ m.comprobante.fecha|date:"d/m/Y" }}</td><td><a href="{% url 'contabilidad:comprobante' m.comprobante_id %}">{{ m.comprobante.numero }}</a></td><td>{{ m.detalle }}</td><td class="text-end">{% if m.base %}{{ m.base|moneda }}{% endif %}</td><td class="text-end">{{ m.debito|moneda }}</td><td class="text-end">{{ m.credito|moneda }}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-muted">Sin movimientos.</td></tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}

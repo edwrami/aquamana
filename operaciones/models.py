@@ -72,18 +72,33 @@ class OrdenTrabajo(models.Model):
 
 class Material(models.Model):
     UNIDADES = [("UND", "Unidad"), ("M", "Metro"), ("KG", "Kilogramo"), ("L", "Litro"), ("GL", "Galón"),
-                ("BULTO", "Bulto"), ("M3", "Metro cúbico")]
+                ("BULTO", "Bulto"), ("M3", "Metro cúbico"), ("CAJA", "Caja"), ("PAQ", "Paquete"),
+                ("RESMA", "Resma"), ("TON", "Tonelada")]
+    TIPOS = [("CONSUMO", "Bien de consumo"), ("DEVOLUTIVO", "Bien devolutivo (activo fijo)"),
+             ("SERVICIO", "Servicio (no inventariable)")]
     codigo = models.CharField("Código", max_length=30, unique=True)
     nombre = models.CharField(max_length=150)
     unidad = models.CharField(max_length=6, choices=UNIDADES, default="UND")
-    stock = models.DecimalField("Existencia", max_digits=12, decimal_places=2, default=Decimal("0"), editable=False)
+    tipo_bien = models.CharField("Tipo de bien", max_length=10, choices=TIPOS, default="CONSUMO")
+    grupo = models.CharField("Grupo / línea", max_length=60, blank=True)
+    stock = models.DecimalField("Existencia total", max_digits=12, decimal_places=2, default=Decimal("0"),
+                                editable=False)
     stock_minimo = models.DecimalField("Stock mínimo", max_digits=12, decimal_places=2, default=Decimal("0"))
-    costo_unitario = models.DecimalField("Costo unitario", max_digits=12, decimal_places=2, default=Decimal("0"))
+    stock_maximo = models.DecimalField("Stock máximo", max_digits=12, decimal_places=2, default=Decimal("0"))
+    costo_unitario = models.DecimalField("Costo promedio", max_digits=14, decimal_places=4, default=Decimal("0"),
+                                         help_text="Se recalcula por promedio ponderado con cada entrada.")
+    iva_pct = models.DecimalField("IVA (%)", max_digits=5, decimal_places=2, default=Decimal("0"))
+    cuenta_inventario = models.ForeignKey("contabilidad.CuentaContable", on_delete=models.PROTECT, null=True,
+                                          blank=True, related_name="+", help_text="Vacío = cuenta INVENTARIO.")
+    cuenta_consumo = models.ForeignKey("contabilidad.CuentaContable", on_delete=models.PROTECT, null=True,
+                                       blank=True, related_name="+",
+                                       help_text="Gasto o costo al consumir. Vacío = COSTO_MATERIALES.")
+    activo = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["nombre"]
-        verbose_name = "material"
-        verbose_name_plural = "materiales (inventario)"
+        verbose_name = "elemento de almacén"
+        verbose_name_plural = "elementos de almacén"
 
     def __str__(self):
         return f"{self.codigo} - {self.nombre}"
@@ -92,26 +107,40 @@ class Material(models.Model):
     def bajo_minimo(self):
         return self.stock <= self.stock_minimo
 
+    @property
+    def valor_inventario(self):
+        return (self.stock * self.costo_unitario).quantize(Decimal("0.01"))
+
 
 class MovimientoInventario(models.Model):
-    TIPOS = [("ENTRADA", "Entrada (compra / devolución)"), ("SALIDA", "Salida (consumo en obra)"),
-             ("AJUSTE_POS", "Ajuste positivo"), ("AJUSTE_NEG", "Ajuste negativo")]
+    """Kardex: cada fila es una entrada o salida valorizada al costo promedio ponderado."""
+
+    TIPOS = [("ENTRADA", "Entrada"), ("SALIDA", "Salida"),
+             ("AJUSTE_POS", "Ajuste positivo / sobrante"), ("AJUSTE_NEG", "Ajuste negativo / faltante")]
     material = models.ForeignKey(Material, on_delete=models.PROTECT, related_name="movimientos")
+    bodega = models.ForeignKey("almacen.Bodega", on_delete=models.PROTECT, null=True, blank=True,
+                               related_name="movimientos")
     tipo = models.CharField(max_length=12, choices=TIPOS)
     cantidad = models.DecimalField(max_digits=12, decimal_places=2)
-    costo_unitario = models.DecimalField("Costo unitario", max_digits=12, decimal_places=2, default=Decimal("0"))
+    costo_unitario = models.DecimalField("Costo unitario", max_digits=14, decimal_places=4, default=Decimal("0"))
     orden = models.ForeignKey(OrdenTrabajo, on_delete=models.PROTECT, null=True, blank=True,
                               related_name="materiales", verbose_name="Orden de trabajo")
+    documento_almacen = models.ForeignKey("almacen.DocumentoAlmacen", on_delete=models.PROTECT, null=True,
+                                          blank=True, related_name="movimientos", editable=False)
     fecha = models.DateTimeField(default=timezone.now)
     documento = models.CharField("Documento soporte", max_length=60, blank=True)
     observacion = models.CharField(max_length=200, blank=True)
+    saldo_cantidad = models.DecimalField("Saldo cantidad", max_digits=12, decimal_places=2, default=Decimal("0"),
+                                         editable=False)
+    saldo_costo = models.DecimalField("Costo promedio después", max_digits=14, decimal_places=4,
+                                      default=Decimal("0"), editable=False)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                 editable=False)
 
     class Meta:
-        ordering = ["-fecha"]
-        verbose_name = "movimiento de inventario"
-        verbose_name_plural = "movimientos de inventario"
+        ordering = ["-fecha", "-id"]
+        verbose_name = "movimiento de kardex"
+        verbose_name_plural = "kardex (movimientos de inventario)"
 
     def __str__(self):
         return f"{self.get_tipo_display()} {self.cantidad} {self.material}"
@@ -120,19 +149,48 @@ class MovimientoInventario(models.Model):
     def signo(self):
         return 1 if self.tipo in ("ENTRADA", "AJUSTE_POS") else -1
 
+    @property
+    def valor(self):
+        return (self.cantidad * self.costo_unitario).quantize(Decimal("0.01"))
+
+    def _bodega(self):
+        from almacen.models import Bodega
+        return self.bodega or Bodega.principal()
+
     def clean(self):
         if self.cantidad is not None and self.cantidad <= 0:
             raise ValidationError({"cantidad": "La cantidad debe ser positiva."})
-        if self.signo < 0 and self.material_id and self.cantidad and self.cantidad > self.material.stock:
-            raise ValidationError({"cantidad": f"Existencia insuficiente ({self.material.stock})."})
+        if self.signo < 0 and self.material_id and self.cantidad:
+            from almacen.models import Existencia
+            disp = Existencia.cantidad_en(self.material, self._bodega())
+            if self.cantidad > disp:
+                raise ValidationError({"cantidad": f"Existencia insuficiente en {self._bodega()} ({disp})."})
 
     def save(self, *args, **kwargs):
+        from almacen.models import Existencia
+
         if self.pk:
-            raise ValidationError("Los movimientos de inventario no se modifican; registre un ajuste.")
-        if not self.costo_unitario:
-            self.costo_unitario = self.material.costo_unitario
+            raise ValidationError("Los movimientos de kardex no se modifican; registre un ajuste.")
         with transaction.atomic():
+            mat = Material.objects.select_for_update().get(pk=self.material_id)
+            self.bodega = self._bodega()
+            ex = Existencia.objects.select_for_update().get_or_create(material=mat, bodega=self.bodega)[0]
+            if self.signo > 0:
+                if not self.costo_unitario:
+                    self.costo_unitario = mat.costo_unitario
+                total = mat.stock + self.cantidad
+                if total > 0:
+                    mat.costo_unitario = ((mat.stock * mat.costo_unitario + self.cantidad * self.costo_unitario)
+                                          / total).quantize(Decimal("0.0001"))
+                mat.stock = total
+                ex.cantidad += self.cantidad
+            else:
+                if self.cantidad > ex.cantidad:
+                    raise ValidationError(f"Existencia insuficiente de {mat} en {self.bodega} ({ex.cantidad}).")
+                self.costo_unitario = mat.costo_unitario
+                mat.stock -= self.cantidad
+                ex.cantidad -= self.cantidad
+            self.saldo_cantidad, self.saldo_costo = mat.stock, mat.costo_unitario
             super().save(*args, **kwargs)
-            Material.objects.filter(pk=self.material_id).update(stock=F("stock") + self.signo * self.cantidad)
-            if self.tipo == "ENTRADA" and self.costo_unitario:
-                Material.objects.filter(pk=self.material_id).update(costo_unitario=self.costo_unitario)
+            Material.objects.filter(pk=mat.pk).update(stock=mat.stock, costo_unitario=mat.costo_unitario)
+            ex.save(update_fields=["cantidad"])

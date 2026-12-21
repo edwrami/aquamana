@@ -46,3 +46,23 @@ class ComprobanteAdmin(admin.ModelAdmin):
 class CuentaAdmin(admin.ModelAdmin):
     list_display = ("codigo", "nombre", "naturaleza", "activa")
     search_fields = ("codigo", "nombre")
+
+
+from .models import CuentaParametro, PeriodoContable, Tercero, VigenciaFiscal  # noqa: E402
+
+
+@admin.register(Tercero)
+class TerceroAdmin(admin.ModelAdmin):
+    list_display = ["documento", "dv", "nombre", "tipo_persona", "responsable_iva", "declarante_renta", "activo"]
+    search_fields = ["documento", "nombre"]
+    list_filter = ["tipo_persona", "es_proveedor", "es_empleado"]
+
+
+@admin.register(CuentaParametro)
+class CuentaParametroAdmin(admin.ModelAdmin):
+    list_display = ["clave", "descripcion", "cuenta"]
+    autocomplete_fields = ["cuenta"]
+
+
+admin.site.register(VigenciaFiscal)
+admin.site.register(PeriodoContable)

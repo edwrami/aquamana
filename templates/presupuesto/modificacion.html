@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">{{ m }} {% badge m 'estado' %}</h4>
+{% if m.estado == 'BORRADOR' and perms.presupuesto.change_modificacion %}<form method="post">{% csrf_token %}<button name="accion" value="aprobar" class="btn btn-primary btn-sm" onclick="return confirm('¿Aprobar la modificación? Afecta las apropiaciones.')">Aprobar</button></form>{% endif %}</div>
+<p class="small">{{ m.descripcion }} · Vigencia {{ m.anio }} · {{ m.fecha|date:"d/m/Y" }}</p>
+<div class="card"><table class="table table-sm mb-0"><thead><tr><th>Rubro</th><th>Tipo</th><th class="text-end">Crédito (+)</th><th class="text-end">Contracrédito (−)</th><th></th></tr></thead>
+{% for l in lineas %}<tr><td>{{ l.rubro }}</td><td>{{ l.rubro.get_tipo_display }}</td><td class="text-end">{{ l.credito|moneda }}</td><td class="text-end">{{ l.contracredito|moneda }}</td>
+<td>{% if m.estado == 'BORRADOR' %}<form method="post">{% csrf_token %}<input type="hidden" name="linea" value="{{ l.pk }}"><button name="accion" value="quitar" class="btn btn-sm btn-link text-danger p-0">Quitar</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted">Agregue los rubros afectados.</td></tr>{% endfor %}</table></div>
+{% if m.estado == 'BORRADOR' %}<form method="post" class="card card-body mt-3"><div class="row g-2 align-items-end">{% csrf_token %}
+{% for f in form %}<div class="col-md-{% if f.name == 'rubro' %}6{% else %}3{% endif %}"><label class="form-label small">{{ f.label }}</label>{{ f }}</div>{% endfor %}
+<div class="col-12"><button class="btn btn-outline-primary btn-sm">Agregar rubro</button></div></div></form>
+<p class="small text-muted mt-2">Adición: créditos en ingresos = créditos en gastos. Reducción: contracréditos en ingresos = en gastos. Traslado: solo gastos, créditos = contracréditos.</p>{% endif %}
+{% endblock %}

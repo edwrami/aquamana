@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">Periodos contables {{ anio }}</h4>
+<form class="d-flex gap-2"><input type="number" name="anio" value="{{ anio }}" class="form-control form-control-sm" style="width:100px"><button class="btn btn-sm btn-primary">Ver</button></form></div>
+<p class="small text-muted">Cierre los meses ya revisados para impedir registros con esas fechas. El cierre anual cancela las cuentas de resultado (4, 5, 6 y 7) contra el resultado del ejercicio al 31 de diciembre.</p>
+<div class="card"><table class="table table-sm mb-0 align-middle"><thead><tr><th>Mes</th><th>Estado</th><th>Cerrado por</th><th></th></tr></thead>
+{% for p in periodos %}<tr><td>{{ p.anio }}-{{ p.mes|stringformat:"02d" }}</td><td>{% if p.cerrado %}<span class="badge text-bg-secondary">Cerrado</span>{% else %}<span class="badge text-bg-success">Abierto</span>{% endif %}</td>
+<td class="small">{{ p.cerrado_por|default:"" }} {{ p.fecha_cierre|date:"d/m/Y H:i" }}</td>
+<td>{% if perms.contabilidad.change_periodocontable %}<form method="post" class="d-flex gap-2">{% csrf_token %}<input type="hidden" name="periodo" value="{{ p.pk }}">
+<button class="btn btn-sm btn-outline-{% if p.cerrado %}success{% else %}secondary{% endif %}">{% if p.cerrado %}Reabrir{% else %}Cerrar mes{% endif %}</button>
+{% if p.mes == 12 %}<button name="accion" value="cierre_anual" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Registrar el cierre del ejercicio {{ p.anio }}?')">Cierre del ejercicio</button>{% endif %}</form>{% endif %}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}
