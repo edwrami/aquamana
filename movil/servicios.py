@@ -105,3 +105,33 @@ def recibir_lecturas(alias="nube"):
                       "where id = %s", [resultado, fila[0]])
         n += 1
     return n
+
+
+def acceso_app(email, clave):
+    """Crea o actualiza el usuario del lector en Supabase Auth (requiere SUPABASE_SERVICE_KEY en .env)."""
+    import os
+
+    import requests
+    from django.conf import settings
+
+    secreta = os.environ.get("SUPABASE_SERVICE_KEY")
+    if not secreta or not settings.SUPABASE_URL:
+        raise RuntimeError("Falta SUPABASE_SERVICE_KEY en .env para crear accesos a la app.")
+    base = settings.SUPABASE_URL.rstrip("/") + "/auth/v1/admin/users"
+    h = {"apikey": secreta, "Authorization": f"Bearer {secreta}", "Content-Type": "application/json"}
+    r = requests.post(base, json={"email": email, "password": clave, "email_confirm": True}, headers=h, timeout=20)
+    if r.status_code < 300:
+        return "creado"
+    if r.status_code in (400, 422) and "already" in r.text.lower():
+        pagina = 1
+        while pagina < 50:
+            lista = requests.get(base, params={"page": pagina, "per_page": 200}, headers=h, timeout=20).json()
+            usuarios = lista.get("users", [])
+            u = next((x for x in usuarios if (x.get("email") or "").lower() == email.lower()), None)
+            if u:
+                requests.put(f"{base}/{u['id']}", json={"password": clave}, headers=h, timeout=20).raise_for_status()
+                return "actualizado"
+            if len(usuarios) < 200:
+                break
+            pagina += 1
+    raise RuntimeError(f"Supabase rechazó el acceso: {r.status_code} {r.text[:200]}")

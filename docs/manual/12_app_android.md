@@ -2,7 +2,7 @@
 
 ## Instalar
 1. Copie el archivo **SIAA-Lecturas.apk** (carpeta SIAA_Archivos del Escritorio) al celular e instálelo (permita «orígenes desconocidos»).
-2. El administrador crea a cada lector en Supabase → Authentication → Add user (correo y contraseña). El correo debe ser el mismo del usuario en SIAA para que la lectura quede a su nombre.
+2. El administrador abre **Sistema → Usuarios**, edita al lector, escribe su correo y una contraseña y marca **Dar acceso a la app Android de lecturas** (necesita internet en ese momento). Con eso el lector entra a la app con ese correo y contraseña, y sus lecturas quedan a su nombre.
 
 ## Tomar lecturas
 1. Ingrese con correo y contraseña (la primera vez necesita internet: descarga el padrón del periodo abierto).

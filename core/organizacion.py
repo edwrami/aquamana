@@ -86,6 +86,8 @@ class UsuarioForm(forms.ModelForm):
     dependencia = forms.ModelChoiceField(queryset=Dependencia.objects.filter(activa=True), required=False)
     cargo = forms.CharField(required=False)
     documento = forms.CharField(label="Documento de identidad", required=False)
+    acceso_app = forms.BooleanField(required=False, label="Dar acceso a la app Android de lecturas",
+                                    help_text="Usa el correo y la contraseña escritos aquí (contraseña obligatoria).")
     otras = forms.ModelMultipleChoiceField(queryset=Dependencia.objects.filter(activa=True), required=False,
                                            label="Permisos adicionales de otras dependencias",
                                            widget=forms.CheckboxSelectMultiple)
@@ -133,6 +135,16 @@ def usuario(request, pk=None):
                 grupos.add(dep.grupo)
             u.groups.set(grupos)
         messages.success(request, f"Usuario {u.username} guardado.")
+        if form.cleaned_data.get("acceso_app"):
+            if not u.email or not form.cleaned_data["password"]:
+                messages.error(request, "Para la app escriba el correo y una contraseña (mínimo 6 caracteres).")
+            else:
+                try:
+                    from movil.servicios import acceso_app
+                    estado = acceso_app(u.email, form.cleaned_data["password"])
+                    messages.success(request, f"Acceso a la app {estado} para {u.email}.")
+                except Exception as e:  # sin internet o clave inválida
+                    messages.error(request, f"No se pudo crear el acceso a la app: {e}")
         return redirect("core:usuarios")
     return render(request, "core/formulario.html", {"form": form, "titulo": f"Usuario {u.username}" if u else
                                                     "Nuevo usuario",
