@@ -26,7 +26,8 @@ class Empresa(models.Model):
     MARCOS = [("CGN_EMPRESAS", "CGN - Marco para empresas que no cotizan (Res. 414/2014 y 139/2015)"),
               ("NIIF_PLENAS", "NIIF plenas - Grupo 1"),
               ("NIIF_PYMES", "NIIF para las Pymes - Grupo 2 (Decreto 2420/2015)"),
-              ("SIMPLIFICADA", "Contabilidad simplificada - Grupo 3 (microempresas)")]
+              ("SIMPLIFICADA", "Contabilidad simplificada - Grupo 3 (microempresas)"),
+              ("CGN_GOBIERNO", "CGN - Marco para entidades de gobierno (Res. 533/2015) - alcaldías")]
     naturaleza = models.CharField("Naturaleza jurídica", max_length=12, choices=NATURALEZAS, default="OFICIAL")
     marco_contable = models.CharField("Marco contable", max_length=12, choices=MARCOS, default="CGN_EMPRESAS",
                                       help_text="Define el catálogo de cuentas base y los estados financieros.")
@@ -37,6 +38,9 @@ class Empresa(models.Model):
     servicio_acueducto = models.BooleanField("Presta acueducto", default=True)
     servicio_alcantarillado = models.BooleanField("Presta alcantarillado", default=True)
     servicio_aseo = models.BooleanField("Presta aseo", default=False)
+    modulo_tributos = models.BooleanField("Administra impuesto predial e industria y comercio", default=False,
+                                          help_text="Alcaldías que prestan los servicios directamente.")
+    modulo_planeacion = models.BooleanField("Seguimiento al plan de desarrollo / plan de acción", default=False)
     responsable_iva = models.BooleanField("Responsable de IVA", default=False)
     agente_retencion = models.BooleanField("Agente de retención en la fuente", default=True)
     agente_reteiva = models.BooleanField("Agente de retención de IVA", default=False)

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">Seguimiento: {{ plan }}</h4><button onclick="window.print()" class="btn btn-sm btn-outline-secondary no-print"><i class="bi bi-printer"></i></button></div>
+<p class="small text-muted">{{ plan.get_tipo_display }} · {{ plan.acto }}</p>
+{% for c in componentes %}<div class="card mb-2"><div class="card-header py-1 small fw-semibold">{{ c.get_nivel_display }} {{ c.codigo }} — {{ c.nombre }}</div>
+{% if c.metas.all %}<table class="table table-sm mb-0 small"><thead><tr><th>Meta</th><th>Indicador</th><th class="text-end">Línea base</th><th class="text-end">Meta</th><th class="text-end">Ejecutado</th><th style="width:160px">Avance</th><th>Proyectos (apropiado / comprometido)</th></tr></thead>
+{% for m in c.metas.all %}<tr><td>{{ m.codigo }}</td><td>{{ m.indicador }} ({{ m.unidad }})</td><td class="text-end">{{ m.linea_base|numero:1 }}</td><td class="text-end">{{ m.meta|numero:1 }}</td><td class="text-end">{{ m.ejecutado|numero:1 }}</td>
+<td><div class="progress" style="height:14px"><div class="progress-bar {% if m.avance_pct < 50 %}bg-danger{% elif m.avance_pct < 80 %}bg-warning{% else %}bg-success{% endif %}" style="width:{{ m.avance_pct|stringformat:'s' }}%">{{ m.avance_pct }}%</div></div></td>
+<td>{% for p in m.proyectos.all %}{{ p.codigo }}: {{ p.apropiado|moneda }} / {{ p.comprometido|moneda }}<br>{% endfor %}</td></tr>{% endfor %}</table>{% endif %}</div>
+{% empty %}<p class="text-muted">El plan no tiene componentes.</p>{% endfor %}
+{% endblock %}

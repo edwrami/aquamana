@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"><h4 class="mb-0">Proceso {{ p.numero }} <span class="badge text-bg-secondary">{{ p.get_etapa_display }}</span></h4>
+<div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" target="_blank" href="{% url 'coactivo:documento' p.pk 'persuasivo' %}">Comunicación persuasiva</a>
+<a class="btn btn-sm btn-outline-secondary" target="_blank" href="{% url 'coactivo:documento' p.pk 'mandamiento' %}">Mandamiento de pago</a>
+<a class="btn btn-sm btn-outline-primary" href="{% url 'coactivo:proceso_editar' p.pk %}">Editar</a></div></div>
+<div class="row g-3"><div class="col-lg-5"><div class="card card-body small">
+<b>Deudor:</b> {{ p.deudor }} · {{ p.documento }}<br><b>Notificación:</b> {{ p.direccion }} {{ p.email }}<br><b>Origen:</b> {{ p.get_origen_display }}{% if p.suscriptor %} · <a href="{% url 'suscriptores:detalle' p.suscriptor.pk %}">{{ p.suscriptor.codigo }}</a>{% endif %}<br>
+<b>Título ejecutivo:</b> {{ p.titulo }}<br><b>Exigible desde:</b> {{ p.fecha_titulo|date:"d/m/Y" }}
+<table class="table table-sm mt-2 mb-0"><tr><td>Capital</td><td class="text-end">{{ p.capital|moneda }}</td></tr><tr><td>Intereses</td><td class="text-end">{{ p.intereses|moneda }}</td></tr><tr><td>Costas</td><td class="text-end">{{ p.costas|moneda }}</td></tr><tr><td>Abonos</td><td class="text-end">{{ p.abonos|moneda }}</td></tr><tr class="fw-bold"><td>Saldo</td><td class="text-end">{{ p.saldo|moneda }}</td></tr></table>
+<div class="mt-2 {% if p.prescribe <= hoy %}text-danger fw-bold{% endif %}">Prescripción de la acción de cobro: {{ p.prescribe|date:"d/m/Y" }} (art. 817 E.T.)</div></div></div>
+<div class="col-lg-7"><h6>Actuaciones</h6><div class="card mb-3"><table class="table table-sm mb-0 small"><thead><tr><th>Fecha</th><th>Actuación</th><th>Acto</th><th>Detalle</th><th class="text-end">Valor</th><th>Vence</th></tr></thead>
+{% for a in acts %}<tr><td>{{ a.fecha|date:"d/m/Y" }}</td><td>{{ a.get_tipo_display }}</td><td>{{ a.numero_acto }}</td><td>{{ a.descripcion|truncatechars:60 }} {{ a.bien }}{% if a.archivo %} <a href="{{ a.archivo.url }}" target="_blank">archivo</a>{% endif %}</td><td class="text-end">{% if a.valor %}{{ a.valor|moneda }}{% endif %}</td><td>{{ a.vence|date:"d/m/Y"|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted">Sin actuaciones.</td></tr>{% endfor %}</table></div>
+{% if perms.coactivo.add_actuacion %}<form method="post" enctype="multipart/form-data" class="card card-body">{% csrf_token %}<h6>Registrar actuación</h6><div class="row g-2">
+{% for f in form %}<div class="col-md-{% if f.widget_type == 'textarea' %}12{% else %}4{% endif %}"><label class="form-label small">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div>
+<button class="btn btn-primary btn-sm mt-2">Registrar</button></form>{% endif %}</div></div>
+{% endblock %}

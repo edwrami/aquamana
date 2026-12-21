@@ -236,3 +236,17 @@ class EjecucionIngreso(models.Model):
         ordering = ["-fecha"]
         verbose_name = "ejecución de ingreso"
         verbose_name_plural = "ejecución de ingresos"
+
+
+class PAC(models.Model):
+    """Plan Anual Mensualizado de Caja: monto máximo mensual de pagos por rubro."""
+
+    rubro = models.ForeignKey(Rubro, on_delete=models.CASCADE, related_name="pac", limit_choices_to={"tipo": "GASTO"})
+    mes = models.PositiveSmallIntegerField()
+    valor = models.DecimalField(max_digits=18, decimal_places=2, default=CERO)
+
+    class Meta:
+        unique_together = [("rubro", "mes")]
+        ordering = ["rubro__codigo", "mes"]
+        verbose_name = "PAC mensual"
+        verbose_name_plural = "PAC (plan anual mensualizado de caja)"

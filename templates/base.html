@@ -52,6 +52,12 @@
   <a href="{% url 'aseo:informe' %}" class="{% if '/aseo/informe' in p %}activo{% endif %}"><i class="bi bi-bar-chart"></i> Informe de aseo</a>
   {% endif %}
 
+  {% if perms.coactivo.view_proceso or perms.coactivo.view_obligacionespecial %}
+  <div class="seccion">Cobro y otras carteras</div>
+  {% if perms.coactivo.view_proceso %}<a href="{% url 'coactivo:proceso_lista' %}" class="{% if '/coactivo/proceso' in p %}activo{% endif %}"><i class="bi bi-hammer"></i> Cobro persuasivo y coactivo</a>{% endif %}
+  {% if perms.coactivo.view_obligacionespecial %}<a href="{% url 'coactivo:obligacionespecial_lista' %}" class="{% if '/coactivo/otras' in p or '/coactivo/obligacion' in p %}activo{% endif %}"><i class="bi bi-wallet"></i> Otras carteras</a>{% endif %}
+  {% endif %}
+
   {% if perms.recaudo.view_pago %}
   <div class="seccion">Recaudo</div>
   <a href="{% url 'recaudo:registrar' %}" class="{% if '/registrar/' in p %}activo{% endif %}"><i class="bi bi-cash-coin"></i> Registrar pago</a>
@@ -112,6 +118,7 @@
   <a href="{% url 'presupuesto:cdp_lista' %}" class="{% if '/cdp' in p %}activo{% endif %}"><i class="bi bi-file-earmark-check"></i> CDP</a>
   <a href="{% url 'presupuesto:registropresupuestal_lista' %}" class="{% if '/registropresupuestal/' in p or '/rp/' in p %}activo{% endif %}"><i class="bi bi-file-earmark-lock"></i> Registros (RP)</a>
   <a href="{% url 'presupuesto:modificacion_lista' %}" class="{% if '/modificacion' in p %}activo{% endif %}"><i class="bi bi-pencil-square"></i> Modificaciones</a>
+  <a href="{% url 'presupuesto:pac' %}" class="{% if '/presupuesto/pac' in p %}activo{% endif %}"><i class="bi bi-calendar3-range"></i> PAC</a>
   <a href="{% url 'presupuesto:ejecucion_gastos' %}" class="{% if '/ejecucion/gastos' in p %}activo{% endif %}"><i class="bi bi-bar-chart-steps"></i> Ejecución de gastos</a>
   <a href="{% url 'presupuesto:ejecucion_ingresos' %}" class="{% if '/ejecucion/ingresos' in p or '/ejecucioningreso/' in p %}activo{% endif %}"><i class="bi bi-graph-up-arrow"></i> Ejecución de ingresos</a>
   {% endif %}
@@ -141,7 +148,24 @@
   <a href="{% url 'contabilidad:tercero_lista' %}" class="{% if '/tercero/' in p %}activo{% endif %}"><i class="bi bi-person-vcard"></i> Terceros</a>
   {% endif %}
 
+  {% if empresa.modulo_tributos and perms.tributos.view_liquidacion %}
+  <div class="seccion">Tributos municipales</div>
+  <a href="{% url 'tributos:predio_lista' %}" class="{% if '/tributos/predio' in p %}activo{% endif %}"><i class="bi bi-house"></i> Predios</a>
+  <a href="{% url 'tributos:establecimiento_lista' %}" class="{% if '/tributos/establecimiento' in p or '/ica/' in p %}activo{% endif %}"><i class="bi bi-shop"></i> Industria y comercio</a>
+  <a href="{% url 'tributos:liquidacion_lista' %}" class="{% if '/tributos/liquidacion' in p %}activo{% endif %}"><i class="bi bi-receipt"></i> Liquidaciones y pagos</a>
+  <a href="{% url 'tributos:tarifapredial_lista' %}" class="{% if '/tributos/tarifa' in p or '/tributos/parametros' in p %}activo{% endif %}"><i class="bi bi-percent"></i> Tarifas</a>
+  <a href="{% url 'tributos:parametrostributarios_lista' %}" class="{% if '/tributos/parametrostributarios' in p %}activo{% endif %}"><i class="bi bi-sliders"></i> Parámetros por vigencia</a>
+  {% endif %}
+  {% if empresa.modulo_planeacion and perms.planeacion.view_plan %}
+  <div class="seccion">Planeación</div>
+  <a href="{% url 'planeacion:plan_lista' %}" class="{% if '/planeacion/plan' in p %}activo{% endif %}"><i class="bi bi-flag"></i> Planes y seguimiento</a>
+  <a href="{% url 'planeacion:meta_lista' %}" class="{% if '/planeacion/meta' in p or '/planeacion/avance' in p or '/planeacion/componente' in p %}activo{% endif %}"><i class="bi bi-bullseye"></i> Metas y avances</a>
+  <a href="{% url 'planeacion:proyecto_lista' %}" class="{% if '/planeacion/proyecto' in p %}activo{% endif %}"><i class="bi bi-kanban"></i> Banco de proyectos</a>
+  {% endif %}
+
   <div class="seccion">Reportes</div>
+  {% if perms.core.view_empresa %}<a href="{% url 'reportes:gerencia' %}" class="{% if '/gerencia/' in p %}activo{% endif %}"><i class="bi bi-speedometer"></i> Panel gerencial</a>{% endif %}
+  {% if perms.contabilidad.view_comprobante %}<a href="{% url 'reportes:entes' %}" class="{% if '/entes/' in p %}activo{% endif %}"><i class="bi bi-building-check"></i> Informes entes de control</a>{% endif %}
   <a href="{% url 'reportes:facturacion' %}" class="{% if '/reportes/facturacion' in p %}activo{% endif %}"><i class="bi bi-bar-chart"></i> Facturación</a>
   <a href="{% url 'reportes:recaudo' %}" class="{% if '/reportes/recaudo' in p %}activo{% endif %}"><i class="bi bi-graph-up"></i> Recaudo</a>
   <a href="{% url 'reportes:consumos' %}" class="{% if '/reportes/consumos' in p %}activo{% endif %}"><i class="bi bi-droplet"></i> Consumos</a>

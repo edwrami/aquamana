@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load siaa static %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">Panel gerencial</h4><span class="small text-muted">Corte {{ hoy|date:"d/m/Y" }}</span></div>
+<h6 class="text-muted">Comercial</h6>
+<div class="row g-3 mb-3">
+<div class="col-md-2"><div class="card card-body"><div class="small text-muted">Suscriptores activos</div><div class="fs-5 fw-bold">{{ k.suscriptores }}</div><div class="small">{{ k.suspendidos }} suspendidos/cortados</div></div></div>
+<div class="col-md-3"><div class="card card-body"><div class="small text-muted">Facturado {{ k.periodo }}</div><div class="fs-5 fw-bold">{{ k.facturado|moneda }}</div><div class="small">Recaudado {{ k.recaudado_periodo|moneda }}</div></div></div>
+<div class="col-md-2"><div class="card card-body"><div class="small text-muted">Eficiencia de recaudo</div><div class="fs-5 fw-bold {% if k.eficiencia < 80 %}text-danger{% else %}text-success{% endif %}">{{ k.eficiencia }}%</div></div></div>
+<div class="col-md-3"><div class="card card-body"><div class="small text-muted">Cartera total</div><div class="fs-5 fw-bold">{{ k.cartera|moneda }}</div><div class="small text-danger">Mayor a 90 días {{ k.cartera_90|moneda }}</div></div></div>
+<div class="col-md-2"><div class="card card-body"><div class="small text-muted">Recaudo del mes</div><div class="fs-5 fw-bold">{{ k.recaudo_mes|moneda }}</div></div></div></div>
+<h6 class="text-muted">Financiero y presupuesto</h6>
+<div class="row g-3 mb-3">
+<div class="col-md-2"><div class="card card-body"><div class="small text-muted">Bancos</div><div class="fs-5 fw-bold">{{ k.bancos|moneda }}</div><div class="small">Caja {{ k.caja|moneda }}</div></div></div>
+<div class="col-md-3"><div class="card card-body"><div class="small text-muted">Cuentas por pagar</div><div class="fs-5 fw-bold">{{ k.cxp|moneda }}</div><div class="small text-danger">Vencidas {{ k.cxp_vencidas|moneda }}</div></div></div>
+<div class="col-md-3"><div class="card card-body"><div class="small text-muted">Resultado del año</div><div class="fs-5 fw-bold {% if k.resultado < 0 %}text-danger{% endif %}">{{ k.resultado|moneda }}</div><div class="small">Ingresos {{ k.ingresos_anio|moneda }} · Gastos y costos {{ k.gastos_anio|moneda }}</div></div></div>
+{% if k.ppto_comprometido is not None %}<div class="col-md-4"><div class="card card-body"><div class="small text-muted">Ejecución presupuestal</div><div class="small">Gastos comprometidos <b>{{ k.ppto_comprometido }}%</b> · pagados <b>{{ k.ppto_pagado }}%</b></div><div class="small">Ingresos recaudados <b>{{ k.ppto_recaudado }}%</b></div></div></div>{% endif %}</div>
+<h6 class="text-muted">Gestión</h6>
+<div class="row g-3 mb-3">
+<div class="col-md-3"><div class="card card-body"><div class="small text-muted">PQR abiertas</div><div class="fs-5 fw-bold">{{ k.pqr_abiertas }}</div><div class="small text-danger">{{ k.pqr_vencidas }} vencidas</div></div></div>
+<div class="col-md-3"><div class="card card-body"><div class="small text-muted">Correspondencia vencida</div><div class="fs-5 fw-bold {% if k.radicados_vencidos %}text-danger{% endif %}">{{ k.radicados_vencidos }}</div></div></div>
+<div class="col-md-3"><div class="card card-body"><div class="small text-muted">Elementos bajo stock mínimo</div><div class="fs-5 fw-bold">{{ k.bajo_minimo }}</div></div></div></div>
+<div class="card card-body"><h6>Facturación y recaudo por periodo</h6><canvas id="g" height="90"></canvas></div>
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script>const s={{ serie|safe }};new Chart(document.getElementById('g'),{type:'bar',data:{labels:s.map(x=>x.p),datasets:[{label:'Facturado',data:s.map(x=>x.facturado)},{label:'Recaudado',data:s.map(x=>x.recaudado)}]},options:{plugins:{legend:{position:'bottom'}}}});</script>
+{% endblock %}

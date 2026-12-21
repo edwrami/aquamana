@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h4>Informes a entes de control y DIAN</h4>
+<p class="small text-muted">Se descargan en CSV (abre en Excel). Las estructuras oficiales cambian: antes de cargar, compare con el instructivo vigente de la CGN, la Contraloría, MinHacienda, la Superservicios o la DIAN.</p>
+<div class="card"><table class="table table-sm mb-0 align-middle">
+{% for c, n, t in informes %}<tr><td>{{ n }}</td><td><form class="d-flex gap-2"><input type="hidden" name="informe" value="{{ c }}">
+<input type="number" name="anio" value="{{ hoy.year }}" class="form-control form-control-sm" style="width:90px">
+{% if t == 'trimestre' %}<select name="periodo" class="form-select form-select-sm" style="width:140px"><option value="1">Trimestre 1</option><option value="2">Trimestre 2</option><option value="3">Trimestre 3</option><option value="4">Trimestre 4</option></select>
+{% elif t == 'mes' %}<input type="number" name="periodo" min="1" max="12" value="{{ hoy.month }}" class="form-control form-control-sm" style="width:80px" title="Mes">{% endif %}
+<button class="btn btn-sm btn-outline-success"><i class="bi bi-download"></i> Descargar</button></form></td></tr>{% endfor %}
+</table></div>
+{% endblock %}

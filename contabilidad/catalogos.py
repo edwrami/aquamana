@@ -144,7 +144,16 @@ PUC_NIIF = [
     ("612502", "Materiales para operación y mantenimiento", "D"), ("612503", "Depreciaciones de la operación", "D"),
 ]
 
-CATALOGOS = {"CGN_EMPRESAS": CGN_EMPRESAS, "NIIF_PLENAS": PUC_NIIF, "NIIF_PYMES": PUC_NIIF, "SIMPLIFICADA": PUC_NIIF}
+TRIBUTOS = [
+    ("1305", "Impuestos, retención en la fuente y anticipos por cobrar", "D"),
+    ("130507", "Impuesto predial unificado por cobrar", "D"), ("130508", "Impuesto de industria y comercio por cobrar", "D"),
+    ("41", "Ingresos fiscales", "C"), ("4105", "Impuestos", "C"), ("410507", "Impuesto predial unificado", "C"),
+    ("410508", "Impuesto de industria y comercio", "C"), ("410509", "Avisos y tableros", "C"),
+    ("240726", "Sobretasa ambiental por transferir (CAR)", "C"), ("240727", "Sobretasa bomberil por transferir", "C"),
+]
+CGN_EMPRESAS = CGN_EMPRESAS + TRIBUTOS
+
+CATALOGOS = {"CGN_EMPRESAS": CGN_EMPRESAS, "CGN_GOBIERNO": CGN_EMPRESAS, "NIIF_PLENAS": PUC_NIIF, "NIIF_PYMES": PUC_NIIF, "SIMPLIFICADA": PUC_NIIF}
 
 # clave -> (descripción, cuenta CGN, cuenta PUC/NIIF)
 CLAVES = {
@@ -175,6 +184,13 @@ CLAVES = {
     "INTERESES": ("Intereses de mora y financiación", "480201", "421005"),
     "SOBRANTES": ("Sobrantes de inventario", "480801", "425050"),
     "GASTO_GENERAL": ("Gastos generales (por defecto)", "511101", "519595"),
+    "IMPUESTOS_POR_COBRAR": ("Impuestos por cobrar (predial / ICA)", "130507", "130507"),
+    "ICA_POR_COBRAR": ("Industria y comercio por cobrar", "130508", "130508"),
+    "INGRESO_PREDIAL": ("Ingreso impuesto predial", "410507", "410507"),
+    "INGRESO_ICA": ("Ingreso industria y comercio", "410508", "410508"),
+    "INGRESO_AVISOS": ("Ingreso avisos y tableros", "410509", "410509"),
+    "SOBRETASA_AMBIENTAL": ("Sobretasa ambiental por transferir", "240726", "240726"),
+    "SOBRETASA_BOMBERIL": ("Sobretasa bomberil por transferir", "240727", "240727"),
     "SALARIOS_POR_PAGAR": ("Nómina por pagar", "251101", "250505"),
     "APORTES_SS": ("Aportes a seguridad social por pagar", "242402", "237005"),
     "PARAFISCALES": ("Aportes parafiscales por pagar", "242490", "237010"),
@@ -200,4 +216,4 @@ def cuentas_de(marco):
 
 def codigo_clave(clave, marco):
     desc, cgn, niif = CLAVES[clave]
-    return cgn if marco == "CGN_EMPRESAS" else niif
+    return cgn if marco in ("CGN_EMPRESAS", "CGN_GOBIERNO") else niif

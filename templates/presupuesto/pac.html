@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">PAC {{ anio }} — plan anual mensualizado de caja</h4>
+<form class="d-flex gap-2 no-print"><input type="number" name="anio" value="{{ anio }}" class="form-control form-control-sm" style="width:100px"><button class="btn btn-sm btn-primary">Ver</button><button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button></form></div>
+<p class="small text-muted">Programe por mes el monto máximo de pagos de cada rubro. Debajo de cada valor programado se ve lo pagado en el mes (en rojo si lo supera). La suma del año debe igualar la apropiación definitiva.</p>
+<form method="post">{% csrf_token %}<div class="card table-responsive"><table class="table table-sm mb-0 small align-middle"><thead><tr><th>Rubro</th>{% for m in meses %}<th class="text-center">{{ m }}</th>{% endfor %}<th class="text-end">Total PAC</th><th class="text-end">Definitiva</th><th class="text-end">Pagado</th></tr></thead>
+{% for f in filas %}<tr><td style="min-width:200px">{{ f.rubro.codigo }} {{ f.rubro.nombre|truncatechars:30 }}</td>
+{% for m, prog, pag in f.meses %}<td style="min-width:95px"><input name="p_{{ f.rubro.pk }}_{{ m }}" value="{{ prog|floatformat:0 }}" class="form-control form-control-sm text-end px-1">
+<div class="text-end {% if pag > prog %}text-danger fw-bold{% else %}text-muted{% endif %}" style="font-size:10px">{{ pag|moneda }}</div></td>{% endfor %}
+<td class="text-end {% if not f.cuadra %}text-danger{% endif %}">{{ f.total|moneda }}</td><td class="text-end">{{ f.rubro.definitiva|moneda }}</td><td class="text-end">{{ f.pagado|moneda }}</td></tr>
+{% empty %}<tr><td colspan="16" class="text-muted text-center">No hay rubros de gasto para {{ anio }}.</td></tr>{% endfor %}</table></div>
+{% if filas and perms.presupuesto.change_pac %}<button class="btn btn-primary mt-3">Guardar PAC</button>{% endif %}</form>
+{% endblock %}

@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cobro persuasivo {{ p.numero }}</title><style>body{font-family:Arial;max-width:750px;margin:40px auto;font-size:14px;line-height:1.5}</style></head>
+<body onload="window.print()"><p><b>{{ empresa.nombre }}</b><br>NIT {{ empresa.nit }} · {{ empresa.direccion }} · {{ empresa.municipio }}</p>
+<p>{{ empresa.municipio }}, {{ hoy|date:"d \d\e F \d\e Y" }}</p><p>Señor(a)<br><b>{{ p.deudor }}</b><br>{{ p.documento }}<br>{{ p.direccion }}</p>
+<p><b>Asunto:</b> Invitación a pagar — cobro persuasivo No. {{ p.numero }}</p>
+<p>De manera respetuosa le informamos que a la fecha presenta una obligación pendiente con la empresa por concepto de: {{ p.titulo }}, por un valor de <b>${{ p.saldo|floatformat:0 }}</b> más los intereses que se causen hasta el pago.</p>
+<p>Lo invitamos a ponerse al día o a suscribir un acuerdo de pago dentro de los próximos diez (10) días hábiles, acercándose a nuestras oficinas. De no hacerlo, se iniciará el procedimiento de cobro administrativo coactivo conforme a la Ley 1066 de 2006 y al Estatuto Tributario, con los costos que ello implica.</p>
+<p>Si ya realizó el pago, por favor haga caso omiso de esta comunicación.</p><p>Cordialmente,<br><br><br>______________________<br>Funcionario de cobro</p></body></html>

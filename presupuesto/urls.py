@@ -42,5 +42,6 @@ urlpatterns = [
     path("ejecucion/ingresos/", views.ejecucion, {"tipo": "ingresos"}, name="ejecucion_ingresos"),
     path("importar/", views.importar_rubros, name="importar"),
     path("consolidar/", views.consolidar, name="consolidar"),
+    path("pac/", views.pac, name="pac"),
 ] + rubros.urls(app_name) + modificaciones.urls(app_name) + cdps.urls(app_name) + rps.urls(app_name) + \
     ingresos.urls(app_name)

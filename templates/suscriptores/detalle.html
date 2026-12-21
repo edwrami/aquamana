@@ -10,6 +10,8 @@
     {% if perms.suscriptores.change_suscriptor %}<a class="btn btn-sm btn-outline-primary" href="{% url 'suscriptores:suscriptor_editar' s.pk %}"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
     {% if perms.recaudo.add_pago %}<a class="btn btn-sm btn-success" href="{% url 'recaudo:registrar' %}?suscriptor={{ s.pk }}"><i class="bi bi-cash-coin"></i> Registrar pago</a>{% endif %}
     {% if perms.cartera.add_acuerdopago and s.deuda_total > 0 %}<a class="btn btn-sm btn-outline-warning" href="{% url 'cartera:nuevo_acuerdo' s.pk %}"><i class="bi bi-file-earmark-text"></i> Acuerdo de pago</a>{% endif %}
+    {% if perms.coactivo.add_proceso and s.deuda_total > 0 %}<a class="btn btn-sm btn-outline-danger" href="{% url 'coactivo:desde_suscriptor' s.pk %}" onclick="return confirm('¿Abrir proceso de cobro persuasivo por la deuda vencida?')"><i class="bi bi-hammer"></i> Cobro</a>{% endif %}
+    {% if perms.documental.add_radicado %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'documental:radicar' %}?tipo=E&suscriptor={{ s.pk }}"><i class="bi bi-envelope"></i> Radicar</a>{% endif %}
     {% if perms.pqr.add_pqr %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'pqr:pqr_crear' %}?suscriptor={{ s.pk }}&nombre_solicitante={{ s.nombre|urlencode }}"><i class="bi bi-chat-left-text"></i> Radicar PQR</a>{% endif %}
     {% if perms.operaciones.add_ordentrabajo %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'operaciones:ordentrabajo_crear' %}?suscriptor={{ s.pk }}"><i class="bi bi-tools"></i> Orden de trabajo</a>{% endif %}
     {% if perms.lecturas.add_lectura %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lecturas:lectura_crear' %}?suscriptor={{ s.pk }}"><i class="bi bi-plus"></i> Lectura</a>{% endif %}

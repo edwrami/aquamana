@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Mandamiento de pago {{ p.numero }}</title><style>body{font-family:Arial;max-width:750px;margin:40px auto;font-size:14px;line-height:1.5}h3{text-align:center}</style></head>
+<body onload="window.print()"><p style="text-align:center"><b>{{ empresa.nombre }}</b><br>NIT {{ empresa.nit }}<br>Funcionario ejecutor de cobro coactivo</p>
+<h3>AUTO No. ______ DE {{ hoy|date:"Y" }}<br>«Por medio del cual se libra mandamiento de pago»</h3><p>Proceso administrativo de cobro coactivo No. {{ p.numero }}</p>
+<p><b>Ejecutado:</b> {{ p.deudor }}, identificado(a) con {{ p.documento }}.</p>
+<p>El funcionario ejecutor, en uso de las facultades conferidas por el artículo 5 de la Ley 1066 de 2006 y siguiendo el procedimiento de los artículos 823 y siguientes del Estatuto Tributario,</p>
+<p style="text-align:center"><b>CONSIDERANDO</b></p><p>Que existe a cargo del ejecutado una obligación clara, expresa y actualmente exigible contenida en el siguiente título ejecutivo: {{ p.titulo }}, exigible desde el {{ p.fecha_titulo|date:"d/m/Y" }}.</p>
+<p style="text-align:center"><b>RESUELVE</b></p>
+<p><b>PRIMERO.</b> Librar mandamiento de pago a favor de {{ empresa.nombre }} y en contra de {{ p.deudor }} por la suma de <b>${{ p.capital|floatformat:0 }}</b> por concepto de capital, más los intereses moratorios causados desde la fecha de exigibilidad hasta el pago total, y las costas del proceso.</p>
+<p><b>SEGUNDO.</b> Notificar el presente auto conforme al artículo 826 del Estatuto Tributario, advirtiendo que dentro de los quince (15) días siguientes a la notificación el ejecutado podrá pagar o proponer las excepciones del artículo 831 del mismo estatuto.</p>
+<p><b>TERCERO.</b> Contra el presente auto no procede recurso alguno (art. 833-1 E.T.).</p>
+<p>NOTIFÍQUESE Y CÚMPLASE<br><br><br>______________________<br>Funcionario ejecutor</p></body></html>

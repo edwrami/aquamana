@@ -180,3 +180,33 @@ def consolidar(request):
         "ayuda": "Para cada rubro de ingreso, toma los créditos de las cuentas de ingreso (clase 4) como "
                  "reconocimiento y los recaudos de las cuentas por cobrar (clase 1) configuradas en el rubro. "
                  "Se puede repetir: reemplaza lo calculado antes para ese mes."})
+
+
+@login_required
+@permission_required("presupuesto.view_pac", raise_exception=True)
+def pac(request):
+    from django.db.models import Sum
+    from django.db.models.functions import ExtractMonth
+
+    from .models import PAC, PagoPresupuestal
+    anio = _anio(request)
+    rubros = list(Rubro.objects.filter(anio=anio, tipo="GASTO", acepta_movimiento=True).order_by("codigo"))
+    if request.method == "POST" and request.user.has_perm("presupuesto.change_pac"):
+        for r in rubros:
+            for m in range(1, 13):
+                v = request.POST.get(f"p_{r.pk}_{m}", "").strip().replace(".", "").replace(",", ".")
+                if v != "":
+                    PAC.objects.update_or_create(rubro=r, mes=m, defaults={"valor": Decimal(v or "0")})
+        messages.success(request, "PAC guardado.")
+        return redirect(f"{request.path}?anio={anio}")
+    prog = {(p.rubro_id, p.mes): p.valor for p in PAC.objects.filter(rubro__in=rubros)}
+    pagos = {(x["obligacion__rubro"], x["m"]): x["t"] for x in
+             PagoPresupuestal.objects.filter(obligacion__rubro__in=rubros, anulado=False, fecha__year=anio)
+             .annotate(m=ExtractMonth("fecha")).values("obligacion__rubro", "m").annotate(t=Sum("valor"))}
+    filas = []
+    for r in rubros:
+        meses = [(m, prog.get((r.pk, m), Decimal("0")), pagos.get((r.pk, m), Decimal("0"))) for m in range(1, 13)]
+        total = sum(p for _, p, _ in meses)
+        filas.append({"rubro": r, "meses": meses, "total": total, "pagado": sum(x for _, _, x in meses),
+                      "cuadra": total == r.definitiva})
+    return render(request, "presupuesto/pac.html", {"filas": filas, "anio": anio, "meses": range(1, 13)})
