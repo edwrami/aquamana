@@ -19,11 +19,11 @@ from core.models import Empresa
 
 APPS = ["core", "suscriptores", "tarifas", "lecturas", "facturacion", "recaudo", "cartera", "pqr",
         "operaciones", "contabilidad", "almacen", "tesoreria", "presupuesto", "aseo", "documental", "nomina", "coactivo", "tributos",
-        "planeacion", "asistente"]
+        "planeacion", "asistente", "dian", "migracion", "contratacion"]
 
 ROLES = {
     "Gerente / Administrador": [f"{a}.*" for a in APPS],
-    "Comercial y facturación": ["suscriptores.*", "aseo.*", "tarifas.view_*", "lecturas.*", "facturacion.*", "cartera.*",
+    "Comercial y facturación": ["suscriptores.*", "aseo.*", "dian.view_*", "dian.change_documentoelectronico", "tarifas.view_*", "lecturas.*", "facturacion.*", "cartera.*",
                                 "pqr.view_*", "pqr.add_pqr", "operaciones.view_*", "operaciones.add_ordentrabajo",
                                 "recaudo.view_*"],
     "Lector de medidores": ["lecturas.view_*", "lecturas.add_lectura", "lecturas.change_lectura",
@@ -38,7 +38,7 @@ ROLES = {
     "Gestión documental y archivo": ["documental.*", "suscriptores.view_suscriptor", "pqr.view_pqr"],
     "Talento humano y nómina": ["nomina.*", "contabilidad.view_tercero", "contabilidad.add_tercero",
                                 "contabilidad.change_tercero", "core.view_dependencia"],
-    "Jurídica y cobro coactivo": ["coactivo.*", "suscriptores.view_*", "facturacion.view_*", "cartera.view_*",
+    "Jurídica y cobro coactivo": ["coactivo.*", "contratacion.*", "presupuesto.view_*", "suscriptores.view_*", "facturacion.view_*", "cartera.view_*",
                                   "documental.view_*", "documental.add_radicado", "contabilidad.view_tercero"],
     "Hacienda y tributos": ["tributos.*", "contabilidad.view_tercero", "contabilidad.add_tercero",
                             "tesoreria.view_cuentabancaria", "coactivo.view_proceso"],

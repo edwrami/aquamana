@@ -14,7 +14,7 @@ from operaciones.models import Material, MovimientoInventario
 from . import services
 from .forms import (ActivoForm, BajaActivoForm, ItemsFormSet, MovimientoActivoForm, PeriodoForm,
                     documento_form)
-from .models import Activo, Bodega, Depreciacion, DocumentoAlmacen, Existencia, TomaFisica
+from .models import Activo, Bodega, Depreciacion, DocumentoAlmacen, Existencia, ItemDocumento, TomaFisica
 
 
 def _error(request, e):
@@ -203,3 +203,41 @@ def depreciar(request):
         "form": form, "titulo": "Calcular depreciación mensual",
         "ayuda": "Línea recta: (costo − valor residual) / vida útil en meses, desde el mes de inicio de uso. "
                  "Genera el comprobante contable por grupo de activos."})
+
+
+@login_required
+@permission_required("almacen.view_ordencompra", raise_exception=True)
+def orden_compra(request, pk):
+    from django.forms import inlineformset_factory
+
+    from .forms import ItemForm
+    from .models import ItemOrdenCompra, OrdenCompra
+    oc = get_object_or_404(OrdenCompra.objects.select_related("proveedor", "bodega"), pk=pk)
+    Items = inlineformset_factory(OrdenCompra, ItemOrdenCompra, fields=["material", "cantidad", "costo_unitario",
+                                                                         "iva_pct"], extra=5, can_delete=True)
+    fs = Items(request.POST or None, instance=oc) if oc.estado == "BORRADOR" else None
+    if request.method == "POST" and request.user.has_perm("almacen.change_ordencompra"):
+        accion = request.POST.get("accion")
+        if accion == "items" and fs is not None and fs.is_valid():
+            fs.save()
+            messages.success(request, "Elementos guardados.")
+        elif accion == "aprobar" and oc.estado == "BORRADOR" and oc.items.exists():
+            oc.estado = "APROBADA"
+            oc.save(update_fields=["estado"])
+        elif accion == "recibir" and oc.estado in ("APROBADA", "PARCIAL"):
+            doc = DocumentoAlmacen.objects.create(
+                tipo="ENTRADA_COMPRA", bodega=oc.bodega, tercero=oc.proveedor, contrato=oc.numero,
+                registro_presupuestal=oc.registro_presupuestal, orden_compra=oc, creado_por=request.user,
+                observacion=f"Recepción de la orden de compra {oc.numero}")
+            for i in oc.items.all():
+                if i.pendiente > 0:
+                    ItemDocumento.objects.create(documento=doc, material=i.material, cantidad=i.pendiente,
+                                                 costo_unitario=i.costo_unitario, iva_pct=i.iva_pct)
+            messages.success(request, "Entrada creada en borrador: escriba la factura del proveedor, ajuste lo "
+                                      "recibido y apruebe.")
+            return redirect("almacen:documento", doc.pk)
+        elif accion == "anular" and oc.estado in ("BORRADOR", "APROBADA"):
+            oc.estado = "ANULADA"
+            oc.save(update_fields=["estado"])
+        return redirect("almacen:orden_compra", oc.pk)
+    return render(request, "almacen/orden_compra.html", {"oc": oc, "fs": fs, "items": oc.items.select_related("material")})

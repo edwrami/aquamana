@@ -30,6 +30,7 @@ echo Verificando dependencias...
 %PY% manage.py preparar_equipo
 %PY% manage.py preparar_movil >nul 2>nul
 %PY% manage.py collectstatic --noinput >nul
+%PY% manage.py generar_manual >nul 2>nul
 
 rem Sincronizacion con Supabase en otra ventana: sigue funcionando sin internet y sube todo al volver
 start "SIAA - Sincronizacion" /min %PY% manage.py sincronizar --continuo

@@ -11,5 +11,8 @@ historial = Crud(ConsultaIA, columnas=["fecha", "usuario", "pregunta", "proveedo
                  busqueda=["pregunta", "respuesta", "usuario__username"], filtros=["proveedor"], crear=False,
                  editar=False, eliminar=False, relacionados=["usuario"])
 
-urlpatterns = [path("", views.chat, name="chat"), path("preguntar/", views.preguntar, name="preguntar")] + \
+from . import configuracion
+
+urlpatterns = [path("", views.chat, name="chat"), path("preguntar/", views.preguntar, name="preguntar"),
+               path("configurar/", configuracion.configurar, name="configurar")] + \
     historial.urls(app_name)

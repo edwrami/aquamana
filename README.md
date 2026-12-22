@@ -42,7 +42,12 @@ SIAA trabaja **con o sin internet**. Un computador de la oficina es el servidor:
    descarga la información de Supabase si la base local está vacía, abre la ventana de **sincronización** (cada
    30 s; sin internet sigue trabajando y sube al volver) y publica SIAA en `http://IP-del-servidor:8000`.
 
+**Preparar el servidor** (una vez, como administrador): `instalar_servidor.bat` abre el puerto 8000 en el firewall,
+hace que SIAA arranque al encender el equipo y muestra la IP para reservarla en el router.
+
 **Clientes**: doble clic en `iniciar_cliente.bat` (pide una vez la IP del servidor).
+
+**Manual completo**: se genera en el Escritorio como «Manual de usuario SIAA.pdf» (`python manage.py generar_manual`).
 
 **App Android de lecturas**: `app_android/` (Kotlin). El APK compilado queda en `Escritorio/SIAA_Archivos/SIAA-Lecturas.apk`.
 Los lectores se crean en Supabase → Authentication. La app trabaja sin señal y envía las lecturas al volver la conexión.

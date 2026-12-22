@@ -111,6 +111,15 @@ def aprobar(doc, usuario=None):
 
     doc.estado = "APROBADO"
     doc.aprobado_por = usuario if usuario and usuario.is_authenticated else None
+    if doc.orden_compra_id:  # actualiza lo recibido de la orden de compra
+        oc = doc.orden_compra
+        for it in items:
+            ioc = oc.items.filter(material=it.material).first()
+            if ioc:
+                ioc.recibido += it.cantidad
+                ioc.save(update_fields=["recibido"])
+        oc.estado = "RECIBIDA" if all(i.pendiente <= 0 for i in oc.items.all()) else "PARCIAL"
+        oc.save(update_fields=["estado"])
     if doc.tipo == "ENTRADA_COMPRA":
         subtotal = sum(debitos.values(), CERO)
         iva = sum((i.valor_iva for i in items), CERO)

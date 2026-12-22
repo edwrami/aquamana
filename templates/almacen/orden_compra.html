@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print"><h4 class="mb-0">Orden de compra {{ oc.numero }} <span class="badge text-bg-secondary">{{ oc.get_estado_display }}</span></h4>
+<form method="post" class="d-flex gap-2">{% csrf_token %}{% if oc.estado == 'BORRADOR' %}<button name="accion" value="aprobar" class="btn btn-sm btn-primary">Aprobar</button>{% endif %}
+{% if oc.estado == 'APROBADA' or oc.estado == 'PARCIAL' %}<button name="accion" value="recibir" class="btn btn-sm btn-success">Recibir en almacén</button>{% endif %}
+{% if oc.estado == 'BORRADOR' or oc.estado == 'APROBADA' %}<button name="accion" value="anular" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Anular la orden?')">Anular</button>{% endif %}
+<button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button></form></div>
+<div class="card card-body"><div class="d-flex justify-content-between"><div><b>{{ empresa.nombre }}</b><div class="small">NIT {{ empresa.nit }}</div></div><div class="text-end"><b>ORDEN DE COMPRA</b><div>No. {{ oc.numero }}</div><div class="small">{{ oc.fecha|date:"d/m/Y" }}</div></div></div><hr>
+<div class="small"><b>Proveedor:</b> {{ oc.proveedor }} · <b>Entregar en:</b> {{ oc.lugar_entrega|default:oc.bodega }} · <b>Plazo:</b> {{ oc.plazo_entrega|default:"—" }}{% if oc.registro_presupuestal %} · <b>RP:</b> {{ oc.registro_presupuestal.numero }}{% endif %}</div>
+<table class="table table-sm mt-2"><thead><tr><th>Elemento</th><th class="text-end">Cantidad</th><th class="text-end">Recibido</th><th class="text-end">Costo unit.</th><th class="text-end">IVA %</th></tr></thead>
+{% for i in items %}<tr><td>{{ i.material }}</td><td class="text-end">{{ i.cantidad|numero:2 }}</td><td class="text-end">{{ i.recibido|numero:2 }}</td><td class="text-end">{{ i.costo_unitario|moneda }}</td><td class="text-end">{{ i.iva_pct }}</td></tr>{% endfor %}
+<tr class="fw-bold"><td colspan="4" class="text-end">Total con IVA</td><td class="text-end">{{ oc.total|moneda }}</td></tr></table>
+<div class="row mt-5 text-center small"><div class="col">_____________________<br>Elaboró</div><div class="col">_____________________<br>Ordenador del gasto</div></div></div>
+{% if fs %}<form method="post" class="card card-body mt-3 no-print">{% csrf_token %}{{ fs.management_form }}<h6>Elementos</h6>
+<table class="table table-sm">{% for f in fs %}<tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}<td>{{ f.material }}</td><td>{{ f.cantidad }}</td><td>{{ f.costo_unitario }}</td><td>{{ f.iva_pct }}</td><td>{{ f.DELETE }}</td></tr>{% endfor %}</table>
+<button name="accion" value="items" class="btn btn-sm btn-primary">Guardar elementos</button></form>{% endif %}
+{% endblock %}

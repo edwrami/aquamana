@@ -1,5 +1,28 @@
 # Inicio y funcionamiento general
 
+## Palabras que va a encontrar en este manual
+- **Computador servidor**: el computador de la oficina donde vive la información de SIAA. Debe estar encendido para que los demás puedan trabajar.
+- **Computador cliente**: cualquier otro computador de la oficina que usa SIAA conectándose al servidor.
+- **Red local**: los cables o el wifi que unen los computadores de la oficina a través del router (la cajita con luces que da el internet). Funciona aunque no haya internet.
+- **Internet**: la conexión hacia afuera de la oficina. SIAA la usa para guardar una copia en la nube, recibir las lecturas de los celulares, enviar documentos a la DIAN y usar el asistente Claude.
+- **Navegador**: el programa con el que se abren páginas (Google Chrome, Microsoft Edge o Firefox). SIAA se usa dentro del navegador.
+- **Dirección (URL)**: lo que se escribe arriba en el navegador para entrar, por ejemplo `http://192.168.1.43:8000`. Es la dirección del servidor dentro de la oficina, no una página de internet.
+- **Nube (Supabase)**: un servidor en internet donde SIAA guarda una copia de todo, por seguridad.
+- **PDF**: archivo para ver e imprimir documentos tal como quedan en papel.
+- **CSV / Excel**: archivos de tablas que se abren con Excel.
+- **Menú**: la columna de opciones a la izquierda de la pantalla.
+
+## Qué pasa si no hay internet
+**SIAA sigue funcionando.** La dirección con la que se entra (`http://192.168.x.x:8000`) es la del computador servidor dentro de la oficina; no pasa por internet. Mientras el servidor y el router estén encendidos, todos los computadores trabajan normalmente: facturar, recaudar, radicar, registrar en almacén, tesorería o contabilidad.
+
+Mientras no hay internet:
+- La copia en la nube se detiene y los cambios quedan en espera. En el menú aparece **Sin conexión · N por subir**. Cuando vuelve el internet se suben solos, sin hacer nada.
+- Los documentos electrónicos de la DIAN quedan en cola y se envían al volver la conexión.
+- La app de lecturas sigue guardando las lecturas en el celular; llegan cuando el celular y el servidor tengan internet.
+- El asistente usa el modelo local (si está instalado) en lugar de Claude.
+
+Si se apaga el **router**, los computadores clientes pierden la conexión con el servidor (la red local depende del router). En ese caso solo se puede trabajar en el mismo computador servidor, entrando a `http://127.0.0.1:8000`. Si se va la luz, al volver encienda primero el router y luego el servidor; SIAA arranca solo.
+
 ## Qué es SIAA
 SIAA es el sistema integral de la empresa de acueducto, alcantarillado y aseo. Reúne la parte comercial (suscriptores, lecturas, facturación, recaudo, cartera y PQR), la operativa (órdenes de trabajo, almacén, activos), la financiera (tesorería, presupuesto, contabilidad, nómina), la gestión documental, el cobro coactivo y, si la entidad es una alcaldía, el predial y el impuesto de industria y comercio. Cada funcionario ve únicamente los módulos de su dependencia.
 

@@ -5,6 +5,7 @@
   <h4 class="mb-0">Factura {{ f.numero }} {% badge f "estado" %}</h4>
   <div class="d-flex gap-2">
     <button onclick="window.print()" class="btn btn-sm btn-primary"><i class="bi bi-printer"></i> Imprimir</button>
+    <a href="{% url 'facturacion:imprimir_una' f.pk %}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-pdf"></i> En papel preimpreso</a>
     {% if perms.recaudo.add_pago and f.saldo > 0 %}<a href="{% url 'recaudo:registrar' %}?suscriptor={{ f.suscriptor.pk }}" class="btn btn-sm btn-success"><i class="bi bi-cash-coin"></i> Registrar pago</a>{% endif %}
     {% if perms.facturacion.change_factura and f.estado != 'ANULADA' %}<a href="{% url 'facturacion:anular' f.pk %}" class="btn btn-sm btn-outline-danger">Anular</a>{% endif %}
     {% if f.comprobante %}<a href="{% url 'contabilidad:comprobante' f.comprobante.pk %}" class="btn btn-sm btn-outline-secondary">Asiento contable</a>{% endif %}

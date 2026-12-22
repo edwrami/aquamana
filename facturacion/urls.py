@@ -2,7 +2,7 @@ from django.urls import path
 
 from core.crud import Crud
 
-from . import views
+from . import views, vistas_impresion
 from .forms import CargoForm
 from .models import CargoAdicional, Factura
 
@@ -22,6 +22,11 @@ cargos = Crud(CargoAdicional, form_class=CargoForm,
 
 urlpatterns = [
     path("factura/<int:pk>/", views.detalle, name="detalle"),
+    path("factura/<int:pk>/preimpreso/", vistas_impresion.una, name="imprimir_una"),
+    path("impresion/", vistas_impresion.lote, name="imprimir_lote"),
+    path("impresion/formato/", vistas_impresion.formato, name="formato_nuevo"),
+    path("impresion/formato/<int:pk>/", vistas_impresion.formato, name="formato"),
+    path("impresion/formato/<int:pk>/calibracion/", vistas_impresion.calibracion, name="calibracion"),
     path("factura/<int:pk>/anular/", views.anular, name="anular"),
     path("generar/", views.generar, name="generar"),
     path("generar/suscriptor/<int:suscriptor_pk>/", views.generar_individual, name="generar_individual"),

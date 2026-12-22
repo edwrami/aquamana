@@ -114,6 +114,10 @@ class Tercero(models.Model):
     declarante_renta = models.BooleanField("Declarante de renta", default=True)
     autorretenedor = models.BooleanField(default=False)
     gran_contribuyente = models.BooleanField(default=False)
+    obligado_facturar = models.BooleanField(
+        "Obligado a facturar", default=True,
+        help_text="Desmárquelo para proveedores no obligados a expedir factura: SIAA genera el documento soporte "
+                  "electrónico (Res. DIAN 000167 de 2021).")
     regimen_simple = models.BooleanField("Régimen simple de tributación", default=False,
                                          help_text="No se les practica retención en la fuente a título de renta.")
     direccion = models.CharField(max_length=200, blank=True)

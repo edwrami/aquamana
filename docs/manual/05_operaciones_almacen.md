@@ -3,6 +3,9 @@
 ## Órdenes de trabajo
 **Operaciones → Órdenes de trabajo → Nuevo**: tipo (suspensión, corte, reconexión, instalación de medidor, daño…), suscriptor, técnico y fecha. En la orden se entregan materiales (generan una salida de almacén) y se registra la ejecución, que actualiza el estado del suscriptor y los cobros.
 
+## Órdenes de compra
+Antes de comprar puede expedir una orden de compra (ver capítulo de contratación). Al recibir el pedido, la orden crea la entrada por compra.
+
 ## Entrada de almacén por compra
 1. **Almacén → Entradas y salidas → Nuevo documento → Entrada por compra**.
 2. Proveedor, factura, contrato, vencimiento del pago, retenciones que aplican y (si maneja presupuesto) el registro presupuestal.

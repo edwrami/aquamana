@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0">{{ d }} <span class="badge text-bg-secondary">{{ d.get_estado_display }}</span></h4>
+{% if perms.dian.change_documentoelectronico %}<form method="post" class="d-flex gap-2">{% csrf_token %}<button class="btn btn-sm btn-primary" name="accion" value="enviar">Enviar ahora</button>
+<button class="btn btn-sm btn-outline-secondary" name="accion" value="regenerar" onclick="return confirm('¿Volver a armar el documento con los datos actuales?')">Regenerar</button></form>{% endif %}</div>
+<div class="card card-body small mb-3"><b>CUFE / CUDE:</b> {{ d.cufe|default:"(aún no validado)" }}<br><b>QR:</b> {{ d.qr|default:"—" }}<br>
+{% if d.factura %}<b>Factura:</b> {{ d.factura.numero }} · {{ d.factura.suscriptor }}<br>{% endif %}
+<b>Intentos:</b> {{ d.intentos }} · <b>Enviado:</b> {{ d.enviado|date:"d/m/Y H:i"|default:"—" }} · <b>Validado:</b> {{ d.validado|date:"d/m/Y H:i"|default:"—" }}
+{% if d.xml %}<br><a href="{{ d.xml.url }}">Descargar XML</a>{% endif %}
+{% if d.mensajes %}<div class="alert alert-warning mt-2 mb-0">{{ d.mensajes|linebreaksbr }}</div>{% endif %}</div>
+<div class="row g-3"><div class="col-lg-6"><h6>Datos enviados</h6><pre class="card card-body small" style="max-height:60vh;overflow:auto">{{ json }}</pre></div>
+<div class="col-lg-6"><h6>Respuesta del proveedor</h6><pre class="card card-body small" style="max-height:60vh;overflow:auto">{{ resp }}</pre></div></div>
+{% endblock %}

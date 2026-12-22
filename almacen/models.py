@@ -75,6 +75,8 @@ class DocumentoAlmacen(models.Model):
     factura_proveedor = models.CharField("Factura o documento del proveedor", max_length=60, blank=True)
     contrato = models.CharField("Contrato / orden de compra", max_length=60, blank=True)
     vencimiento_pago = models.DateField("Vencimiento del pago", null=True, blank=True)
+    orden_compra = models.ForeignKey("OrdenCompra", on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name="entradas", editable=False)
     conceptos_retencion = models.ManyToManyField("tesoreria.ConceptoRetencion", blank=True,
                                                  verbose_name="Retenciones (entrada por compra)")
     registro_presupuestal = models.ForeignKey("presupuesto.RegistroPresupuestal", on_delete=models.PROTECT,
@@ -292,3 +294,50 @@ class DetalleDepreciacion(models.Model):
     depreciacion = models.ForeignKey(Depreciacion, on_delete=models.CASCADE, related_name="detalle")
     activo = models.ForeignKey(Activo, on_delete=models.PROTECT, related_name="depreciaciones")
     valor = models.DecimalField(max_digits=16, decimal_places=2)
+
+
+class OrdenCompra(models.Model):
+    ESTADOS = [("BORRADOR", "Borrador"), ("APROBADA", "Aprobada"), ("PARCIAL", "Recibida parcialmente"),
+               ("RECIBIDA", "Recibida"), ("ANULADA", "Anulada")]
+    numero = models.CharField(max_length=30, unique=True, editable=False)
+    fecha = models.DateField(default=timezone.localdate)
+    proveedor = models.ForeignKey("contabilidad.Tercero", on_delete=models.PROTECT, related_name="ordenes_compra")
+    contrato = models.ForeignKey("contratacion.Contrato", on_delete=models.SET_NULL, null=True, blank=True)
+    registro_presupuestal = models.ForeignKey("presupuesto.RegistroPresupuestal", on_delete=models.PROTECT, null=True,
+                                              blank=True, related_name="+")
+    bodega = models.ForeignKey(Bodega, on_delete=models.PROTECT)
+    lugar_entrega = models.CharField(max_length=200, blank=True)
+    plazo_entrega = models.CharField(max_length=100, blank=True)
+    observacion = models.TextField(blank=True)
+    estado = models.CharField(max_length=10, choices=ESTADOS, default="BORRADOR")
+
+    class Meta:
+        ordering = ["-fecha", "-id"]
+        verbose_name = "orden de compra"
+        verbose_name_plural = "órdenes de compra"
+
+    def __str__(self):
+        return f"{self.numero} {self.proveedor.nombre}"
+
+    def save(self, *a, **k):
+        if not self.numero:
+            from core.models import Consecutivo
+            self.numero = Consecutivo.siguiente("ORDEN_COMPRA", "OC")
+        super().save(*a, **k)
+
+    @property
+    def total(self):
+        return sum((i.cantidad * i.costo_unitario * (1 + i.iva_pct / 100) for i in self.items.all()), CERO)
+
+
+class ItemOrdenCompra(models.Model):
+    orden = models.ForeignKey(OrdenCompra, on_delete=models.CASCADE, related_name="items")
+    material = models.ForeignKey("operaciones.Material", on_delete=models.PROTECT, verbose_name="Elemento")
+    cantidad = models.DecimalField(max_digits=12, decimal_places=2)
+    costo_unitario = models.DecimalField(max_digits=14, decimal_places=4)
+    iva_pct = models.DecimalField("IVA (%)", max_digits=5, decimal_places=2, default=CERO)
+    recibido = models.DecimalField(max_digits=12, decimal_places=2, default=CERO, editable=False)
+
+    @property
+    def pendiente(self):
+        return self.cantidad - self.recibido

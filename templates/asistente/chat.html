@@ -2,7 +2,7 @@
 {% block contenido %}
 <div class="d-flex justify-content-between align-items-center mb-2"><h4 class="mb-0"><i class="bi bi-stars"></i> Asistente SIAA</h4>
 <div class="small">{% if claude %}<span class="badge text-bg-success">Claude</span>{% endif %}{% if ollama %} <span class="badge text-bg-secondary">Local (Ollama)</span>{% endif %}{% if not claude and not ollama %}<span class="badge text-bg-danger">Sin motor configurado</span>{% endif %}
-<a href="?nueva=1" class="btn btn-sm btn-outline-secondary ms-2">Nueva conversación</a></div></div>
+<a href="?nueva=1" class="btn btn-sm btn-outline-secondary ms-2">Nueva conversación</a>{% if user.is_superuser %} <a href="{% url 'asistente:configurar' %}" class="btn btn-sm btn-outline-primary">Conectar Claude</a>{% endif %}</div></div>
 <p class="small text-muted">Pregunte por la información de su dependencia en lenguaje natural o cómo hacer un proceso. Solo consulta: no modifica datos y solo ve lo que su usuario tiene permitido.</p>
 <div id="conv" class="card card-body mb-2" style="height:55vh;overflow-y:auto">
 {% for m in mensajes %}<div class="mb-3 {% if m.rol == 'usuario' %}text-end{% endif %}"><div class="d-inline-block p-2 rounded {% if m.rol == 'usuario' %}bg-primary text-white{% else %}bg-light border{% endif %} text-start" style="max-width:90%"><div class="md">{{ m.texto }}</div>{% if m.proveedor %}<div class="small text-muted mt-1">{{ m.proveedor }}</div>{% endif %}</div></div>{% empty %}

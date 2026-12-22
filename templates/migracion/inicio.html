@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h4>Migración de datos desde SIGAM u otro sistema</h4>
+<div class="alert alert-info small">Exporte cada listado desde SIGAM a Excel o CSV y súbalos <b>en el orden de la lista</b> (primero terceros y suscriptores, después cartera y lecturas, luego contabilidad y los demás).
+SIAA reconoce solas las columnas; usted revisa, valida (no guarda nada) y luego importa. El archivo original y cada fila con todas sus columnas quedan guardados. Importar dos veces el mismo archivo no duplica: actualiza.</div>
+<div class="row g-3"><div class="col-lg-5"><form method="post" enctype="multipart/form-data" class="card card-body">{% csrf_token %}<h6>1. Cargar archivo</h6>
+<label class="small fw-semibold">Qué información contiene</label>{{ form.entidad }}<label class="small fw-semibold mt-2">Archivo Excel (.xlsx) o CSV</label>{{ form.archivo }}
+<button class="btn btn-primary mt-3"><i class="bi bi-upload"></i> Cargar</button></form>
+<div class="card card-body mt-3 small"><h6>Orden recomendado y plantillas</h6><ol class="mb-0">{% for k, e in entidades %}<li>{{ e.nombre }} — <a href="{% url 'migracion:plantilla' k %}">plantilla</a></li>{% endfor %}</ol></div></div>
+<div class="col-lg-7"><h6>Historial</h6><div class="card"><table class="table table-sm mb-0 small"><thead><tr><th>Fecha</th><th>Información</th><th>Archivo</th><th>Filas</th><th>Creados</th><th>Actualiz.</th><th>Errores</th><th>Estado</th></tr></thead>
+{% for m in historial %}<tr><td>{{ m.fecha|date:"d/m/Y H:i" }}</td><td>{{ m.entidad }}</td><td><a href="{% url 'migracion:mapear' m.pk %}">{{ m.nombre_archivo|truncatechars:30 }}</a></td><td>{{ m.filas }}</td><td>{{ m.creados }}</td><td>{{ m.actualizados }}</td><td>{{ m.errores }}</td><td>{{ m.get_estado_display }}</td></tr>
+{% empty %}<tr><td colspan="8" class="text-muted">Aún no hay migraciones.</td></tr>{% endfor %}</table></div></div></div>
+{% endblock %}

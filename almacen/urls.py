@@ -5,7 +5,7 @@ from operaciones.models import Material
 
 from . import views
 from .forms import ActivoForm
-from .models import Activo, Bodega, Depreciacion, DocumentoAlmacen, GrupoActivo, TomaFisica
+from .models import Activo, Bodega, Depreciacion, DocumentoAlmacen, GrupoActivo, OrdenCompra, TomaFisica
 
 app_name = "almacen"
 TIPOS_MENU = [(f"Nueva: {n}", "almacen:nuevo_" + t.lower(), "plus-circle") for t, n in DocumentoAlmacen.TIPOS]
@@ -42,7 +42,14 @@ depreciaciones = Crud(Depreciacion, columnas=["anio", "mes", "total", "comproban
                       crear=False, editar=False, eliminar=False,
                       acciones=[("Calcular depreciación", "almacen:depreciar", "calculator")])
 
+ordenes = Crud(OrdenCompra, columnas=["numero", "fecha", "proveedor", "bodega", ("total", "Total"), "estado"],
+               busqueda=["numero", "proveedor__nombre"], filtros=["estado"], editar=False, eliminar=False,
+               detalle="almacen:orden_compra", relacionados=["proveedor", "bodega"],
+               campos=["fecha", "proveedor", "contrato", "registro_presupuestal", "bodega", "lugar_entrega",
+                       "plazo_entrega", "observacion"])
+
 urlpatterns = [
+    path("orden-compra/<int:pk>/", views.orden_compra, name="orden_compra"),
     path("documento/<int:pk>/", views.documento, name="documento"),
     path("documento/nuevo/", views.tipos, name="tipos"),
     path("kardex/<int:pk>/", views.kardex, name="kardex"),
@@ -54,4 +61,4 @@ urlpatterns = [
 ] + [path(f"nuevo/{t.lower()}/", views.nuevo_documento, {"tipo": t}, name="nuevo_" + t.lower())
      for t, _ in DocumentoAlmacen.TIPOS] + bodegas.urls(app_name) + elementos.urls(app_name) + \
     documentos.urls(app_name) + tomas.urls(app_name) + grupos.urls(app_name) + activos.urls(app_name) + \
-    depreciaciones.urls(app_name)
+    depreciaciones.urls(app_name) + ordenes.urls(app_name)

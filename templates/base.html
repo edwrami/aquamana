@@ -40,7 +40,10 @@
   <div class="seccion">Facturación y cartera</div>
   <a href="{% url 'facturacion:generar' %}" class="{% if '/generar/' in p %}activo{% endif %}"><i class="bi bi-lightning-charge"></i> Generar facturación</a>
   <a href="{% url 'facturacion:factura_lista' %}" class="{% if '/facturacion/factura' in p %}activo{% endif %}"><i class="bi bi-receipt"></i> Facturas</a>
+  <a href="{% url 'facturacion:imprimir_lote' %}" class="{% if p == '/facturacion/impresion/' %}activo{% endif %}"><i class="bi bi-printer"></i> Imprimir facturas</a>
+  {% if perms.facturacion.change_formatoimpresion %}<a href="{% url 'facturacion:formato_nuevo' %}" class="{% if '/impresion/formato' in p %}activo{% endif %}"><i class="bi bi-rulers"></i> Formato de impresión</a>{% endif %}
   <a href="{% url 'facturacion:cargoadicional_lista' %}" class="{% if '/cargoadicional/' in p %}activo{% endif %}"><i class="bi bi-plus-square"></i> Cargos adicionales</a>
+  {% if perms.dian.view_documentoelectronico %}<a href="{% url 'dian:documentoelectronico_lista' %}" class="{% if '/dian/' in p %}activo{% endif %}"><i class="bi bi-patch-check"></i> Facturación electrónica DIAN</a>{% endif %}
   <a href="{% url 'cartera:morosos' %}" class="{% if '/morosos/' in p %}activo{% endif %}"><i class="bi bi-person-exclamation"></i> Morosos / suspensión</a>
   <a href="{% url 'cartera:edades' %}" class="{% if '/edades/' in p %}activo{% endif %}"><i class="bi bi-hourglass-split"></i> Cartera por edades</a>
   <a href="{% url 'cartera:acuerdopago_lista' %}" class="{% if '/acuerdo' in p %}activo{% endif %}"><i class="bi bi-file-earmark-text"></i> Acuerdos de pago</a>
@@ -92,6 +95,7 @@
   <div class="seccion">Almacén</div>
   {% if perms.almacen.view_documentoalmacen %}
   <a href="{% url 'almacen:documentoalmacen_lista' %}" class="{% if '/almacen/documento' in p or '/almacen/nuevo' in p %}activo{% endif %}"><i class="bi bi-arrow-left-right"></i> Entradas y salidas</a>
+  <a href="{% url 'almacen:ordencompra_lista' %}" class="{% if '/ordencompra/' in p or '/orden-compra/' in p %}activo{% endif %}"><i class="bi bi-cart"></i> Órdenes de compra</a>
   <a href="{% url 'almacen:material_lista' %}" class="{% if '/almacen/material' in p or '/kardex/' in p %}activo{% endif %}"><i class="bi bi-box-seam"></i> Elementos y kardex</a>
   <a href="{% url 'almacen:existencias' %}" class="{% if '/existencias/' in p %}activo{% endif %}"><i class="bi bi-boxes"></i> Existencias</a>
   <a href="{% url 'almacen:tomafisica_lista' %}" class="{% if '/toma' in p %}activo{% endif %}"><i class="bi bi-clipboard-check"></i> Toma física</a>
@@ -112,6 +116,12 @@
   <a href="{% url 'tesoreria:cuentabancaria_lista' %}" class="{% if '/cuentabancaria/' in p %}activo{% endif %}"><i class="bi bi-bank2"></i> Bancos y cajas</a>
   <a href="{% url 'tesoreria:conceptoretencion_lista' %}" class="{% if '/conceptoretencion/' in p %}activo{% endif %}"><i class="bi bi-percent"></i> Retenciones</a>
   <a href="{% url 'tesoreria:certificado' %}" class="{% if '/certificado/' in p %}activo{% endif %}"><i class="bi bi-award"></i> Certificados</a>
+  {% endif %}
+
+  {% if perms.contratacion.view_contrato %}
+  <div class="seccion">Contratación</div>
+  <a href="{% url 'contratacion:contrato_lista' %}" class="{% if '/contratacion/contrato' in p %}activo{% endif %}"><i class="bi bi-file-earmark-ruled"></i> Contratos</a>
+  <a href="{% url 'contratacion:itempaa_lista' %}" class="{% if '/contratacion/itempaa' in p %}activo{% endif %}"><i class="bi bi-calendar2-check"></i> Plan anual de adquisiciones</a>
   {% endif %}
 
   {% if empresa.maneja_presupuesto and perms.presupuesto.view_rubro %}
@@ -178,6 +188,8 @@
   {% if perms.core.change_empresa %}<a href="{% url 'core:empresa' %}"><i class="bi bi-gear"></i> Empresa y parámetros</a>{% endif %}
   {% if perms.core.view_dependencia %}<a href="{% url 'core:dependencias' %}"><i class="bi bi-diagram-2"></i> Dependencias y permisos</a>{% endif %}
   {% if perms.auth.view_user %}<a href="{% url 'core:usuarios' %}"><i class="bi bi-person-gear"></i> Usuarios</a>{% endif %}
+  {% if user.is_superuser %}<a href="{% url 'asistente:configurar' %}" class="{% if '/asistente/configurar' in p %}activo{% endif %}"><i class="bi bi-key"></i> Conectar asistente (Claude)</a>{% endif %}
+  {% if perms.migracion.add_migracion %}<a href="{% url 'migracion:inicio' %}" class="{% if '/migracion/' in p %}activo{% endif %}"><i class="bi bi-database-up"></i> Migrar datos (Excel / CSV)</a>{% endif %}
   {% if perms.core.view_auditoria %}<a href="{% url 'core:auditoria' %}"><i class="bi bi-eye"></i> Auditoría</a>{% endif %}
   {% if user.is_staff %}
   <a href="{% url 'admin:index' %}"><i class="bi bi-shield-lock"></i> Administración</a>{% endif %}

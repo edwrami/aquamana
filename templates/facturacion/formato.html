@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"><h4 class="mb-0">Formato de impresión: {{ f.nombre }}</h4>
+<div class="d-flex gap-2">{% for x in formatos %}<a href="{% url 'facturacion:formato' x.pk %}" class="btn btn-sm {% if x.pk == f.pk %}btn-secondary{% else %}btn-outline-secondary{% endif %}">{{ x.nombre|truncatechars:25 }}</a>{% endfor %}
+<a href="{% url 'facturacion:calibracion' f.pk %}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-grid-3x3"></i> Hoja de calibración</a>
+{% if ultima %}<a href="{% url 'facturacion:imprimir_una' ultima.pk %}?formato={{ f.pk }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-pdf"></i> Prueba con una factura</a>{% endif %}
+<a href="{% url 'facturacion:imprimir_lote' %}" class="btn btn-sm btn-primary"><i class="bi bi-printer"></i> Imprimir lote</a></div></div>
+<div class="alert alert-info small">Cómo calibrar: 1) imprima la <b>hoja de calibración</b> en una hoja blanca y póngala encima de una factura preimpresa contra la luz; 2) mida con la cuadrícula (cada línea son 10 mm) dónde va cada dato y cambie su <b>x</b> (distancia desde el borde izquierdo) y su <b>y</b> (distancia desde el borde superior); 3) si todo queda corrido igual, use solo la <b>corrección horizontal/vertical</b>; 4) imprima la <b>prueba con una factura</b> en un preimpreso. Campos disponibles: numero, fecha_emision, periodo, codigo, nombre, direccion, barrio, uso_estrato, ruta, medidor, lectura_anterior, lectura_actual, consumo, promedio, total_mes, deuda_anterior, total_pagar, fecha_vencimiento, fecha_suspension, mensaje, cufe, codigo_barras, qr. Opciones: tam (tamaño de letra), negrilla, alinear (izquierda/derecha/centro), ancho (mm, para texto largo).</div>
+<form method="post" class="card card-body">{% csrf_token %}
+<div class="row g-3">{% for field in form %}<div class="{% if field.name == 'disenio_texto' %}col-12{% else %}col-md-3{% endif %}">
+{% if field.widget_type == 'checkbox' %}<div class="form-check mt-4">{{ field }} <label class="form-check-label small">{{ field.label }}</label></div>{% else %}<label class="form-label small fw-semibold">{{ field.label }}</label>{{ field }}{% endif %}
+{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+<div class="mt-3"><button class="btn btn-primary">Guardar formato</button></div></form>
+{% endblock %}
