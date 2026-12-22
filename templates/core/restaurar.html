@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="row justify-content-center"><div class="col-xl-9">
+<h4><i class="bi bi-arrow-counterclockwise"></i> Cargar un respaldo</h4>
+<div class="alert alert-warning small">Antes de cargar un respaldo, SIAA guarda una copia de la información actual, por si hay que devolverse.</div>
+<form method="post" enctype="multipart/form-data" class="card card-body">{% csrf_token %}
+<h6>1. ¿Qué respaldo?</h6>
+<select name="respaldo" class="form-select mb-2"><option value="">— escoja uno de la lista —</option>{% for r in respaldos %}<option value="{{ r.pk }}">{{ r.fecha|date:"d/m/Y H:i" }} · {{ r.origen|lower }} · {% widthratio r.tamano 1000000 1 %} MB</option>{% endfor %}</select>
+<div class="small mb-3">o cargue un archivo de respaldo desde este computador o un disco externo: <input type="file" name="archivo" accept=".zip" class="form-control form-control-sm mt-1"></div>
+<h6>2. ¿Qué información cargar?</h6>
+<div class="form-check"><input class="form-check-input" type="radio" name="alcance" value="modulos" checked> <label class="form-check-label"><b>Recuperar todos los módulos</b>: devuelve los registros borrados o dañados a como estaban en el respaldo, sin borrar lo que se hizo después.</label></div>
+{% for d in dependencias %}<div class="form-check"><input class="form-check-input" type="radio" name="alcance" value="{{ d.pk }}"> <label class="form-check-label">Recuperar solo la información de <b>{{ d.nombre }}</b> (lo que esa dependencia maneja)</label></div>{% endfor %}
+<div class="form-check mt-2"><input class="form-check-input" type="radio" name="alcance" value="todo"> <label class="form-check-label text-danger"><b>Volver todo al respaldo</b>: reemplaza toda la información actual (oficina y nube) por la del respaldo. Lo que se hizo después del respaldo se pierde (queda en la copia de seguridad previa).</label></div>
+<div class="mt-3"><button class="btn btn-primary" onclick="return confirm('¿Cargar el respaldo con la opción escogida?')">Cargar respaldo</button> <a href="{% url 'respaldos' %}" class="btn btn-link">Cancelar</a></div></form>
+</div></div>
+{% endblock %}

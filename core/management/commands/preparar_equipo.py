@@ -43,6 +43,8 @@ class Command(BaseCommand):
                 self.stdout.write("Base de datos nueva: cargando la parametrización inicial...")
                 call_command("cargar_demo", sin_demo=True)
 
+        from core.licencia import actualizar_desde_nube
+        actualizar_desde_nube()
         call_command("sincronizar_archivos")
         self.respaldo()
 

@@ -67,6 +67,7 @@ MIDDLEWARE = [
     "core.auditoria.AuditoriaMiddleware",
     "core.inicial.ConfiguracionInicialMiddleware",
     "core.inicial.SinNubeMiddleware",
+    "core.licencia.LicenciaMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -85,6 +86,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.empresa",
                 "sincronizacion.context_processors.estado",
+                "core.licencia.contexto",
             ],
         },
     },
@@ -107,6 +109,16 @@ BD_LOCAL = Path(os.environ.get("SIAA_BD_LOCAL") or (BASE_DIR / "datos" / "siaa.s
 if SIAA_MODO == "local" and not os.environ.get("SIAA_BD_LOCAL") and (BASE_DIR / "db.sqlite3").exists():
     BD_LOCAL = BASE_DIR / "db.sqlite3"  # compatibilidad con instalaciones anteriores
 BD_LOCAL.parent.mkdir(parents=True, exist_ok=True)
+if (BD_LOCAL.parent / "restaurar.sqlite3").exists():  # restauración total preparada desde Respaldos completos
+    import datetime as _dt
+    import shutil as _sh
+    if BD_LOCAL.exists():
+        _sh.move(str(BD_LOCAL), str(BD_LOCAL.with_name(f"antes_de_restaurar_{_dt.datetime.now():%Y%m%d_%H%M%S}.sqlite3")))
+    for _extra in ("-wal", "-shm"):
+        _p = Path(str(BD_LOCAL) + _extra)
+        if _p.exists():
+            _p.unlink()
+    _sh.move(str(BD_LOCAL.parent / "restaurar.sqlite3"), str(BD_LOCAL))
 
 _sqlite = {
     "ENGINE": "django.db.backends.sqlite3",

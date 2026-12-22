@@ -191,6 +191,7 @@
   {% if perms.core.view_dependencia %}<a href="{% url 'core:dependencias' %}"><i class="bi bi-diagram-2"></i> Dependencias y permisos</a>{% endif %}
   {% if perms.auth.view_user %}<a href="{% url 'core:usuarios' %}"><i class="bi bi-person-gear"></i> Usuarios</a>{% endif %}
   {% if user.is_superuser %}<a href="{% url 'sincronizacion:panel' %}" class="{% if '/sincronizacion/' in p %}activo{% endif %}"><i class="bi bi-hdd-network"></i> Modo de trabajo y sincronización</a>{% endif %}
+  {% if user.is_superuser %}<a href="{% url 'respaldos' %}" class="{% if '/sistema/respaldos' in p %}activo{% endif %}"><i class="bi bi-safe"></i> Respaldos completos</a>{% endif %}
   {% if user.is_superuser %}<a href="{% url 'actualizar' %}" class="{% if '/sistema/actualizar' in p %}activo{% endif %}"><i class="bi bi-cloud-download"></i> Actualizar SIAA</a>{% endif %}
   {% if user.is_superuser %}<a href="{% url 'asistente:configurar' %}" class="{% if '/asistente/configurar' in p %}activo{% endif %}"><i class="bi bi-key"></i> Conectar asistente (Claude)</a>{% endif %}
   {% if perms.migracion.add_migracion %}<a href="{% url 'migracion:inicio' %}" class="{% if '/migracion/' in p %}activo{% endif %}"><i class="bi bi-database-up"></i> Migrar datos (Excel / CSV)</a>{% endif %}
@@ -220,6 +221,7 @@
       <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show py-2">
         {{ m }}<button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button></div>
     {% endfor %}
+    {% if licencia and user.is_superuser %}<div class="alert alert-warning py-2 small no-print"><i class="bi bi-exclamation-triangle"></i> La licencia de SIAA vence en <b>{{ licencia.dias }} días</b> ({{ licencia.lic.vence }}). Comuníquese con ERAsoft para renovarla. <a href="{% url 'licencia' %}">Ver licencia</a></div>{% endif %}
     {% block contenido %}{% endblock %}
     <footer class="text-center text-muted small mt-5 mb-2 no-print">SIAA · Creado por <b>ERAsoft</b> · Edwin Ramírez</footer>
   </main>

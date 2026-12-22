@@ -9,3 +9,4 @@ anthropic>=1.0
 markdown>=3.5
 openpyxl>=3.1
 reportlab>=4.0
+cryptography>=42

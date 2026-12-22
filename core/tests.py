@@ -308,3 +308,43 @@ class AlcanceYRespaldoTests(TestCase):
         self.client.logout()
         self.assertEqual(self.client.get(f"/respaldo/automatico/?token={token}").status_code, 200)
         self.assertEqual(self.client.get("/respaldo/automatico/?token=malo").status_code, 404)
+
+
+class LicenciaTests(TestCase):
+    def test_firma_vencimiento_bloqueo_y_reuso(self):
+        import base64
+        import datetime
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+        from core import licencia as L
+        k = Ed25519PrivateKey.generate()
+        pub = base64.b64encode(k.public_key().public_bytes_raw()).decode()
+
+        def firmar(**cambios):
+            lic = {"cliente": "aquamana", "plan": "PROFESIONAL", "inicio": "2026-01-01", "vence": "2030-01-01",
+                   "estado": "ACTIVA", "emitida": datetime.datetime.now(datetime.timezone.utc).isoformat(), **cambios}
+            datos = json.dumps(lic).encode()
+            return json.dumps({"datos": base64.b64encode(datos).decode(), "firma": base64.b64encode(k.sign(datos)).decode()})
+
+        archivo = Path(tempfile.mkdtemp()) / "licencia.json"
+        with mock.patch.object(L, "CLAVE_PUBLICA", pub), mock.patch.object(L, "_archivo", return_value=archivo):
+            self.assertEqual(L.estado()["estado"], "SIN_LICENCIA")
+            viejo = firmar(emitida="2026-01-01T00:00:00+00:00")
+            self.assertTrue(L.aceptar(firmar())[0])
+            self.assertEqual(L.estado()["estado"], "ACTIVA")
+            falsa = json.loads(firmar())
+            falsa["datos"] = base64.b64encode(json.dumps({"cliente": "aquamana", "vence": "2099-01-01"}).encode()).decode()
+            self.assertFalse(L.aceptar(json.dumps(falsa))[0])          # firma no coincide
+            self.assertFalse(L.aceptar(viejo)[0])                       # no se puede volver a una anterior
+            self.assertFalse(L.aceptar(firmar(cliente="otro"))[0])     # licencia de otro cliente
+            L.aceptar(firmar(estado="BLOQUEADA"))
+            self.assertEqual(L.estado()["estado"], "BLOQUEADA")
+            L.aceptar(firmar(vence=(datetime.date.today() + datetime.timedelta(days=5)).isoformat()))
+            self.assertEqual(L.estado()["estado"], "POR_VENCER")
+            L.aceptar(firmar(vence="2026-01-02"))
+            self.assertEqual(L.estado()["estado"], "VENCIDA")

@@ -58,6 +58,17 @@ create policy "lector ve sus lecturas" on public.movil_lectura for select to aut
     using (lector_email = (auth.jwt() ->> 'email'));
 
 revoke all on public.movil_padron, public.movil_lectura from anon;
+
+create table if not exists public.licencia_siaa (
+    cliente text primary key,
+    sobre text not null,
+    actualizado timestamptz not null default now()
+);
+alter table public.licencia_siaa enable row level security;
+drop policy if exists "licencia publica (firmada)" on public.licencia_siaa;
+create policy "licencia publica (firmada)" on public.licencia_siaa for select to anon, authenticated using (true);
+revoke all on public.licencia_siaa from anon, authenticated;
+grant select on public.licencia_siaa to anon, authenticated;
 grant select on public.movil_padron to authenticated;
 grant select, insert on public.movil_lectura to authenticated;
 """
@@ -73,7 +84,7 @@ do $$
 declare t record;
 begin
   for t in select tablename from pg_tables where schemaname = 'public'
-           and tablename not in ('movil_padron', 'movil_lectura') loop
+           and tablename not in ('movil_padron', 'movil_lectura', 'licencia_siaa') loop
     execute format('alter table public.%I enable row level security', t.tablename);
     execute format('revoke all on public.%I from anon, authenticated', t.tablename);
   end loop;

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h4 class="mb-0"><i class="bi bi-safe"></i> Respaldos completos</h4>
+<div class="d-flex gap-2"><a href="{% url 'respaldo_restaurar' %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-arrow-counterclockwise"></i> Cargar un respaldo</a>
+<form method="post">{% csrf_token %}<button name="accion" value="ahora" class="btn btn-primary btn-sm" onclick="this.disabled=true;this.form.submit()"><i class="bi bi-play-circle"></i> Hacer un respaldo ahora</button></form></div></div>
+<p class="small text-muted">Copia de <b>toda</b> la información de SIAA (base de datos completa, y si se escoge, fotos y documentos). Se guarda en el computador servidor, en la carpeta indicada, y además en Supabase. Los respaldos programados se hacen solos, con o sin internet (sin internet quedan en el computador y no se suben).</p>
+<form method="post" class="card card-body mb-3">{% csrf_token %}<h6>Programación</h6><div class="row g-3">
+{% for f in form %}<div class="col-md-4">{% if f.widget_type == 'checkbox' %}<div class="form-check mt-4">{{ f }} <label class="form-check-label small">{{ f.label }}</label></div>{% else %}<label class="form-label small fw-semibold">{{ f.label }}</label>{{ f }}{% endif %}{% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+<div class="small text-muted mt-2">Carpeta actual: <code>{{ carpeta }}</code></div>
+<div class="mt-2"><button class="btn btn-outline-primary btn-sm">Guardar programación</button></div></form>
+<div class="card"><table class="table table-sm mb-0 small align-middle"><thead><tr><th>Fecha</th><th>Tipo</th><th>Tamaño</th><th>En el computador</th><th>En la nube</th><th>Estado</th></tr></thead>
+{% for r in respaldos %}<tr><td>{{ r.fecha|date:"d/m/Y H:i" }}</td><td>{{ r.origen|lower|capfirst }}{% if r.usuario %} ({{ r.usuario }}){% endif %}</td><td>{% widthratio r.tamano 1000000 1 %} MB</td>
+<td>{% if r.archivo %}<a href="{% url 'respaldo_descargar' r.pk 'local' %}"><i class="bi bi-download"></i> Descargar</a>{% else %}<span class="text-muted">eliminado (copias antiguas)</span>{% endif %}</td>
+<td>{% if r.en_nube %}<a href="{% url 'respaldo_descargar' r.pk 'nube' %}"><i class="bi bi-cloud-download"></i> Descargar de Supabase</a>{% else %}—{% endif %}</td>
+<td>{% if r.estado == 'OK' %}<span class="badge text-bg-success">Completo</span>{% else %}<span class="badge text-bg-warning" title="{{ r.mensaje }}">Solo en el computador</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted text-center">Aún no hay respaldos.</td></tr>{% endfor %}</table></div>
+{% endblock %}

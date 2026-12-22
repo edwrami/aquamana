@@ -2,7 +2,9 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
+from core import respaldos
 from core.ayuda import ayuda
+from core.licencia import pagina as licencia
 from core.respaldo_usuario import automatico as respaldo_automatico
 from core.respaldo_usuario import mi_respaldo
 from core.inicial import actualizar, configuracion_inicial, reiniciar
@@ -46,6 +48,10 @@ urlpatterns = [
     path("api/", include("lecturas.api_urls")),
     path("archivos/<path:ruta>", archivo, name="archivo"),
     path("ayuda/", ayuda, name="ayuda"),
+    path("licencia/", licencia, name="licencia"),
+    path("sistema/respaldos/", respaldos.panel, name="respaldos"),
+    path("sistema/respaldos/cargar/", respaldos.restaurar, name="respaldo_restaurar"),
+    path("sistema/respaldos/<int:pk>/<str:desde>/", respaldos.descargar, name="respaldo_descargar"),
     path("respaldo/", mi_respaldo, name="mi_respaldo"),
     path("respaldo/automatico/", respaldo_automatico, name="respaldo_automatico"),
     path("configuracion-inicial/", configuracion_inicial, name="configuracion_inicial"),

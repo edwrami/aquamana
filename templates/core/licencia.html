@@ -1,0 +1,17 @@
+{% load static %}<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licencia · SIAA</title><link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet"></head>
+<body class="bg-light"><div class="container" style="max-width:640px;margin-top:8vh"><div class="card card-body shadow-sm">
+{% if messages %}{% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} py-2 small">{{ m }}</div>{% endfor %}{% endif %}
+<h4>Licencia de SIAA</h4>
+{% if e.estado == 'BLOQUEADA' %}<div class="alert alert-danger"><b>El uso de SIAA está suspendido.</b> {{ e.lic.mensaje|default:"Comuníquese con ERAsoft para reactivarlo." }}</div>
+{% elif e.estado == 'VENCIDA' %}<div class="alert alert-danger"><b>La licencia venció el {{ e.lic.vence }}.</b> Para seguir usando SIAA, renueve la licencia con ERAsoft.</div>
+{% elif e.estado == 'SIN_LICENCIA' %}<div class="alert alert-warning"><b>Este SIAA aún no tiene licencia.</b> Solicítela a ERAsoft.</div>
+{% elif e.estado == 'POR_VENCER' %}<div class="alert alert-warning">La licencia vence en <b>{{ e.dias }} días</b> ({{ e.lic.vence }}). Renuévela a tiempo para no interrumpir el trabajo.</div>
+{% else %}<div class="alert alert-success">Licencia activa hasta el <b>{{ e.lic.vence }}</b> ({{ e.dias }} días).</div>{% endif %}
+{% if e.lic %}<table class="table table-sm small"><tr><th>Cliente</th><td>{{ e.lic.empresa|default:cliente }}</td></tr><tr><th>Tipo de licencia</th><td>{{ e.lic.plan }}</td></tr>
+<tr><th>Usuarios permitidos</th><td>{{ e.lic.max_usuarios|default:"Sin límite" }}</td></tr><tr><th>Vigencia</th><td>{{ e.lic.inicio }} a {{ e.lic.vence }}</td></tr></table>{% endif %}
+<p class="small">Si ERAsoft ya renovó o reactivó la licencia, pulse <b>Consultar licencia</b> (necesita internet). Si le enviaron un archivo de licencia, cárguelo aquí.</p>
+<div class="d-flex gap-2 flex-wrap"><form method="post">{% csrf_token %}<button class="btn btn-primary btn-sm">Consultar licencia</button></form>
+<form method="post" enctype="multipart/form-data" class="d-flex gap-2">{% csrf_token %}<input type="file" name="archivo" accept=".lic,.json" class="form-control form-control-sm"><button class="btn btn-outline-primary btn-sm">Cargar archivo</button></form></div>
+{% if e.estado == 'ACTIVA' or e.estado == 'POR_VENCER' %}<a href="/" class="btn btn-link mt-2 px-0">Volver a SIAA</a>{% endif %}
+<hr><div class="small text-muted text-center">SIAA · Creado por <b>{{ contacto }}</b></div></div></div></body></html>

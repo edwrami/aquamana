@@ -23,7 +23,7 @@ from django.db.utils import DatabaseError, InterfaceError, OperationalError
 log = logging.getLogger("siaa.sincronizacion")
 
 OFFSET_LOCAL = 1_000_000_000  # los registros nuevos del servidor local se numeran desde aquí; los de la nube, debajo
-EXCLUIDAS = {"core_consecutivo", "core_bloqueconsecutivo", "sincronizacion_conflicto", "sincronizacion_cambio_nube",
+EXCLUIDAS = {"core_respaldocompleto", "core_configuracionrespaldo", "core_consecutivo", "core_bloqueconsecutivo", "sincronizacion_conflicto", "sincronizacion_cambio_nube",
              "django_migrations", "django_session", "django_content_type", "auth_permission", "django_admin_log",
              "sincronizacion_cambio", "sincronizacion_estado", "sqlite_sequence"}
 ENTRADAS = []  # funciones f(alias_nube) -> int que traen datos desde la nube (registradas por otras apps)
@@ -433,3 +433,22 @@ def ciclo():
         return {"conexion": False}
     finally:
         connections["nube"].close()
+
+
+def reemplazar_nube_con_local():
+    """Tras restaurar un respaldo total: la nube queda idéntica a la oficina (borra allá lo que no existe aquí y
+    vuelve a subir todo)."""
+    mapa = _modelos_por_tabla()
+    with transaction.atomic(using="nube"):
+        _marcar_origen()
+        for tabla in tablas_sincronizables():
+            m = mapa[tabla]
+            locales = set(m._base_manager.using("default").values_list("pk", flat=True))
+            sobran = [pk for pk in m._base_manager.using("nube").values_list("pk", flat=True) if pk not in locales]
+            for i in range(0, len(sobran), 500):
+                m._base_manager.using("nube").filter(pk__in=sobran[i:i + 500])._raw_delete("nube")
+    with connections["nube"].cursor() as c:
+        c.execute("select coalesce(max(id), 0) from public.sincronizacion_cambio_nube")
+        from .models import Estado
+        Estado.poner("cursor_nube", c.fetchone()[0])
+    return encolar_todo()

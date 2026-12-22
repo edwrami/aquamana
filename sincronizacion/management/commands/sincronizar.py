@@ -27,13 +27,47 @@ class Command(BaseCommand):
 
     def handle(self, *args, **o):
         if not motor.hay_nube():
+            if o["continuo"]:  # modo solo local o solo nube: esta ventana solo hace respaldos y revisa la licencia
+                from core.licencia import actualizar_desde_nube
+                from core.respaldos import programados
+                ultima = 0
+                while True:
+                    if time.time() - ultima > 1800:
+                        actualizar_desde_nube()
+                        ultima = time.time()
+                    try:
+                        programados()
+                    except Exception as e:  # noqa: BLE001
+                        self.stdout.write(f"Respaldo programado con error: {e}")
+                    time.sleep(o["intervalo"])
             raise CommandError("No hay base en la nube configurada (SIAA_MODO=servidor y DATABASE_URL en .env).")
         if o["descargar_todo"]:
             return self.descargar()
         if o["subir_todo"]:
             n = motor.encolar_todo()
             self.stdout.write(f"{n} filas marcadas para subir.")
+        import time as _t
+        from pathlib import Path as _P
+        marca = _P(settings.BD_LOCAL).with_name("reconciliar_nube.marca")
+        if marca.exists() and motor.nube_disponible():
+            try:
+                motor.tomar_principal()
+                n = motor.reemplazar_nube_con_local()
+                self.stdout.write(f"Respaldo restaurado: la nube se iguala con la oficina ({n} registros).")
+                marca.unlink()
+            except Exception as e:  # noqa: BLE001
+                self.stdout.write(f"No se pudo igualar la nube todavía: {e}")
+        ultima_licencia = 0
         while True:
+            if _t.time() - ultima_licencia > 1800:
+                from core.licencia import actualizar_desde_nube
+                actualizar_desde_nube()
+                ultima_licencia = _t.time()
+            try:
+                from core.respaldos import programados
+                programados()
+            except Exception as e:  # noqa: BLE001
+                self.stdout.write(f"Respaldo programado con error: {e}")
             r = motor.ciclo()
             if r.get("bloqueado"):
                 self.stdout.write("Otro computador está registrado como servidor principal: no se envía nada "

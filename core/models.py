@@ -251,3 +251,49 @@ class Auditoria(models.Model):
 
     def __str__(self):
         return f"{self.fecha:%Y-%m-%d %H:%M} {self.usuario} {self.get_accion_display()} {self.modelo} {self.objeto_id}"
+
+
+class ConfiguracionRespaldo(models.Model):
+    FRECUENCIAS = [("APAGADO", "Desactivado"), ("HORAS", "Cada cierto número de horas"), ("DIARIO", "Todos los días"),
+                   ("SEMANAL", "Una vez por semana"), ("MENSUAL", "Una vez al mes")]
+    DIAS = [(0, "Lunes"), (1, "Martes"), (2, "Miércoles"), (3, "Jueves"), (4, "Viernes"), (5, "Sábado"), (6, "Domingo")]
+    frecuencia = models.CharField(max_length=10, choices=FRECUENCIAS, default="DIARIO")
+    cada_horas = models.PositiveSmallIntegerField("Cada cuántas horas", default=6)
+    hora = models.TimeField("Hora del respaldo", default="22:00")
+    dia_semana = models.PositiveSmallIntegerField("Día de la semana", choices=DIAS, default=4)
+    dia_mes = models.PositiveSmallIntegerField("Día del mes", default=1)
+    carpeta = models.CharField("Carpeta del computador servidor donde se guardan", max_length=300, blank=True,
+                               help_text="Vacío = Escritorio\\SIAA_Archivos\\respaldos_completos. Puede ser un disco "
+                                         "externo, por ejemplo E:\\Respaldos SIAA.")
+    subir_nube = models.BooleanField("Guardar también una copia en Supabase", default=True)
+    incluir_archivos = models.BooleanField("Incluir fotos y documentos escaneados", default=True)
+    conservar = models.PositiveSmallIntegerField("Cuántas copias conservar", default=15)
+
+    class Meta:
+        verbose_name = "configuración de respaldos"
+
+    def save(self, *a, **k):
+        self.pk = 1
+        super().save(*a, **k)
+
+    @classmethod
+    def get(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class RespaldoCompleto(models.Model):
+    fecha = models.DateTimeField(auto_now_add=True)
+    origen = models.CharField(max_length=12, default="PROGRAMADO")
+    archivo = models.CharField(max_length=400)
+    tamano = models.PositiveBigIntegerField(default=0)
+    huella = models.CharField(max_length=64, blank=True)
+    en_nube = models.CharField("Ruta en Supabase", max_length=300, blank=True)
+    partes_nube = models.PositiveSmallIntegerField(default=0)
+    estado = models.CharField(max_length=12, default="OK")
+    mensaje = models.TextField(blank=True)
+    usuario = models.CharField(max_length=150, blank=True)
+
+    class Meta:
+        ordering = ["-fecha"]
+        verbose_name = "respaldo completo"
+        verbose_name_plural = "respaldos completos"
