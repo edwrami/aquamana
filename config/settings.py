@@ -16,9 +16,16 @@ except ImportError:
 import sys
 
 TESTING = len(sys.argv) > 1 and sys.argv[1] == "test"
+EN_RAILWAY = bool(os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RAILWAY_PROJECT_ID"))
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-inseguro-cambie-esta-clave-en-produccion")
-DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+DEBUG = os.environ.get("DJANGO_DEBUG", "0" if EN_RAILWAY else "1") == "1"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
+CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o]
+if os.environ.get("RAILWAY_PUBLIC_DOMAIN"):
+    CSRF_TRUSTED_ORIGINS.append(f"https://{os.environ['RAILWAY_PUBLIC_DOMAIN']}")
+if EN_RAILWAY:  # detrás del proxy HTTPS de Railway
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -102,7 +109,12 @@ WSGI_APPLICATION = "config.wsgi.application"
 #   nube     -> trabaja directo sobre Supabase (necesita internet todo el tiempo).
 #   local    -> solo base local, sin Supabase (pruebas o instalaciones aisladas).
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
-SIAA_MODO = os.environ.get("SIAA_MODO", "servidor" if DATABASE_URL else "local")
+SIAA_MODO = os.environ.get("SIAA_MODO", "nube" if EN_RAILWAY else ("servidor" if DATABASE_URL else "local"))
+if EN_RAILWAY and (SIAA_MODO != "nube" or not DATABASE_URL):
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured(
+        "En Railway SIAA debe trabajar en modo nube: configure la variable DATABASE_URL con la conexión de Supabase "
+        "(y SIAA_MODO=nube). Sin ella la información quedaría en el contenedor y se borraría en cada despliegue.")
 if SIAA_MODO == "ambos":  # servidor local + nube, sincronizados en los dos sentidos
     SIAA_MODO = "servidor"
 BD_LOCAL = Path(os.environ.get("SIAA_BD_LOCAL") or (BASE_DIR / "datos" / "siaa.sqlite3"))
