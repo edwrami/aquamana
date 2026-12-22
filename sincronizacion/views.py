@@ -18,7 +18,6 @@ def panel(request):
             messages.error(request, "Primero conecte la nube en la configuración inicial (faltan los datos de Supabase).")
             return redirect("sincronizacion:panel")
         if modo in ("nube", "local", "ambos"):
-            from .models import Estado
             # la decisión queda también en la nube, para que la versión web y el ejecutable la respeten
             alias = "default" if getattr(settings, "EN_RAILWAY", False) else ("nube" if motor.hay_nube() else None)
             if alias:

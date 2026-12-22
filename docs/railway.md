@@ -5,7 +5,7 @@ configurar en el servicio (Railway → Variables):
 
 | Variable | Valor |
 |---|---|
-| `DATABASE_URL` | Conexión de Supabase (`postgresql://postgres:...@db.<proyecto>.supabase.co:5432/postgres?sslmode=require`) |
+| `DATABASE_URL` | Conexión de Supabase **Session pooler** (Supabase → botón *Connect* → *Session pooler*): `postgresql://postgres.<proyecto>:<contraseña>@aws-0-<región>.pooler.supabase.com:5432/postgres?sslmode=require`. No use la dirección `db.<proyecto>.supabase.co`: solo funciona por IPv6 y Railway normalmente no la alcanza. |
 | `SIAA_MODO` | `nube` |
 | `DJANGO_SECRET_KEY` | Texto aleatorio largo (no reutilice el del servidor de la oficina) |
 | `SIAA_CONFIGURADO` | `1` |
