@@ -1,3 +1,4 @@
+import datetime
 from decimal import Decimal
 
 from django.db import models, transaction
@@ -259,7 +260,7 @@ class ConfiguracionRespaldo(models.Model):
     DIAS = [(0, "Lunes"), (1, "Martes"), (2, "Miércoles"), (3, "Jueves"), (4, "Viernes"), (5, "Sábado"), (6, "Domingo")]
     frecuencia = models.CharField(max_length=10, choices=FRECUENCIAS, default="DIARIO")
     cada_horas = models.PositiveSmallIntegerField("Cada cuántas horas", default=6)
-    hora = models.TimeField("Hora del respaldo", default="22:00")
+    hora = models.TimeField("Hora del respaldo", default=datetime.time(22, 0))
     dia_semana = models.PositiveSmallIntegerField("Día de la semana", choices=DIAS, default=4)
     dia_mes = models.PositiveSmallIntegerField("Día del mes", default=1)
     carpeta = models.CharField("Carpeta del computador servidor donde se guardan", max_length=300, blank=True,

@@ -399,3 +399,19 @@ class AdministradorVeTodoTests(TestCase):
         self.client.force_login(u)
         html = self.client.get(reverse("inicio")).content.decode()
         self.assertNotIn("Tarifas de aseo", html)
+
+
+class RespaldoProgramadoTests(TestCase):
+    def test_hora_por_defecto_no_falla(self):
+        import datetime as dt
+
+        from django.utils import timezone
+
+        from core.models import ConfiguracionRespaldo
+        from core.respaldos import toca
+        cfg = ConfiguracionRespaldo(frecuencia="DIARIO")
+        cfg.hora = "22:00"  # como queda un registro recién creado con valor de texto
+        ahora = timezone.localtime().replace(hour=23, minute=0)
+        self.assertTrue(toca(cfg, None, ahora))
+        self.assertFalse(toca(cfg, None, ahora.replace(hour=21)))
+        self.assertEqual(ConfiguracionRespaldo._meta.get_field("hora").default, dt.time(22, 0))

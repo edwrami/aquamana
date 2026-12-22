@@ -40,7 +40,10 @@ def toca(cfg, ultimo, ahora):
         return False
     if cfg.frecuencia == "HORAS":
         return not ultimo or (ahora - ultimo) >= datetime.timedelta(hours=max(cfg.cada_horas, 1))
-    hoy_hora = ahora.replace(hour=cfg.hora.hour, minute=cfg.hora.minute, second=0, microsecond=0)
+    hora = cfg.hora
+    if isinstance(hora, str):  # recién creada con el valor por defecto, o leída como texto
+        hora = datetime.time.fromisoformat(hora)
+    hoy_hora = ahora.replace(hour=hora.hour, minute=hora.minute, second=0, microsecond=0)
     if ahora < hoy_hora:
         return False
     if cfg.frecuencia == "SEMANAL" and ahora.weekday() != cfg.dia_semana:
