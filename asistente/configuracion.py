@@ -12,14 +12,18 @@ from core.forms import BaseForm
 class ConfigIAForm(BaseForm):
     proveedor = forms.ChoiceField(choices=[("auto", "Automático: Claude con internet, modelo local sin internet"),
                                            ("claude", "Solo Claude (requiere internet y pago)"),
-                                           ("ollama", "Solo modelo local (gratis, menos preciso)")])
+                                           ("ollama", "Solo modelo local (gratis, menos preciso)")],
+                                  label="¿Qué asistente usar?")
     clave = forms.CharField(label="Clave de API de Anthropic", required=False, widget=forms.PasswordInput,
                             help_text="Empieza por sk-ant-. Déjela vacía para conservar la actual.")
     modelo = forms.CharField(label="Modelo de Claude", initial="claude-opus-5-5")
     esfuerzo = forms.ChoiceField(choices=[("low", "Bajo (más barato)"), ("medium", "Medio (recomendado)"),
                                           ("high", "Alto (más preciso y más costoso)")])
     ollama_url = forms.CharField(label="Dirección de Ollama", initial="http://127.0.0.1:11434")
-    ollama_modelo = forms.CharField(label="Modelo local", initial="qwen2.5-coder:3b")
+    ollama_modelo = forms.CharField(label="Modelo local", initial="qwen2.5:7b",
+                                    help_text="Recomendado: qwen2.5:7b (necesita unos 5 GB de disco y 8 GB de memoria).")
+    descargar = forms.BooleanField(label="Descargar ahora el modelo local (tarda varios minutos, requiere internet)",
+                                   required=False)
 
 
 @user_passes_test(lambda u: u.is_superuser)
@@ -39,7 +43,14 @@ def configurar(request):
         if d["clave"].strip():
             valores["ANTHROPIC_API_KEY"] = d["clave"].strip()
         poner(valores)
-        messages.success(request, "Configuración guardada en el archivo .env del servidor.")
+        messages.success(request, "Configuración guardada.")
+        if d.get("descargar"):
+            import threading
+
+            import requests
+            threading.Thread(target=lambda: requests.post(d["ollama_url"].rstrip("/") + "/api/pull", json={
+                "name": d["ollama_modelo"].strip(), "stream": False}, timeout=7200), daemon=True).start()
+            messages.info(request, "Descargando el modelo local en segundo plano. En unos minutos estará disponible.")
         if request.POST.get("probar"):
             estado = probar()
             (messages.success if estado.get("claude_ok") or estado.get("ollama_ok") else messages.error)(

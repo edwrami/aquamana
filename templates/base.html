@@ -188,6 +188,7 @@
   {% if perms.core.change_empresa %}<a href="{% url 'core:empresa' %}"><i class="bi bi-gear"></i> Empresa y parámetros</a>{% endif %}
   {% if perms.core.view_dependencia %}<a href="{% url 'core:dependencias' %}"><i class="bi bi-diagram-2"></i> Dependencias y permisos</a>{% endif %}
   {% if perms.auth.view_user %}<a href="{% url 'core:usuarios' %}"><i class="bi bi-person-gear"></i> Usuarios</a>{% endif %}
+  {% if user.is_superuser %}<a href="{% url 'actualizar' %}" class="{% if '/sistema/actualizar' in p %}activo{% endif %}"><i class="bi bi-cloud-download"></i> Actualizar SIAA</a>{% endif %}
   {% if user.is_superuser %}<a href="{% url 'asistente:configurar' %}" class="{% if '/asistente/configurar' in p %}activo{% endif %}"><i class="bi bi-key"></i> Conectar asistente (Claude)</a>{% endif %}
   {% if perms.migracion.add_migracion %}<a href="{% url 'migracion:inicio' %}" class="{% if '/migracion/' in p %}activo{% endif %}"><i class="bi bi-database-up"></i> Migrar datos (Excel / CSV)</a>{% endif %}
   {% if perms.core.view_auditoria %}<a href="{% url 'core:auditoria' %}"><i class="bi bi-eye"></i> Auditoría</a>{% endif %}

@@ -32,4 +32,6 @@ En el menú **Asistente** escriba preguntas en lenguaje normal. Las respuestas d
 - Para dejar de pagar, borre la clave en la consola de Anthropic o escoja «Solo modelo local».
 
 ## Modelo local (gratis, sin internet)
-SIAA puede usar Ollama, instalado en el servidor. Para mejores respuestas instale un modelo de 7.000 u 8.000 millones de parámetros: abra Símbolo del sistema y escriba `ollama pull qwen2.5:7b`; luego en **Conectar asistente** escriba `qwen2.5:7b` como modelo local.
+1. En el computador servidor entre a `ollama.com/download`, descargue Ollama para Windows e instálelo como cualquier programa (Siguiente, Siguiente, Instalar).
+2. En SIAA abra **Sistema → Conectar asistente (Claude)**, deje como modelo local `qwen2.5:7b`, marque **Descargar ahora el modelo local** y pulse **Guardar**.
+3. La descarga (unos 5 GB) tarda varios minutos según el internet. Cuando termine, el asistente responde aunque no haya internet.

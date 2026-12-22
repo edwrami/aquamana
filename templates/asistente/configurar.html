@@ -7,10 +7,11 @@
 <li>En el navegador abra <code>console.anthropic.com</code> y cree una cuenta con el correo de la empresa.</li>
 <li>Vaya a <b>Billing</b> (facturación), registre la tarjeta y compre saldo (por ejemplo USD 20). En <b>Limits</b> fije un límite mensual.</li>
 <li>Vaya a <b>API Keys → Create Key</b>, póngale el nombre «SIAA» y copie la clave (empieza por <code>sk-ant-</code>; solo se muestra una vez).</li>
-<li>Pegue la clave aquí abajo, guarde y pulse <b>Guardar y probar</b>.</li></ol></div>
+<li>Pegue la clave aquí abajo, guarde y pulse <b>Guardar y probar</b>.</li></ol>
+<div class="mt-2"><b>Modelo local gratuito (opcional):</b> descargue e instale <b>Ollama</b> desde <code>ollama.com/download</code> en el computador servidor (instalador normal: Siguiente, Siguiente, Instalar). Luego marque abajo «Descargar ahora el modelo local» y guarde.</div></div>
 <form method="post" class="card card-body">{% csrf_token %}
 <div class="mb-2 small">Clave actual: {% if tiene_clave %}<span class="badge text-bg-success">configurada</span>{% else %}<span class="badge text-bg-secondary">no configurada</span>{% endif %}</div>
-<div class="row g-3">{% for f in form %}<div class="col-md-6"><label class="form-label small fw-semibold">{{ f.label }}</label>{{ f }}{% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}</div>{% endfor %}</div>
+<div class="row g-3">{% for f in form %}<div class="col-md-6">{% if f.widget_type == 'checkbox' %}<div class="form-check mt-4">{{ f }} <label class="form-check-label small">{{ f.label }}</label></div>{% else %}<label class="form-label small fw-semibold">{{ f.label }}</label>{{ f }}{% endif %}{% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}</div>{% endfor %}</div>
 <div class="mt-3 d-flex gap-2"><button class="btn btn-outline-primary">Guardar</button><button name="probar" value="1" class="btn btn-primary">Guardar y probar</button></div></form>
 </div></div>
 {% endblock %}

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from django.conf import settings
 
-ENV = Path(settings.BASE_DIR) / ".env"
+ENV = Path(getattr(settings, "ENV_FILE", Path(settings.BASE_DIR) / ".env"))
 
 
 def poner(valores):
@@ -16,6 +16,7 @@ def poner(valores):
             lineas[i] = f"{clave}={pendientes.pop(clave)}"
     for clave, valor in pendientes.items():
         lineas.append(f"{clave}={valor}")
+    ENV.parent.mkdir(parents=True, exist_ok=True)
     ENV.write_text("\n".join(lineas) + "\n", encoding="utf-8")
     for clave, valor in valores.items():
         os.environ[clave] = valor

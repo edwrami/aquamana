@@ -1,5 +1,6 @@
 import json
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.shortcuts import get_object_or_404, redirect, render
@@ -11,9 +12,13 @@ from .models import ConfiguracionDIAN, DocumentoElectronico
 
 
 class ConfigForm(BaseModelForm):
+    token = forms.CharField(label="Token de acceso que entregó el proveedor", required=False,
+                            widget=forms.PasswordInput, help_text="Déjelo vacío para conservar el actual. Se guarda "
+                                                                   "en la configuración privada del servidor.")
+
     class Meta:
         model = ConfiguracionDIAN
-        fields = "__all__"
+        exclude = ["variable_token"]
 
 
 @login_required
@@ -21,14 +26,17 @@ class ConfigForm(BaseModelForm):
 def configuracion(request):
     form = ConfigForm(request.POST or None, instance=ConfiguracionDIAN.get())
     if request.method == "POST" and form.is_valid():
-        form.save()
+        cfg = form.save()
+        if form.cleaned_data.get("token"):
+            from core.entorno import poner
+            poner({cfg.variable_token: form.cleaned_data["token"].strip()})
         messages.success(request, "Configuración guardada.")
         return redirect("dian:configuracion")
     return render(request, "core/formulario.html", {
         "form": form, "titulo": "Facturación electrónica — conexión con el proveedor tecnológico",
         "ayuda": "Antes de activar: contrate un proveedor tecnológico autorizado por la DIAN (o habilite software "
                  "propio), solicite la numeración en el portal de la DIAN y regístrela en «Numeraciones», y escriba el "
-                 "token del proveedor en el archivo .env del servidor. Empiece en ambiente de habilitación."})
+                 "token del proveedor aquí abajo. Empiece en ambiente de habilitación."})
 
 
 def _regenerar(doc):

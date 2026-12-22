@@ -3,6 +3,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from core.ayuda import ayuda
+from core.inicial import actualizar, configuracion_inicial, reiniciar
 from core.views import archivo
 from reportes.views import dashboard
 
@@ -43,5 +44,8 @@ urlpatterns = [
     path("api/", include("lecturas.api_urls")),
     path("archivos/<path:ruta>", archivo, name="archivo"),
     path("ayuda/", ayuda, name="ayuda"),
+    path("configuracion-inicial/", configuracion_inicial, name="configuracion_inicial"),
+    path("sistema/actualizar/", actualizar, name="actualizar"),
+    path("sistema/reiniciar/", reiniciar, name="reiniciar"),
     path("ayuda/<str:capitulo>/", ayuda, name="ayuda_capitulo"),
 ]

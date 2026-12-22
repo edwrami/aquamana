@@ -36,9 +36,12 @@ class Command(BaseCommand):
             if nube_con_datos:
                 self.stdout.write("Base local vacía: descargando la información de Supabase...")
                 call_command("sincronizar", descargar_todo=True)
-            else:
+            elif os.environ.get("SIAA_DEMO") == "1":
                 self.stdout.write("Base de datos vacía: cargando parámetros y datos de demostración...")
                 call_command("cargar_demo")
+            else:
+                self.stdout.write("Base de datos nueva: cargando la parametrización inicial...")
+                call_command("cargar_demo", sin_demo=True)
 
         call_command("sincronizar_archivos")
         self.respaldo()

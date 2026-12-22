@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="row justify-content-center"><div class="col-lg-7"><div class="card card-body">
+<h4>Actualizar SIAA</h4>
+<p>Descarga de internet la versión más reciente del programa y la instala. <b>No se borra ni cambia ninguna información</b>: los datos y la configuración quedan intactos. Mientras se actualiza (uno o dos minutos) nadie podrá usar SIAA, así que hágalo cuando no estén trabajando.</p>
+{% if instalado %}<form method="post">{% csrf_token %}<button class="btn btn-primary" onclick="return confirm('¿Actualizar SIAA ahora? Avise a los demás que cierren lo que estén haciendo.')"><i class="bi bi-cloud-download"></i> Actualizar ahora</button></form>
+{% else %}<div class="alert alert-secondary">Esta copia de SIAA no se instaló con el instalador; la actualiza el equipo técnico.</div>{% endif %}
+<hr><form method="post" action="{% url 'reiniciar' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm" onclick="return confirm('¿Reiniciar SIAA?')">Reiniciar SIAA</button></form>
+</div></div></div>
+{% endblock %}

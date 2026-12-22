@@ -4,6 +4,7 @@ from django.db.utils import OperationalError, ProgrammingError
 def empresa(request):
     from .models import Empresa
     try:
-        return {"empresa": Empresa.get()}
+        from .inicial import configurado
+        return {"empresa": Empresa.get(), "siaa_configurado": configurado()}
     except (OperationalError, ProgrammingError):
         return {"empresa": None}

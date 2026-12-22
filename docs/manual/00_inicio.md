@@ -27,8 +27,8 @@ Si se apaga el **router**, los computadores clientes pierden la conexión con el
 SIAA es el sistema integral de la empresa de acueducto, alcantarillado y aseo. Reúne la parte comercial (suscriptores, lecturas, facturación, recaudo, cartera y PQR), la operativa (órdenes de trabajo, almacén, activos), la financiera (tesorería, presupuesto, contabilidad, nómina), la gestión documental, el cobro coactivo y, si la entidad es una alcaldía, el predial y el impuesto de industria y comercio. Cada funcionario ve únicamente los módulos de su dependencia.
 
 ## Cómo está instalado: servidor y equipos de la oficina
-- Un computador de la oficina es el **servidor**: guarda la base de datos y debe permanecer encendido en horario de trabajo. En él se ejecuta `iniciar.bat`, que actualiza el programa, prepara la base, abre la ventana de sincronización y deja el sistema disponible en la red.
-- Los demás computadores son **clientes**: ejecutan `iniciar_cliente.bat` (la primera vez preguntan la dirección IP del servidor, que aparece en la ventana negra del servidor, por ejemplo 192.168.1.43) y se abre SIAA en el navegador.
+- Un computador de la oficina es el **servidor**: guarda la información y debe permanecer encendido en horario de trabajo. SIAA arranca solo al encenderlo y muestra una ventana negra que dice «SIAA está funcionando»: no la cierre (puede minimizarla).
+- Los demás computadores entran con el acceso directo **SIAA** del Escritorio, que abre el navegador en la dirección del servidor.
 - Si el servidor se apaga, los clientes no pueden trabajar hasta que se vuelva a encender.
 
 ## Trabajo sin internet

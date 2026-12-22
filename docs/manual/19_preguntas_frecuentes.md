@@ -1,7 +1,7 @@
 # Preguntas frecuentes y solución de problemas
 
 ## No puedo entrar a SIAA desde mi computador
-Revise que el servidor esté encendido y con la ventana de SIAA abierta; que su computador esté en la misma red; y que la dirección sea la correcta. Si cambió, borre `servidor.txt` y abra de nuevo `iniciar_cliente.bat`.
+Revise que el servidor esté encendido y con la ventana de SIAA abierta, y que su computador esté conectado a la red de la oficina. Si la dirección del servidor cambió, vuelva a ejecutar el instalador en su computador, escoja la opción 2 y escriba la dirección nueva.
 
 ## Dice «Sin conexión» abajo en el menú
 No hay internet en el servidor. Puede seguir trabajando; los cambios se suben solos cuando vuelva.

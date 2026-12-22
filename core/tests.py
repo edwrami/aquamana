@@ -243,3 +243,33 @@ class PantallasTests(TestCase):
         self.assertEqual(self.client.get("/lecturas/digitar/").status_code, 200)
         self.assertEqual(self.client.get("/recaudo/registrar/").status_code, 403)
         self.assertEqual(self.client.get("/contabilidad/balance/").status_code, 403)
+
+
+class ConfiguracionInicialTests(TestCase):
+    def test_asistente_inicial(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        from django.contrib.auth.models import User
+        call_command("cargar_demo", "--sin-demo", verbosity=0)
+        admin = User.objects.get(username="admin")
+        env = Path(tempfile.mkdtemp()) / ".env"
+        self.client.force_login(admin)
+        with mock.patch("core.inicial.configurado", return_value=False):
+            self.assertEqual(self.client.get("/").status_code, 302)  # lleva al asistente
+        with mock.patch("core.entorno.ENV", env), mock.patch("core.inicial.reiniciar_proceso"), \
+                mock.patch.dict("os.environ", {}, clear=False):
+            r = self.client.post("/configuracion-inicial/", {
+                "nombre": "Aguas del Valle E.S.P.", "nit": "900123456-7", "municipio": "Valle", "departamento": "Cauca",
+                "direccion": "Calle 1", "naturaleza": "PRIVADA", "clave": "ClaveNueva2026", "clave2": "ClaveNueva2026",
+                "usar_nube": "on", "supabase_url": "https://abcd.supabase.co", "supabase_clave_bd": "p@ss/1",
+                "supabase_publishable": "sb_publishable_x"})
+        self.assertEqual(r.status_code, 302)
+        texto = env.read_text()
+        self.assertIn("SIAA_CONFIGURADO=1", texto)
+        self.assertIn("DATABASE_URL=postgresql://postgres:p%40ss%2F1@db.abcd.supabase.co:5432/postgres", texto)
+        admin.refresh_from_db()
+        self.assertTrue(admin.check_password("ClaveNueva2026"))
+        from core.models import Empresa
+        self.assertEqual(Empresa.get().marco_contable, "NIIF_PYMES")

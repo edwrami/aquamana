@@ -7,10 +7,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 try:
     from dotenv import load_dotenv
 
-    load_dotenv(BASE_DIR / ".env")
+    # Instalado con SIAA_Instalador.exe: la configuración vive fuera de la carpeta del programa (C:\SIAA\config)
+    ENV_FILE = Path(os.environ.get("SIAA_ENV_FILE") or (BASE_DIR / ".env"))
+    load_dotenv(ENV_FILE)
 except ImportError:
-    pass
+    ENV_FILE = BASE_DIR / ".env"
 
+import sys
+
+TESTING = len(sys.argv) > 1 and sys.argv[1] == "test"
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-inseguro-cambie-esta-clave-en-produccion")
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
@@ -60,6 +65,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "core.auditoria.AuditoriaMiddleware",
+    "core.inicial.ConfiguracionInicialMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]

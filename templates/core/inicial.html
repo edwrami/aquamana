@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="row justify-content-center"><div class="col-xl-9">
+<h4>Bienvenido a SIAA: configuración inicial</h4>
+<p class="text-muted">Complete estos datos una sola vez. Puede cambiarlos después en Sistema → Empresa y parámetros.</p>
+<form method="post" class="card card-body">{% csrf_token %}
+{% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+<h6>1. Datos de la empresa</h6><div class="row g-3 mb-3">
+{% for f in form %}{% if f.name in "nombre nit municipio departamento direccion telefono naturaleza" %}<div class="col-md-6"><label class="form-label small fw-semibold">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div>
+<h6>2. Contraseña del administrador</h6><div class="row g-3 mb-3">
+{% for f in form %}{% if f.name == "clave" or f.name == "clave2" %}<div class="col-md-6"><label class="form-label small fw-semibold">{{ f.label }}</label>{{ f }}{% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div>
+<h6>3. Copia en la nube</h6>
+<p class="small text-muted">Con la nube, la información queda protegida si el computador se daña, funcionan la app de lecturas en celulares y la copia de documentos. Quien administra el sistema le entrega estos cuatro datos (están en el proyecto de Supabase de la empresa: Project Settings → API Keys y Database).</p>
+<div class="row g-3 mb-3">{% for f in form %}{% if f.name == "usar_nube" or f.name == "datos_ejemplo" %}<div class="col-12"><div class="form-check">{{ f }} <label class="form-check-label">{{ f.label }}</label></div></div>
+{% elif "supabase" in f.name %}<div class="col-md-6"><label class="form-label small fw-semibold">{{ f.label }}</label>{{ f }}{% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div>
+<div><button class="btn btn-primary btn-lg">Guardar y empezar</button></div></form></div></div>
+{% endblock %}

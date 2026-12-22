@@ -29,7 +29,7 @@
    - Proveedor, dirección del API, TestSetId, responsabilidades fiscales del RUT (ej. O-13, O-15, R-99-PN) y correo de recepción.
    - Documento para servicios públicos: DE-SPD.
 2. **Numeraciones → Nuevo**: registre cada resolución (tipo, prefijo, número de resolución, fecha, rango desde/hasta, vigencia y clave técnica si el proveedor la pide).
-3. En el servidor, abra el archivo `.env` con el Bloc de notas y agregue la línea `DIAN_PROVEEDOR_TOKEN=` seguida del token del proveedor. Reinicie SIAA.
+3. En la misma pantalla de **Configuración**, pegue en «Token de acceso que entregó el proveedor» el token del proveedor y guarde.
 4. En **Contabilidad → Terceros**, desmarque «Obligado a facturar» en los proveedores que no facturan (para el documento soporte).
 
 ## Paso 4: pruebas (habilitación)
