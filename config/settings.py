@@ -121,6 +121,11 @@ if EN_RAILWAY:
         RAILWAY_PROBLEMA = "Falta la variable DATABASE_URL (la conexión de Supabase)."
     elif SIAA_MODO != "nube":
         RAILWAY_PROBLEMA = f"La variable SIAA_MODO vale «{SIAA_MODO}»; en Railway debe ser «nube»."
+    elif "supabase" not in DATABASE_URL.split("@")[-1].lower() and not os.environ.get("SIAA_PERMITIR_OTRA_BD"):
+        RAILWAY_PROBLEMA = ("La variable DATABASE_URL apunta a una base de datos que no es Supabase (" +
+                            DATABASE_URL.split("@")[-1].split("/")[0].split(":")[0] + "). Así la versión web "
+                            "trabajaría con datos distintos a los de la oficina. Cámbiela por la dirección Session "
+                            "pooler de Supabase y elimine la base Postgres de Railway si la creó.")
     elif _err.exists():
         RAILWAY_PROBLEMA = "No se pudo conectar con Supabase: " + _err.read_text(encoding="utf-8")[:500]
     if RAILWAY_PROBLEMA:
