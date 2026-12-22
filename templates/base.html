@@ -15,6 +15,7 @@
   <div class="marca"><i class="bi bi-droplet-half"></i> SIAA<small>{{ empresa.sigla|default:"Acueducto y Alcantarillado" }}</small></div>
   <a href="{% url 'inicio' %}" class="{% if p == '/' %}activo{% endif %}"><i class="bi bi-speedometer2"></i> Tablero</a>
   {% if perms.asistente.add_consultaia %}<a href="{% url 'asistente:chat' %}" class="{% if '/asistente/' in p %}activo{% endif %}"><i class="bi bi-stars"></i> Asistente</a>{% endif %}
+  <a href="{% url 'mi_respaldo' %}" class="{% if '/respaldo/' in p %}activo{% endif %}"><i class="bi bi-shield-check"></i> Mi respaldo</a>
   <a href="{% url 'ayuda' %}" class="{% if '/ayuda/' in p %}activo{% endif %}"><i class="bi bi-question-circle"></i> Manual de usuario</a>
 
   {% if perms.suscriptores.view_suscriptor %}
@@ -140,6 +141,7 @@
   <a href="{% url 'nomina:periodonomina_lista' %}" class="{% if '/nomina/periodo' in p %}activo{% endif %}"><i class="bi bi-cash"></i> Periodos de nómina</a>
   <a href="{% url 'nomina:empleado_lista' %}" class="{% if '/nomina/empleado' in p %}activo{% endif %}"><i class="bi bi-person-badge"></i> Empleados</a>
   <a href="{% url 'nomina:novedad_lista' %}" class="{% if '/nomina/novedad' in p %}activo{% endif %}"><i class="bi bi-plus-slash-minus"></i> Novedades</a>
+  <a href="{% url 'nomina:retiro' %}" class="{% if '/nomina/retiro' in p %}activo{% endif %}"><i class="bi bi-person-dash"></i> Liquidación por retiro</a>
   <a href="{% url 'nomina:conceptonomina_lista' %}" class="{% if '/nomina/concepto' in p %}activo{% endif %}"><i class="bi bi-list-check"></i> Conceptos</a>
   {% endif %}
 
@@ -188,6 +190,7 @@
   {% if perms.core.change_empresa %}<a href="{% url 'core:empresa' %}"><i class="bi bi-gear"></i> Empresa y parámetros</a>{% endif %}
   {% if perms.core.view_dependencia %}<a href="{% url 'core:dependencias' %}"><i class="bi bi-diagram-2"></i> Dependencias y permisos</a>{% endif %}
   {% if perms.auth.view_user %}<a href="{% url 'core:usuarios' %}"><i class="bi bi-person-gear"></i> Usuarios</a>{% endif %}
+  {% if user.is_superuser %}<a href="{% url 'sincronizacion:panel' %}" class="{% if '/sincronizacion/' in p %}activo{% endif %}"><i class="bi bi-hdd-network"></i> Modo de trabajo y sincronización</a>{% endif %}
   {% if user.is_superuser %}<a href="{% url 'actualizar' %}" class="{% if '/sistema/actualizar' in p %}activo{% endif %}"><i class="bi bi-cloud-download"></i> Actualizar SIAA</a>{% endif %}
   {% if user.is_superuser %}<a href="{% url 'asistente:configurar' %}" class="{% if '/asistente/configurar' in p %}activo{% endif %}"><i class="bi bi-key"></i> Conectar asistente (Claude)</a>{% endif %}
   {% if perms.migracion.add_migracion %}<a href="{% url 'migracion:inicio' %}" class="{% if '/migracion/' in p %}activo{% endif %}"><i class="bi bi-database-up"></i> Migrar datos (Excel / CSV)</a>{% endif %}
@@ -197,7 +200,7 @@
   {% endif %}
   {% if sync %}<a href="{% url 'sincronizacion:panel' %}" title="Última sincronización: {{ sync.ultimo_ok|default:'nunca' }}">
     <i class="bi bi-{% if sync.conexion == 'en linea' %}cloud-check text-success{% else %}cloud-slash text-warning{% endif %}"></i>
-    {% if sync.conexion == 'en linea' %}En línea{% else %}Sin conexión{% endif %}{% if sync.pendientes %} · {{ sync.pendientes }} por subir{% endif %}</a>{% endif %}
+    {% if sync.conexion == 'en linea' %}En línea con la nube{% elif sync.conexion == 'bloqueado' %}<span class="text-danger">Revisar sincronización</span>{% else %}Sin internet: trabajando local{% endif %}{% if sync.pendientes %} · {{ sync.pendientes }} por subir{% endif %}</a>{% endif %}
   <div style="height:2rem"></div>
 </nav>
 {% endwith %}

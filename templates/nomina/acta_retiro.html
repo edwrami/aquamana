@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="card card-body" style="max-width:800px">
+<div class="text-center"><b>{{ empresa.nombre }}</b><br>NIT {{ empresa.nit }}<h5 class="mt-2">LIQUIDACIÓN DEFINITIVA DEL CONTRATO DE TRABAJO</h5></div>
+<p class="small mt-3"><b>Trabajador:</b> {{ ld.empleado.tercero.nombre }} · {{ ld.empleado.tercero.get_tipo_documento_display }} {{ ld.empleado.tercero.documento }}<br>
+<b>Cargo:</b> {{ ld.empleado.cargo }} · <b>Contrato:</b> {{ ld.empleado.get_tipo_contrato_display }} · <b>Salario:</b> {{ ld.empleado.salario|moneda }}<br>
+<b>Ingreso:</b> {{ ld.empleado.fecha_ingreso|date:"d/m/Y" }} · <b>Retiro:</b> {{ ld.fecha_retiro|date:"d/m/Y" }} · <b>Motivo:</b> {{ ld.get_motivo_display }}</p>
+<table class="table table-sm"><thead><tr><th>Concepto</th><th class="text-end">Días</th><th class="text-end">Valor</th></tr></thead>
+{% for l in ld.lineas %}<tr><td>{{ l.concepto }}</td><td class="text-end">{{ l.dias }}</td><td class="text-end">{{ l.valor|moneda }}</td></tr>{% endfor %}
+<tr class="fw-bold"><td colspan="2">Total a pagar</td><td class="text-end">{{ ld.total|moneda }}</td></tr></table>
+<p class="small">Los salarios del último periodo se pagan en la nómina correspondiente. {% if not ld.cuenta_por_pagar %}Para pagar, cause la cuenta por pagar en Tesorería con el registro presupuestal.{% endif %}</p>
+<div class="row mt-5 text-center small"><div class="col">______________________<br>Empleador</div><div class="col">______________________<br>Trabajador: recibí a satisfacción</div></div>
+<button onclick="window.print()" class="btn btn-sm btn-outline-secondary mt-3 no-print"><i class="bi bi-printer"></i> Imprimir</button></div>
+{% endblock %}

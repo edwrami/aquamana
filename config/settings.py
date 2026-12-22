@@ -66,6 +66,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "core.auditoria.AuditoriaMiddleware",
     "core.inicial.ConfiguracionInicialMiddleware",
+    "core.inicial.SinNubeMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -100,6 +101,8 @@ WSGI_APPLICATION = "config.wsgi.application"
 #   local    -> solo base local, sin Supabase (pruebas o instalaciones aisladas).
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 SIAA_MODO = os.environ.get("SIAA_MODO", "servidor" if DATABASE_URL else "local")
+if SIAA_MODO == "ambos":  # servidor local + nube, sincronizados en los dos sentidos
+    SIAA_MODO = "servidor"
 BD_LOCAL = Path(os.environ.get("SIAA_BD_LOCAL") or (BASE_DIR / "datos" / "siaa.sqlite3"))
 if SIAA_MODO == "local" and not os.environ.get("SIAA_BD_LOCAL") and (BASE_DIR / "db.sqlite3").exists():
     BD_LOCAL = BASE_DIR / "db.sqlite3"  # compatibilidad con instalaciones anteriores

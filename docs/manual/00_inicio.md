@@ -12,16 +12,24 @@
 - **CSV / Excel**: archivos de tablas que se abren con Excel.
 - **Menú**: la columna de opciones a la izquierda de la pantalla.
 
-## Qué pasa si no hay internet
-**SIAA sigue funcionando.** La dirección con la que se entra (`http://192.168.x.x:8000`) es la del computador servidor dentro de la oficina; no pasa por internet. Mientras el servidor y el router estén encendidos, todos los computadores trabajan normalmente: facturar, recaudar, radicar, registrar en almacén, tesorería o contabilidad.
+## Los tres modos de trabajo
+El administrador escoge en **Sistema → Modo de trabajo y sincronización** dónde trabaja SIAA:
 
-Mientras no hay internet:
-- La copia en la nube se detiene y los cambios quedan en espera. En el menú aparece **Sin conexión · N por subir**. Cuando vuelve el internet se suben solos, sin hacer nada.
-- Los documentos electrónicos de la DIAN quedan en cola y se envían al volver la conexión.
-- La app de lecturas sigue guardando las lecturas en el celular; llegan cuando el celular y el servidor tengan internet.
-- El asistente usa el modelo local (si está instalado) en lugar de Claude.
+- **Servidor local y nube (recomendado).** La información está en el computador servidor de la oficina y en la nube, y las dos son idénticas. Con internet, cada 30 segundos sube a la nube lo que se hizo en la oficina y baja a la oficina lo que se hizo en la nube (por ejemplo desde otra sede). Si se cae internet, todos siguen trabajando en el servidor de la oficina y, apenas vuelve la conexión, las dos se actualizan solas.
+- **Solo nube.** SIAA trabaja únicamente con la información de la nube. Sin internet no se puede trabajar: aparece el aviso «Sin conexión con la nube».
+- **Solo servidor local.** SIAA trabaja únicamente en el computador servidor de la oficina, sin internet. No hay copia en la nube ni funciona la app de lecturas.
 
-Si se apaga el **router**, los computadores clientes pierden la conexión con el servidor (la red local depende del router). En ese caso solo se puede trabajar en el mismo computador servidor, entrando a `http://127.0.0.1:8000`. Si se va la luz, al volver encienda primero el router y luego el servidor; SIAA arranca solo.
+## Por qué la información no se duplica
+- Cada registro tiene un número único: los que se crean en la oficina se numeran desde mil millones y los de la nube por debajo, así nunca coinciden.
+- Los números de facturas, recibos, radicados y demás documentos se toman de bloques reservados en la nube. La oficina siempre tiene números guardados para seguir trabajando sin internet, y nadie más los puede usar.
+- Lo que la oficina sube no vuelve a bajar, y lo que baja no vuelve a subir.
+- Solo puede haber un servidor de oficina conectado a la nube; si alguien instala otro por error, SIAA lo detiene y avisa.
+- Si un mismo dato se cambió en la oficina y en la nube durante un corte, se conserva el cambio más reciente y queda en la lista **Registros modificados en los dos lados** para que el administrador lo revise.
+
+## Qué pasa si no hay internet (modo servidor local y nube)
+La dirección con la que se entra (`http://192.168.x.x:8000`) es la del computador servidor dentro de la oficina; no pasa por internet. Mientras el servidor y el router estén encendidos, todos trabajan normalmente. En el menú aparece **Sin internet: trabajando local · N por subir**; cuando vuelve la conexión se actualiza solo. Mientras tanto quedan en espera la app de lecturas (guarda en el celular), los documentos de la DIAN y el asistente Claude (usa el modelo local).
+
+Si se apaga el **router**, los demás computadores no llegan al servidor: solo se puede trabajar en el propio servidor, entrando a `http://127.0.0.1:8000`. Si se va la luz, al volver encienda primero el router y luego el servidor; SIAA arranca solo.
 
 ## Qué es SIAA
 SIAA fue creado por **ERAsoft · Edwin Ramírez**.

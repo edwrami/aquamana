@@ -15,6 +15,8 @@ from .services import consumo_promedio, lectura_anterior
 def digitar(request):
     """Digitación masiva de lecturas por ruta (planilla de campo)."""
     form = DigitarForm(request.GET or None)
+    from core.alcance import aplicar
+    form.fields["ruta"].queryset = aplicar(form.fields["ruta"].queryset, request.user)
     filas = []
     if form.is_valid():
         periodo, ruta = form.cleaned_data["periodo"], form.cleaned_data["ruta"]

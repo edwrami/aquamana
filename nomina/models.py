@@ -20,7 +20,13 @@ class Empleado(models.Model):
     centro_costo = models.ForeignKey("contabilidad.CentroCosto", on_delete=models.SET_NULL, null=True, blank=True)
     area = models.CharField(max_length=15, choices=AREAS, default="ADMINISTRATIVA")
     tipo_contrato = models.CharField(max_length=12, choices=CONTRATOS, default="INDEFINIDO")
-    salario = models.DecimalField("Salario básico mensual", max_digits=14, decimal_places=2)
+    salario = models.DecimalField("Salario básico mensual", max_digits=14, decimal_places=2,
+                                  help_text="Si se paga por horas, escriba el equivalente mensual.")
+    pago_por_horas = models.BooleanField("Se paga por horas trabajadas", default=False,
+                                         help_text="El salario del periodo sale de la novedad «Horas ordinarias».")
+    valor_hora = models.DecimalField("Valor de la hora ordinaria", max_digits=12, decimal_places=2, default=CERO)
+    dias_vacaciones_disfrutados = models.DecimalField("Días de vacaciones ya disfrutados (total)", max_digits=6,
+                                                      decimal_places=1, default=CERO)
     salario_integral = models.BooleanField(default=False, help_text="IBC = 70% del salario; sin prestaciones.")
     fecha_ingreso = models.DateField()
     fecha_retiro = models.DateField(null=True, blank=True)
@@ -74,7 +80,10 @@ class PeriodoNomina(models.Model):
                ("PAGADO", "Enviado a pago")]
     anio = models.PositiveIntegerField("Año")
     mes = models.PositiveSmallIntegerField()
-    quincena = models.PositiveSmallIntegerField(default=0, help_text="0 = mensual; 1 o 2 = quincena.")
+    quincena = models.PositiveSmallIntegerField("Quincena o semana", default=0,
+                                                help_text="Mensual: 0. Quincenal: 1 o 2. Semanal: número de la semana.")
+    periodicidad = models.CharField(max_length=10, default="MENSUAL",
+                                    choices=[("MENSUAL", "Mensual"), ("QUINCENAL", "Quincenal"), ("SEMANAL", "Semanal")])
     fecha_pago = models.DateField()
     liquidar_prima = models.BooleanField("Liquidar prima de servicios", default=False,
                                          help_text="Junio y diciembre (art. 306 CST).")
@@ -99,7 +108,9 @@ class PeriodoNomina(models.Model):
 
     @property
     def dias(self):
-        return 15 if self.quincena else 30
+        if self.periodicidad == "SEMANAL":
+            return 7
+        return 15 if self.quincena or self.periodicidad == "QUINCENAL" else 30
 
 
 class Novedad(models.Model):
@@ -146,3 +157,30 @@ class LineaLiquidacion(models.Model):
 
     class Meta:
         ordering = ["concepto__tipo", "concepto__codigo"]
+
+
+class LiquidacionDefinitiva(models.Model):
+    """Liquidación del contrato al retiro del trabajador."""
+
+    MOTIVOS = [("RENUNCIA", "Renuncia voluntaria"), ("TERMINACION_PLAZO", "Terminación del plazo / obra"),
+               ("JUSTA_CAUSA", "Despido con justa causa"), ("SIN_JUSTA_CAUSA", "Despido sin justa causa"),
+               ("MUTUO_ACUERDO", "Mutuo acuerdo"), ("PENSION", "Reconocimiento de pensión"), ("OTRO", "Otro")]
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="liquidaciones_definitivas")
+    fecha_retiro = models.DateField()
+    motivo = models.CharField(max_length=20, choices=MOTIVOS)
+    fecha_fin_pactada = models.DateField("Fin pactado del contrato (término fijo)", null=True, blank=True)
+    lineas = models.JSONField(default=list)
+    total = models.DecimalField(max_digits=16, decimal_places=2, default=CERO)
+    comprobante = models.ForeignKey("contabilidad.Comprobante", on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="+")
+    cuenta_por_pagar = models.ForeignKey("tesoreria.CuentaPorPagar", on_delete=models.SET_NULL, null=True, blank=True,
+                                         related_name="+")
+    creada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-fecha_retiro"]
+        verbose_name = "liquidación definitiva"
+        verbose_name_plural = "liquidaciones definitivas (retiro)"
+
+    def __str__(self):
+        return f"Liquidación {self.empleado.tercero.nombre} {self.fecha_retiro:%d/%m/%Y}"

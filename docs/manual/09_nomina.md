@@ -14,3 +14,9 @@
 
 ## Parámetros que cambian por ley
 Los porcentajes de aportes, los factores de horas extras y recargos (incluidos los cambios de la Ley 2466 de 2025 para dominicales) están en **Nómina → Conceptos**; el salario mínimo, el auxilio de transporte y las horas del mes en **Contabilidad → Vigencias**.
+
+## Pago semanal, quincenal o por horas
+Al crear el periodo escoja la periodicidad (mensual, quincenal o semanal). Para quien se paga por horas, en el empleado marque «Se paga por horas trabajadas», escriba el valor de la hora y registre cada periodo la novedad **Horas ordinarias** con la cantidad de horas.
+
+## Liquidación definitiva por retiro
+**Nómina → Liquidación por retiro**: escoja el empleado, la fecha y el motivo. SIAA calcula cesantías, intereses, prima proporcional, vacaciones pendientes y, si el despido es sin justa causa, la indemnización del artículo 64 del Código Sustantivo del Trabajo. Imprima el acta para la firma; el pago se hace en Tesorería. Revise siempre el resultado con el contador.

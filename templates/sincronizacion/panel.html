@@ -1,13 +1,26 @@
 {% extends "base.html" %}
 {% block contenido %}
-<h4>Sincronización con la nube</h4>
-<p class="small text-muted">Este computador es el servidor de la oficina: todo se guarda primero aquí, con o sin internet. Cuando hay conexión los cambios se copian a Supabase y se reciben las lecturas tomadas con la app.</p>
+<h4>Modo de trabajo y sincronización</h4>
+{% if user.is_superuser %}<form method="post" class="card card-body mb-3">{% csrf_token %}<h6>¿Dónde trabaja SIAA?</h6>
+<div class="form-check"><input class="form-check-input" type="radio" name="modo" value="ambos" {% if modo == 'ambos' %}checked{% endif %}> <label class="form-check-label"><b>Servidor local y nube (recomendado)</b>: las dos bases son idénticas. Con internet, lo que se hace en la oficina sube a la nube y lo que se hace en la nube baja a la oficina. Sin internet, sigue trabajando en el servidor local y al volver la conexión se actualizan las dos.</label></div>
+<div class="form-check"><input class="form-check-input" type="radio" name="modo" value="nube" {% if modo == 'nube' %}checked{% endif %}> <label class="form-check-label"><b>Solo nube</b>: trabaja únicamente con la información de Supabase. Sin internet no se puede trabajar.</label></div>
+<div class="form-check"><input class="form-check-input" type="radio" name="modo" value="local" {% if modo == 'local' %}checked{% endif %}> <label class="form-check-label"><b>Solo servidor local</b>: trabaja únicamente en el computador servidor de la oficina; no usa la nube (no funcionan la app de lecturas ni la copia en la nube).</label></div>
+<div><button name="accion" value="modo" class="btn btn-primary btn-sm mt-2" onclick="return confirm('¿Cambiar el modo de trabajo? SIAA se reinicia.')">Guardar modo</button></div></form>{% endif %}
+<p class="small text-muted">En modo servidor local y nube, cada 30 segundos se suben los cambios de la oficina y se bajan los de la nube. Cada registro conserva un número único (la oficina numera desde mil millones y la nube por debajo) y los números de facturas, recibos y radicados salen de bloques reservados, así la información nunca se duplica.</p>
 <div class="row g-3 mb-3">
   <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Conexión</div><div class="fs-5 fw-bold {% if conexion == 'en linea' %}text-success{% else %}text-danger{% endif %}">{{ conexion|capfirst }}</div></div></div>
   <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Cambios por enviar</div><div class="fs-5 fw-bold">{{ pendientes }}</div></div></div>
   <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Última sincronización</div><div class="fw-bold">{{ ultimo_ok|default:"—" }}</div></div></div>
   <div class="col-md-3 d-flex align-items-center"><form method="post">{% csrf_token %}<button class="btn btn-primary" {% if not hay_nube %}disabled{% endif %}><i class="bi bi-arrow-repeat"></i> Sincronizar ahora</button></form></div>
 </div>
+{% if conflictos %}<div class="card card-body mb-3 border-warning"><h6>Registros modificados en los dos lados durante un corte</h6>
+<p class="small text-muted">Se conservó el cambio más reciente. Revise estos registros y corríjalos si hace falta.</p>
+<table class="table table-sm small mb-2"><thead><tr><th>Fecha</th><th>Tabla</th><th>Registro</th><th>Se conservó</th></tr></thead>{% for c in conflictos %}<tr><td>{{ c.fecha|date:"d/m/Y H:i" }}</td><td>{{ c.tabla }}</td><td>{{ c.registro }}</td><td>{% if c.ganador == 'LOCAL' %}Cambio de la oficina{% else %}Cambio de la nube{% endif %}</td></tr>{% endfor %}</table>
+<form method="post">{% csrf_token %}<button name="accion" value="revisado" class="btn btn-sm btn-outline-secondary">Marcar como revisados</button></form></div>{% endif %}
+{% if user.is_superuser and modo == 'ambos' %}<form method="post" class="mb-3">{% csrf_token %}<button name="accion" value="subir_todo" class="btn btn-sm btn-outline-primary" onclick="return confirm('¿Volver a subir toda la información de la oficina a la nube? Úselo solo si la nube quedó incompleta.')">Volver a subir todo a la nube</button></form>{% endif %}
+{% if conexion == 'bloqueado' %}<div class="alert alert-danger"><b>Este computador no está enviando información a la nube</b> porque otro computador está registrado como servidor principal. Así se evita que la información se duplique o se pise.<br>
+Si este es el servidor correcto (por ejemplo, reemplazó un servidor dañado), pulse el botón. El otro computador dejará de enviar datos.
+<form method="post" class="mt-2">{% csrf_token %}<button name="accion" value="tomar" class="btn btn-sm btn-danger" onclick="return confirm('¿Confirma que este computador es el servidor principal de la empresa?')">Este es el servidor principal</button></form></div>{% endif %}
 {% if errores %}<h6>Registros con error (se reintentan solos)</h6>
 <div class="card"><table class="table table-sm mb-0 small"><thead><tr><th>Tabla</th><th>Registro</th><th>Intentos</th><th>Error</th></tr></thead>
 {% for e in errores %}<tr><td>{{ e.tabla }}</td><td>{{ e.registro }}</td><td>{{ e.intentos }}</td><td>{{ e.error|truncatechars:200 }}</td></tr>{% endfor %}</table></div>{% endif %}

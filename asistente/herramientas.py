@@ -117,7 +117,8 @@ def _json(v):
 
 def consultar(usuario, tabla, filtros=None, campos=None, agrupar_por=None, agregados=None, orden=None, limite=50):
     tabla, m = _resolver(usuario, tabla)
-    qs = m._default_manager.all()
+    from core.alcance import aplicar
+    qs = aplicar(m._default_manager.all(), usuario)
     if tabla in ("documental.radicado", "documental.expediente"):
         from documental.views import filtrar_dependencia
         qs = filtrar_dependencia(qs, usuario)

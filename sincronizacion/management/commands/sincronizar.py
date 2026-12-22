@@ -35,7 +35,10 @@ class Command(BaseCommand):
             self.stdout.write(f"{n} filas marcadas para subir.")
         while True:
             r = motor.ciclo()
-            if r.get("conexion"):
+            if r.get("bloqueado"):
+                self.stdout.write("Otro computador está registrado como servidor principal: no se envía nada "
+                                  "para no duplicar información. Revise en SIAA: Sistema → Sincronización.")
+            elif r.get("conexion"):
                 if r["enviados"] or r["recibidos"] or r["errores"]:
                     self.stdout.write(f"{time.strftime('%H:%M:%S')} enviados {r['enviados']}, recibidos "
                                       f"{r['recibidos']}, con error {r['errores']}")
@@ -66,4 +69,6 @@ class Command(BaseCommand):
             from sincronizacion.models import Cambio
             Cambio.objects.all().delete()
             os.remove(ruta)
+        # la instalación nueva reemplaza a la anterior (servidor dañado o cambiado): queda como principal
+        motor.tomar_principal()
         self.stdout.write(self.style.SUCCESS("Base local lista con la información de la nube."))

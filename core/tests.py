@@ -263,7 +263,7 @@ class ConfiguracionInicialTests(TestCase):
             r = self.client.post("/configuracion-inicial/", {
                 "nombre": "Aguas del Valle E.S.P.", "nit": "900123456-7", "municipio": "Valle", "departamento": "Cauca",
                 "direccion": "Calle 1", "naturaleza": "PRIVADA", "clave": "ClaveNueva2026", "clave2": "ClaveNueva2026",
-                "usar_nube": "on", "supabase_url": "https://abcd.supabase.co", "supabase_clave_bd": "p@ss/1",
+                "modo": "ambos", "supabase_url": "https://abcd.supabase.co", "supabase_clave_bd": "p@ss/1",
                 "supabase_publishable": "sb_publishable_x"})
         self.assertEqual(r.status_code, 302)
         texto = env.read_text()
@@ -273,3 +273,38 @@ class ConfiguracionInicialTests(TestCase):
         self.assertTrue(admin.check_password("ClaveNueva2026"))
         from core.models import Empresa
         self.assertEqual(Empresa.get().marco_contable, "NIIF_PYMES")
+
+
+class AlcanceYRespaldoTests(TestCase):
+    def test_alcance_por_ruta_y_respaldo(self):
+        import io
+        import zipfile
+
+        from django.contrib.auth.models import Permission, User
+
+        from core.models import PerfilUsuario
+        from suscriptores.models import Barrio, Ruta, Suscriptor
+        call_command("cargar_demo", "--sin-demo", verbosity=0)
+        b = Barrio.objects.create(nombre="B")
+        r1, r2 = Ruta.objects.create(codigo="R1", nombre="R1"), Ruta.objects.create(codigo="R2", nombre="R2")
+        Suscriptor.objects.create(codigo="A1", nombre="De ruta 1", numero_documento="1", direccion="x", barrio=b, ruta=r1,
+                                  estrato=1)
+        Suscriptor.objects.create(codigo="A2", nombre="De ruta 2", numero_documento="2", direccion="y", barrio=b, ruta=r2,
+                                  estrato=1)
+        u = User.objects.create_user("lect", password="x")
+        u.user_permissions.add(Permission.objects.get(codename="view_suscriptor"))
+        PerfilUsuario.objects.create(usuario=u).rutas.add(r1)
+        self.client.force_login(u)
+        html = self.client.get("/suscriptores/suscriptor/").content.decode()
+        self.assertIn("De ruta 1", html)
+        self.assertNotIn("De ruta 2", html)
+        z = zipfile.ZipFile(io.BytesIO(self.client.get("/respaldo/?descargar=1").content))
+        contenido = z.read("suscriptores_suscriptor.csv").decode("utf-8-sig")
+        self.assertIn("De ruta 1", contenido)
+        self.assertNotIn("De ruta 2", contenido)
+        bat = self.client.get("/respaldo/?automatico=1").content.decode()
+        self.assertIn("schtasks", bat)
+        token = PerfilUsuario.objects.get(usuario=u).token_respaldo
+        self.client.logout()
+        self.assertEqual(self.client.get(f"/respaldo/automatico/?token={token}").status_code, 200)
+        self.assertEqual(self.client.get("/respaldo/automatico/?token=malo").status_code, 404)

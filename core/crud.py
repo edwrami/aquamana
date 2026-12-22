@@ -76,7 +76,8 @@ class CrudMixin(LoginRequiredMixin, PermissionRequiredMixin):
         return [permiso(self.crud.modelo, self.accion)]
 
     def get_queryset(self):
-        qs = self.crud.modelo.objects.all()
+        from .alcance import aplicar
+        qs = aplicar(self.crud.modelo.objects.all(), self.request.user)
         if self.crud.relacionados:
             qs = qs.select_related(*self.crud.relacionados)
         return qs

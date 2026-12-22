@@ -17,12 +17,15 @@ Después de cambiar el marco contable cargue el catálogo correspondiente (ver �
 4. En la matriz, abra cada módulo y marque **Ver, Crear, Modificar/aprobar o Anular**. El cuadro «Todo» marca la fila; «Todo el módulo» marca el módulo completo.
 5. Guarde. Todos los funcionarios de la dependencia reciben esos permisos de inmediato.
 
-## Crear un usuario
+## Crear un usuario y decidir qué puede trabajar
+Solo el administrador crea usuarios, asigna contraseñas y decide qué puede hacer cada uno.
 1. **Sistema → Usuarios → Nuevo usuario**.
-2. Escriba usuario, nombres, correo y contraseña; escoja su dependencia y cargo.
-3. Si necesita permisos de otra dependencia (por ejemplo un reemplazo), márquela en «Permisos adicionales».
-4. «Administrador del sistema» solo para quien administra SIAA.
-5. Para retirar a alguien, desmarque «Activo» (no se borra para conservar la auditoría).
+2. **Datos y contraseña**: usuario, nombres, correo, contraseña, documento, cargo y su **dependencia**. «Administrador del sistema» solo para quien administra SIAA.
+3. **Módulos que puede trabajar**: el usuario recibe los permisos de su dependencia (aparecen marcados en gris). Si necesita algo más solo él, márquelo en la matriz (Ver, Crear, Modificar/aprobar, Anular). También puede darle los permisos de otra dependencia completa (por ejemplo, un reemplazo).
+4. **Información a la que tiene acceso**: limite lo que ve. Por ejemplo, a un lector márquele solo sus **rutas**; a un cajero, solo su **punto de recaudo**; a un almacenista, solo su **bodega**; a un funcionario de archivo, las **dependencias** cuya correspondencia maneja. Si no marca nada en un grupo, ve todo lo de ese grupo.
+5. Si va a tomar lecturas con el celular, marque **Dar acceso a la app Android**.
+6. Guarde. Al entrar, el usuario solo ve en el menú sus módulos y, dentro de ellos, solo la información permitida (también en el asistente y en sus respaldos).
+7. Para retirar a alguien, desmarque «Activo» (no se borra para conservar la auditoría).
 
 ## Auditoría
 **Sistema → Auditoría** muestra quién creó, modificó o borró cada registro, con fecha, hora, IP y los datos guardados. Se puede filtrar por usuario, tabla, acción y fechas. También registra los ingresos y salidas del sistema.

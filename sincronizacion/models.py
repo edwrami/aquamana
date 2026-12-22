@@ -37,3 +37,18 @@ class Estado(models.Model):
     def leer(cls, clave, defecto=""):
         e = cls.objects.filter(clave=clave).first()
         return e.valor if e else defecto
+
+
+class Conflicto(models.Model):
+    fecha = models.DateTimeField(auto_now_add=True)
+    tabla = models.CharField(max_length=100)
+    registro = models.CharField(max_length=64)
+    ganador = models.CharField(max_length=5)
+    detalle = models.CharField(max_length=255)
+    revisado = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "sincronizacion_conflicto"
+        ordering = ["-fecha"]
+        verbose_name = "conflicto de sincronización"
+        verbose_name_plural = "conflictos de sincronización"

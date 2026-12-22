@@ -107,13 +107,66 @@ class Consecutivo(models.Model):
 
     @classmethod
     def siguiente(cls, clave, prefijo=None, ancho=6):
-        with transaction.atomic():
-            obj, _ = cls.objects.select_for_update().get_or_create(clave=clave)
-            obj.valor += 1
-            obj.save(update_fields=["valor"])
-            numero = obj.valor
+        """Siguiente número. Con servidor local + nube, el número sale de un bloque reservado en la nube (el
+        contador único está allá), así la oficina y la nube nunca repiten un número, ni siquiera sin internet."""
+        from django.conf import settings
         prefijo = prefijo if prefijo is not None else clave
+        if settings.SIAA_MODO == "servidor" and "nube" in settings.DATABASES:
+            numero = BloqueConsecutivo.tomar(clave)
+        else:
+            with transaction.atomic():
+                obj, _ = cls.objects.select_for_update().get_or_create(clave=clave)
+                obj.valor += 1
+                obj.save(update_fields=["valor"])
+                numero = obj.valor
         return f"{prefijo}-{numero:0{ancho}d}"
+
+
+class BloqueConsecutivo(models.Model):
+    """Rango de números reservado en la nube para este servidor local."""
+
+    clave = models.CharField(max_length=40, db_index=True)
+    desde = models.PositiveBigIntegerField()
+    hasta = models.PositiveBigIntegerField()
+    actual = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        ordering = ["clave", "desde"]
+
+    TAMANO = 200
+
+    @classmethod
+    def reservar(cls, clave, tamano=None):
+        """Reserva un bloque en el contador de la nube (requiere conexión)."""
+        tamano = tamano or cls.TAMANO
+        with transaction.atomic(using="nube"):
+            obj, _ = Consecutivo.objects.using("nube").select_for_update().get_or_create(clave=clave)
+            desde = obj.valor + 1
+            obj.valor += tamano
+            obj.save(using="nube", update_fields=["valor"])
+        return cls.objects.create(clave=clave, desde=desde, hasta=desde + tamano - 1, actual=desde - 1)
+
+    @classmethod
+    def disponibles(cls, clave):
+        return sum(b.hasta - b.actual for b in cls.objects.filter(clave=clave))
+
+    @classmethod
+    def tomar(cls, clave):
+        with transaction.atomic():
+            b = cls.objects.select_for_update().filter(clave=clave).extra(where=["actual < hasta"]).order_by("desde").first()
+            if not b:
+                try:
+                    b = cls.reservar(clave)
+                except Exception:
+                    # sin internet y sin bloque: se usa el contador local de respaldo (números desde 900.000.000,
+                    # imposibles de repetir con la nube) y se avisa en la sincronización
+                    obj, _ = Consecutivo.objects.select_for_update().get_or_create(clave=f"LOCAL:{clave}")
+                    obj.valor = max(obj.valor, 900_000_000) + 1
+                    obj.save(update_fields=["valor"])
+                    return obj.valor
+            b.actual += 1
+            b.save(update_fields=["actual"])
+            return b.actual
 
 
 class Dependencia(models.Model):
@@ -160,6 +213,15 @@ class PerfilUsuario(models.Model):
     cargo = models.CharField(max_length=120, blank=True)
     documento = models.CharField("Documento de identidad", max_length=20, blank=True)
     telefono = models.CharField(max_length=50, blank=True)
+    token_respaldo = models.CharField(max_length=64, blank=True, editable=False)
+    rutas = models.ManyToManyField("suscriptores.Ruta", blank=True, related_name="+",
+                                   help_text="Solo ve suscriptores, lecturas y facturas de estas rutas. Vacío = todas.")
+    puntos = models.ManyToManyField("recaudo.PuntoRecaudo", blank=True, related_name="+",
+                                    verbose_name="Puntos de recaudo", help_text="Vacío = todos.")
+    bodegas = models.ManyToManyField("almacen.Bodega", blank=True, related_name="+", help_text="Vacío = todas.")
+    dependencias = models.ManyToManyField("Dependencia", blank=True, related_name="+",
+                                          verbose_name="Dependencias cuya información ve",
+                                          help_text="Correspondencia, expedientes, contratos y empleados. Vacío = todas.")
 
     class Meta:
         verbose_name = "perfil de usuario"

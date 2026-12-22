@@ -75,3 +75,51 @@ def exportar(request, pk):
             w.writerow([l.empleado.tercero.documento, l.empleado.tercero.nombre, x.concepto.nombre, x.concepto.tipo,
                         x.cantidad, x.base, x.valor])
     return r
+
+
+from django import forms  # noqa: E402
+
+from core.forms import BaseForm  # noqa: E402
+
+from .models import Empleado, LiquidacionDefinitiva  # noqa: E402
+
+
+class RetiroForm(BaseForm):
+    empleado = forms.ModelChoiceField(queryset=Empleado.objects.filter(activo=True))
+    fecha_retiro = forms.DateField(label="Fecha de retiro")
+    motivo = forms.ChoiceField(choices=LiquidacionDefinitiva.MOTIVOS)
+    fecha_fin_pactada = forms.DateField(label="Fin pactado (término fijo u obra)", required=False)
+    registro_presupuestal = forms.ModelChoiceField(queryset=None, required=False,
+                                                   label="Registro presupuestal (si maneja presupuesto)")
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        from presupuesto.models import RegistroPresupuestal
+        self.fields["registro_presupuestal"].queryset = RegistroPresupuestal.objects.filter(estado="VIGENTE")
+
+
+@login_required
+@permission_required("nomina.add_liquidaciondefinitiva", raise_exception=True)
+def retiro(request):
+    form = RetiroForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        try:
+            ld = services.liquidar_retiro(d["empleado"], d["fecha_retiro"], d["motivo"], d["fecha_fin_pactada"],
+                                          request.user, d["registro_presupuestal"])
+            messages.success(request, "Liquidación definitiva registrada y contabilizada.")
+            return redirect("nomina:acta_retiro", ld.pk)
+        except Exception as e:  # noqa: BLE001
+            messages.error(request, str(e))
+    return render(request, "core/formulario.html", {
+        "form": form, "titulo": "Liquidación definitiva del contrato (retiro)",
+        "ayuda": "Calcula cesantías, intereses, prima proporcional, vacaciones pendientes y, si el despido es sin "
+                 "justa causa, la indemnización del artículo 64 del Código Sustantivo del Trabajo. Revise el "
+                 "resultado con el contador antes de pagar."})
+
+
+@login_required
+@permission_required("nomina.view_liquidaciondefinitiva", raise_exception=True)
+def acta_retiro(request, pk):
+    ld = get_object_or_404(LiquidacionDefinitiva.objects.select_related("empleado__tercero"), pk=pk)
+    return render(request, "nomina/acta_retiro.html", {"ld": ld})

@@ -36,7 +36,8 @@ class ConfiguracionInicialMiddleware:
     def __call__(self, request):
         u = getattr(request, "user", None)
         if (u and u.is_authenticated and u.is_superuser and not configurado()
-                and not request.path.startswith(("/configuracion-inicial", "/static", "/salir", "/archivos"))):
+                and not request.path.startswith(("/configuracion-inicial", "/static", "/salir", "/archivos",
+                                                 "/respaldo/automatico"))):
             return redirect("configuracion_inicial")
         return self.get_response(request)
 
@@ -52,7 +53,10 @@ class InicialForm(BaseForm):
     clave = forms.CharField(label="Nueva contraseña del administrador", widget=forms.PasswordInput, min_length=8,
                             help_text="Mínimo 8 caracteres. Reemplaza la contraseña inicial admin123.")
     clave2 = forms.CharField(label="Repita la contraseña", widget=forms.PasswordInput)
-    usar_nube = forms.BooleanField(label="Guardar copia en la nube (Supabase)", required=False, initial=True)
+    modo = forms.ChoiceField(label="¿Dónde trabajará SIAA?", initial="ambos", widget=forms.RadioSelect, choices=[
+        ("ambos", "Servidor local y nube, siempre idénticos (recomendado): sigue funcionando si se cae internet"),
+        ("nube", "Solo en la nube (Supabase): sin internet no se puede trabajar"),
+        ("local", "Solo en el servidor de la oficina: sin copia en la nube ni app de lecturas")])
     supabase_url = forms.CharField(label="Dirección del proyecto Supabase", required=False,
                                    help_text="Ej.: https://abcdefgh.supabase.co")
     supabase_clave_bd = forms.CharField(label="Contraseña de la base de datos de Supabase", required=False,
@@ -67,7 +71,7 @@ class InicialForm(BaseForm):
         d = super().clean()
         if d.get("clave") != d.get("clave2"):
             self.add_error("clave2", "Las contraseñas no coinciden.")
-        if d.get("usar_nube") and not (d.get("supabase_url") and d.get("supabase_clave_bd")):
+        if d.get("modo") in ("ambos", "nube") and not (d.get("supabase_url") and d.get("supabase_clave_bd")):
             self.add_error("supabase_url", "Para usar la nube escriba la dirección y la contraseña de la base de datos.")
         return d
 
@@ -98,8 +102,8 @@ def configuracion_inicial(request):
         update_session_auth_hash(request, request.user)
         valores = {"SIAA_CONFIGURADO": "1", "DJANGO_SECRET_KEY": os.environ.get("DJANGO_SECRET_KEY") or os.urandom(32).hex(),
                    "DJANGO_DEBUG": "0", "SUPABASE_BUCKET": os.environ.get("SUPABASE_BUCKET", "aquamana")}
-        if d["usar_nube"]:
-            valores.update({"SIAA_MODO": "servidor", "DATABASE_URL": _cadena_bd(d["supabase_url"], d["supabase_clave_bd"]),
+        if d["modo"] in ("ambos", "nube"):
+            valores.update({"SIAA_MODO": d["modo"], "DATABASE_URL": _cadena_bd(d["supabase_url"], d["supabase_clave_bd"]),
                             "NEXT_PUBLIC_SUPABASE_URL": d["supabase_url"].rstrip("/"),
                             "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": d["supabase_publishable"]})
             if d["supabase_secret"]:
@@ -172,3 +176,24 @@ def actualizar(request):
 
 def url_inicial():
     return reverse("configuracion_inicial")
+
+
+class SinNubeMiddleware:
+    """En modo «solo nube», si se cae internet muestra un aviso claro en vez de un error."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_exception(self, request, exception):
+        from django.db.utils import InterfaceError, OperationalError
+        from django.http import HttpResponse
+        if settings.SIAA_MODO == "nube" and isinstance(exception, (OperationalError, InterfaceError)):
+            return HttpResponse(
+                "<html><body style='font-family:Arial;text-align:center;margin-top:15%'><h2>Sin conexión con la nube</h2>"
+                "<p>SIAA está configurado para trabajar solo en la nube y no hay internet.</p>"
+                "<p>Espere a que vuelva la conexión y recargue la página. Para trabajar sin internet, el administrador "
+                "puede activar el modo «Servidor local y nube».</p></body></html>", status=503)
+        return None

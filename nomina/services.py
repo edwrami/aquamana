@@ -20,6 +20,7 @@ CERO = Decimal("0")
 # codigo, nombre, tipo, salarial, factor(%)  — los automáticos los calcula el sistema
 CONCEPTOS = [
     ("SALARIO", "Salario básico", "DEVENGO", True, 0, True),
+    ("HORAS_ORD", "Horas ordinarias (pago por horas)", "DEVENGO", True, Decimal("1"), False),
     ("AUX_TRANSPORTE", "Auxilio de transporte", "DEVENGO", False, 0, True),
     ("HED", "Hora extra diurna", "DEVENGO", True, Decimal("1.25"), False),
     ("HEN", "Hora extra nocturna", "DEVENGO", True, Decimal("1.75"), False),
@@ -125,9 +126,13 @@ def liquidar_periodo(periodo, usuario=None):
         raise ErrorNomina(f"Registre el salario mínimo y el auxilio de transporte de {periodo.anio} en "
                           "Contabilidad → Vigencias fiscales.")
     periodo.liquidaciones.all().delete()
-    inicio = datetime.date(periodo.anio, periodo.mes, 16 if periodo.quincena == 2 else 1)
-    fin = datetime.date(periodo.anio, periodo.mes, 15) if periodo.quincena == 1 else \
-        (datetime.date(periodo.anio + (periodo.mes == 12), periodo.mes % 12 + 1, 1) - datetime.timedelta(days=1))
+    if periodo.periodicidad == "SEMANAL":
+        fin = periodo.fecha_pago
+        inicio = fin - datetime.timedelta(days=6)
+    else:
+        inicio = datetime.date(periodo.anio, periodo.mes, 16 if periodo.quincena == 2 else 1)
+        fin = datetime.date(periodo.anio, periodo.mes, 15) if periodo.quincena == 1 else \
+            (datetime.date(periodo.anio + (periodo.mes == 12), periodo.mes % 12 + 1, 1) - datetime.timedelta(days=1))
     empleados = Empleado.objects.filter(activo=True, fecha_ingreso__lte=fin).exclude(fecha_retiro__lt=inicio)
     for emp in empleados.select_related("tercero"):
         _liquidar_empleado(periodo, emp, vig, inicio, fin)
@@ -152,10 +157,11 @@ def _liquidar_empleado(periodo, emp, vig, inicio, fin):
             lineas.append((_c(cod), Decimal(cantidad), Decimal(base), redondear(valor)))
 
     salario_mes = emp.salario
-    add("SALARIO", salario_mes / 30 * dias, dias, salario_mes)
+    if not emp.pago_por_horas:
+        add("SALARIO", salario_mes / 30 * dias, dias, salario_mes)
     if not emp.salario_integral and salario_mes <= 2 * vig.smmlv and emp.tipo_contrato != "APRENDIZ":
         add("AUX_TRANSPORTE", vig.auxilio_transporte / 30 * dias, dias, vig.auxilio_transporte)
-    hora = salario_mes / Decimal(vig.horas_mes or 220)
+    hora = emp.valor_hora if emp.pago_por_horas and emp.valor_hora else salario_mes / Decimal(vig.horas_mes or 220)
     for n in novedades:
         c = n.concepto
         if c.factor and n.cantidad and c.tipo == "DEVENGO":
@@ -291,3 +297,74 @@ def resumen_aportes(periodo):
                 continue
             filas[(l.concepto.codigo.replace("_EMPR", ""), entidad or "Sin entidad")]["valor"] += l.valor
     return sorted(((k[0], k[1], v["valor"]) for k, v in filas.items()), key=lambda x: (x[0], x[1]))
+
+
+
+def _dias360(desde, hasta):
+    """Días entre dos fechas con año comercial de 360 días (incluye ambos extremos)."""
+    d1, d2 = min(desde.day, 30), min(hasta.day, 30)
+    return max((hasta.year - desde.year) * 360 + (hasta.month - desde.month) * 30 + (d2 - d1) + 1, 0)
+
+
+@transaction.atomic
+def liquidar_retiro(emp, fecha_retiro, motivo, fecha_fin_pactada=None, usuario=None, registro_presupuestal=None):
+    """Liquidación definitiva: cesantías, intereses, prima proporcional, vacaciones e indemnización (art. 64 CST)."""
+    from contabilidad.services import cuenta
+    from tesoreria.models import CuentaPorPagar
+    from tesoreria.services import causar_cxp
+
+    from .models import LiquidacionDefinitiva
+    vig = VigenciaFiscal.de(fecha_retiro)
+    if not vig or not vig.smmlv:
+        raise ErrorNomina("Registre el salario mínimo de la vigencia.")
+    sal = emp.salario
+    aux = vig.auxilio_transporte if sal <= 2 * vig.smmlv and not emp.salario_integral else CERO
+    base = sal + aux
+    lineas = []
+    if not emp.salario_integral:
+        ini_anio = max(emp.fecha_ingreso, datetime.date(fecha_retiro.year, 1, 1))
+        d_anio = _dias360(ini_anio, fecha_retiro)
+        ces = redondear(base * d_anio / 360)
+        lineas += [("Cesantías", d_anio, ces), ("Intereses sobre cesantías (12% anual)", d_anio,
+                                                  redondear(ces * Decimal("0.12") * d_anio / 360))]
+        ini_sem = max(emp.fecha_ingreso, datetime.date(fecha_retiro.year, 1 if fecha_retiro.month <= 6 else 7, 1))
+        d_sem = _dias360(ini_sem, fecha_retiro)
+        lineas.append(("Prima de servicios proporcional", d_sem, redondear(base * d_sem / 360)))
+    d_total = _dias360(emp.fecha_ingreso, fecha_retiro)
+    vac_dias = max(Decimal(d_total) * 15 / 360 - emp.dias_vacaciones_disfrutados, CERO)
+    lineas.append(("Vacaciones pendientes (días hábiles)", float(round(vac_dias, 2)), redondear(sal / 30 * vac_dias)))
+    if motivo == "SIN_JUSTA_CAUSA":
+        dia = sal / 30
+        if emp.tipo_contrato == "FIJO" and fecha_fin_pactada:
+            dias_ind = Decimal((fecha_fin_pactada - fecha_retiro).days)
+        elif emp.tipo_contrato == "OBRA":
+            dias_ind = max(Decimal((fecha_fin_pactada - fecha_retiro).days) if fecha_fin_pactada else 0, Decimal(15))
+        else:  # término indefinido, art. 64 CST (Ley 789 de 2002)
+            anios = Decimal(d_total) / 360
+            primero, siguientes = (30, 20) if sal < 10 * vig.smmlv else (20, 15)
+            dias_ind = Decimal(primero) + max(anios - 1, 0) * siguientes
+        lineas.append(("Indemnización por despido sin justa causa (art. 64 CST)", float(round(dias_ind, 2)),
+                       redondear(dia * dias_ind)))
+    total = sum((Decimal(v) for _, _, v in lineas), CERO)
+    ld = LiquidacionDefinitiva.objects.create(empleado=emp, fecha_retiro=fecha_retiro, motivo=motivo,
+                                              fecha_fin_pactada=fecha_fin_pactada, total=total,
+                                              lineas=[{"concepto": c, "dias": float(d), "valor": float(v)}
+                                                      for c, d, v in lineas])
+    asiento = []
+    for c, _, v in lineas:
+        deb = "GASTO_PERSONAL" if "Indemnización" in c else "PRESTACIONES"
+        asiento.append((deb, v, 0, c))
+    asiento.append(("SALARIOS_POR_PAGAR", 0, total, "Liquidación definitiva"))
+    ld.comprobante = registrar("NOMINA", f"Liquidación definitiva {emp.tercero.nombre}", asiento, fecha=fecha_retiro,
+                               usuario=usuario, tercero_ref=emp.tercero)
+    from presupuesto import services as ppto
+    if total > 0 and (registro_presupuestal or not ppto.activo()):
+        cxp = CuentaPorPagar(registro_presupuestal=registro_presupuestal,tipo="NOMINA", tercero=emp.tercero, fecha=fecha_retiro, vencimiento=fecha_retiro,
+                             documento_soporte=f"LD-{ld.pk}", descripcion=f"Liquidación definitiva {emp.tercero.nombre}",
+                             cuenta_debito=cuenta("SALARIOS_POR_PAGAR"), subtotal=total)
+        causar_cxp(cxp, usuario=usuario)
+        ld.cuenta_por_pagar = cxp
+    ld.save()
+    emp.fecha_retiro, emp.activo = fecha_retiro, False
+    emp.save(update_fields=["fecha_retiro", "activo"])
+    return ld

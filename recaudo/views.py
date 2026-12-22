@@ -20,6 +20,8 @@ def registrar(request):
         if s:
             inicial.update(buscar=s.codigo, valor=int(s.deuda_total) or None)
     form = PagoForm(request.POST or None, initial=inicial)
+    from core.alcance import aplicar
+    form.fields["punto"].queryset = aplicar(form.fields["punto"].queryset, request.user)
     info = None
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
@@ -38,7 +40,8 @@ def registrar(request):
 @login_required
 @permission_required("recaudo.view_pago", raise_exception=True)
 def recibo(request, pk):
-    p = get_object_or_404(Pago.objects.select_related("suscriptor", "punto"), pk=pk)
+    from core.alcance import aplicar
+    p = get_object_or_404(aplicar(Pago.objects.select_related("suscriptor", "punto"), request.user), pk=pk)
     return render(request, "recaudo/recibo.html", {"p": p, "aplicaciones": p.aplicaciones.select_related("factura__periodo")})
 
 

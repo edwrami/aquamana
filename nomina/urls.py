@@ -16,7 +16,7 @@ conceptos = Crud(ConceptoNomina, columnas=["codigo", "nombre", "tipo", "salarial
                  busqueda=["codigo", "nombre"], filtros=["tipo", "activo"], eliminar=False,
                  descripcion="Porcentajes y factores editables (aportes, horas extras, recargos). Las cuentas vacías "
                              "usan la parametrización contable.")
-periodos = Crud(PeriodoNomina, columnas=["anio", "mes", "quincena", "fecha_pago", "liquidar_prima",
+periodos = Crud(PeriodoNomina, columnas=["anio", "mes", "periodicidad", "quincena", "fecha_pago", "liquidar_prima",
                                          "liquidar_cesantias", "estado"],
                 eliminar=False, detalle="nomina:periodo")
 novedades = Crud(Novedad, columnas=["periodo", "empleado", "concepto", "cantidad", "valor", "dias_no_laborados",
@@ -27,4 +27,6 @@ urlpatterns = [
     path("periodo/<int:pk>/", views.periodo, name="periodo"),
     path("desprendible/<int:pk>/", views.desprendible, name="desprendible"),
     path("exportar/<int:pk>/", views.exportar, name="exportar"),
+    path("retiro/", views.retiro, name="retiro"),
+    path("retiro/<int:pk>/", views.acta_retiro, name="acta_retiro"),
 ] + empleados.urls(app_name) + conceptos.urls(app_name) + periodos.urls(app_name) + novedades.urls(app_name)

@@ -3,6 +3,8 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from core.ayuda import ayuda
+from core.respaldo_usuario import automatico as respaldo_automatico
+from core.respaldo_usuario import mi_respaldo
 from core.inicial import actualizar, configuracion_inicial, reiniciar
 from core.views import archivo
 from reportes.views import dashboard
@@ -44,6 +46,8 @@ urlpatterns = [
     path("api/", include("lecturas.api_urls")),
     path("archivos/<path:ruta>", archivo, name="archivo"),
     path("ayuda/", ayuda, name="ayuda"),
+    path("respaldo/", mi_respaldo, name="mi_respaldo"),
+    path("respaldo/automatico/", respaldo_automatico, name="respaldo_automatico"),
     path("configuracion-inicial/", configuracion_inicial, name="configuracion_inicial"),
     path("sistema/actualizar/", actualizar, name="actualizar"),
     path("sistema/reiniciar/", reiniciar, name="reiniciar"),

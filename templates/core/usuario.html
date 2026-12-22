@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h4>{% if u %}Usuario {{ u.username }}{% else %}Nuevo usuario{% endif %}</h4>
+<form method="post">{% csrf_token %}
+{% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+<div class="card card-body mb-3"><h6>1. Datos y contraseña</h6><div class="row g-3">
+{% for f in form %}{% if f.name in "username first_name last_name email password cargo documento dependencia is_active is_staff acceso_app" %}<div class="col-md-4">
+{% if f.widget_type == 'checkbox' %}<div class="form-check mt-4">{{ f }} <label class="form-check-label small">{{ f.label }}</label></div>{% else %}<label class="form-label small fw-semibold">{{ f.label }}</label>{{ f }}{% endif %}
+{% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div></div>
+<div class="card card-body mb-3"><h6>2. Módulos que puede trabajar</h6>
+<p class="small text-muted mb-2">Recibe los permisos de su <b>dependencia</b> (y de las dependencias adicionales). Aquí puede darle permisos extra solo a este usuario. Las casillas grises ya las tiene por su dependencia.</p>
+{{ form.otras.label_tag }}<div class="small mb-3">{{ form.otras }}</div>
+<div class="accordion">{% for app, nombre, filas in matriz %}<div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed py-2" type="button" data-bs-toggle="collapse" data-bs-target="#u{{ app }}">{{ nombre }}</button></h2>
+<div id="u{{ app }}" class="accordion-collapse collapse"><div class="accordion-body p-0"><table class="table table-sm mb-0 align-middle"><thead><tr><th>Información</th>{% for a, n in acciones %}<th class="text-center">{{ n }}</th>{% endfor %}</tr></thead>
+{% for modelo, ps in filas %}<tr><td class="small">{{ modelo }}</td>{% for a, n in acciones %}<td class="text-center">{% for clave, p in ps.items %}{% if clave == a %}{% if p.pk in heredados %}<input type="checkbox" class="form-check-input" checked disabled title="Por su dependencia">{% else %}<input type="checkbox" class="form-check-input" name="perm" value="{{ p.pk }}" {% if p.pk in propios %}checked{% endif %}>{% endif %}{% endif %}{% endfor %}</td>{% endfor %}</tr>{% endfor %}
+</table></div></div></div>{% endfor %}</div></div>
+<div class="card card-body mb-3"><h6>3. Información a la que tiene acceso</h6><p class="small text-muted">Si no marca nada en un grupo, ve todo lo de ese grupo. Por ejemplo, a un lector márquele solo sus rutas; a un cajero, solo su punto de recaudo.</p>
+<div class="row g-3">{% for f in form %}{% if f.name in "rutas puntos bodegas dependencias_visibles" %}<div class="col-md-3"><label class="form-label small fw-semibold">{{ f.label }}</label><div class="small" style="max-height:200px;overflow:auto">{{ f }}</div></div>{% endif %}{% endfor %}</div></div>
+<button class="btn btn-primary">Guardar usuario</button> <a href="{% url 'core:usuarios' %}" class="btn btn-link">Cancelar</a>
+</form>
+{% endblock %}

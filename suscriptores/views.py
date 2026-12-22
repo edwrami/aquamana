@@ -9,7 +9,8 @@ from .models import Suscriptor
 @login_required
 @permission_required("suscriptores.view_suscriptor", raise_exception=True)
 def detalle(request, pk):
-    s = get_object_or_404(Suscriptor.objects.select_related("barrio", "ruta"), pk=pk)
+    from core.alcance import aplicar
+    s = get_object_or_404(aplicar(Suscriptor.objects.select_related("barrio", "ruta"), request.user), pk=pk)
     lecturas = s.lecturas.select_related("periodo").order_by("-periodo__anio", "-periodo__mes")[:12]
     ctx = {
         "s": s,

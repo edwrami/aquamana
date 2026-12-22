@@ -86,6 +86,15 @@ class UsuarioForm(forms.ModelForm):
     dependencia = forms.ModelChoiceField(queryset=Dependencia.objects.filter(activa=True), required=False)
     cargo = forms.CharField(required=False)
     documento = forms.CharField(label="Documento de identidad", required=False)
+    rutas = forms.ModelMultipleChoiceField(queryset=None, required=False, widget=forms.CheckboxSelectMultiple,
+                                           label="Rutas (vacío = todas)")
+    puntos = forms.ModelMultipleChoiceField(queryset=None, required=False, widget=forms.CheckboxSelectMultiple,
+                                            label="Puntos de recaudo (vacío = todos)")
+    bodegas = forms.ModelMultipleChoiceField(queryset=None, required=False, widget=forms.CheckboxSelectMultiple,
+                                             label="Bodegas (vacío = todas)")
+    dependencias_visibles = forms.ModelMultipleChoiceField(queryset=Dependencia.objects.filter(activa=True),
+                                                           required=False, widget=forms.CheckboxSelectMultiple,
+                                                           label="Dependencias cuya información ve (vacío = todas)")
     acceso_app = forms.BooleanField(required=False, label="Dar acceso a la app Android de lecturas",
                                     help_text="Usa el correo y la contraseña escritos aquí (contraseña obligatoria).")
     otras = forms.ModelMultipleChoiceField(queryset=Dependencia.objects.filter(activa=True), required=False,
@@ -99,6 +108,12 @@ class UsuarioForm(forms.ModelForm):
 
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
+        from almacen.models import Bodega
+        from recaudo.models import PuntoRecaudo
+        from suscriptores.models import Ruta
+        self.fields["rutas"].queryset = Ruta.objects.all()
+        self.fields["puntos"].queryset = PuntoRecaudo.objects.filter(activo=True)
+        self.fields["bodegas"].queryset = Bodega.objects.filter(activa=True)
         for n, f in self.fields.items():
             if isinstance(f.widget, forms.CheckboxInput):
                 f.widget.attrs["class"] = "form-check-input"
@@ -108,7 +123,9 @@ class UsuarioForm(forms.ModelForm):
             perfil = getattr(self.instance, "perfil", None)
             if perfil:
                 self.initial.update({"dependencia": perfil.dependencia, "cargo": perfil.cargo,
-                                     "documento": perfil.documento})
+                                     "documento": perfil.documento, "rutas": perfil.rutas.all(),
+                                     "puntos": perfil.puntos.all(), "bodegas": perfil.bodegas.all(),
+                                     "dependencias_visibles": perfil.dependencias.all()})
             self.initial["otras"] = Dependencia.objects.filter(grupo__in=self.instance.groups.all())
         else:
             self.fields["password"].required = True
@@ -128,8 +145,14 @@ def usuario(request, pk=None):
                 u.is_staff = False
             u.save()
             dep = form.cleaned_data["dependencia"]
-            PerfilUsuario.objects.update_or_create(usuario=u, defaults={
+            perfil, _ = PerfilUsuario.objects.update_or_create(usuario=u, defaults={
                 "dependencia": dep, "cargo": form.cleaned_data["cargo"], "documento": form.cleaned_data["documento"]})
+            perfil.rutas.set(form.cleaned_data["rutas"])
+            perfil.puntos.set(form.cleaned_data["puntos"])
+            perfil.bodegas.set(form.cleaned_data["bodegas"])
+            perfil.dependencias.set(form.cleaned_data["dependencias_visibles"])
+            ids = [int(i) for i in request.POST.getlist("perm") if i.isdigit()]
+            u.user_permissions.set(Permission.objects.filter(pk__in=ids))
             grupos = {d.grupo for d in form.cleaned_data["otras"]}
             if dep:
                 grupos.add(dep.grupo)
@@ -146,10 +169,12 @@ def usuario(request, pk=None):
                 except Exception as e:  # sin internet o clave inválida
                     messages.error(request, f"No se pudo crear el acceso a la app: {e}")
         return redirect("core:usuarios")
-    return render(request, "core/formulario.html", {"form": form, "titulo": f"Usuario {u.username}" if u else
-                                                    "Nuevo usuario",
-                                                    "ayuda": "El usuario recibe los permisos de su dependencia y "
-                                                             "de las que marque como adicionales."})
+    heredados = set()
+    if u:
+        heredados = set(Permission.objects.filter(group__user=u).values_list("pk", flat=True))
+    return render(request, "core/usuario.html", {
+        "form": form, "u": u, "matriz": matriz(), "acciones": ACCIONES, "heredados": heredados,
+        "propios": set(u.user_permissions.values_list("pk", flat=True)) if u else set()})
 
 
 @login_required

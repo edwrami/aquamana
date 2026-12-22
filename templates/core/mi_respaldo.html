@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="row justify-content-center"><div class="col-lg-8"><div class="card card-body">
+<h4><i class="bi bi-shield-check"></i> Mi respaldo</h4>
+<p>Descarga en <b>este computador</b> una copia de la información que usted maneja en SIAA (solo lo que su usuario puede ver), en archivos que se abren con Excel. Sirve para consultar sin el sistema si algo falla.</p>
+<a href="?descargar=1" class="btn btn-primary mb-4"><i class="bi bi-download"></i> Descargar mi respaldo ahora</a>
+<h6>Respaldo automático todos los días</h6>
+<p class="small">Pulse el botón, abra el archivo descargado (doble clic) y listo: este computador guardará solo una copia a las 12:30 y a las 17:30 en la carpeta <b>SIAA_Mis_Respaldos</b> del Escritorio (se conservan las últimas 15). Si Windows pregunta, pulse «Más información» y «Ejecutar de todas formas».</p>
+<div class="d-flex gap-2"><a href="?automatico=1" class="btn btn-outline-primary"><i class="bi bi-alarm"></i> Activar en este computador</a>
+{% if activo %}<a href="?desactivar=1" class="btn btn-outline-danger" onclick="return confirm('¿Desactivar? Los computadores donde se activó dejarán de descargar la copia.')">Desactivar</a>{% endif %}</div>
+{% if activo %}<p class="small text-success mt-2">El respaldo automático está activo para su usuario.</p>{% endif %}
+</div></div></div>
+{% endblock %}

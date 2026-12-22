@@ -18,7 +18,8 @@ from .services import ErrorFacturacion, anular_factura, generar_factura, generar
 @login_required
 @permission_required("facturacion.view_factura", raise_exception=True)
 def detalle(request, pk):
-    f = get_object_or_404(Factura.objects.select_related("suscriptor__barrio", "suscriptor__ruta", "periodo",
+    from core.alcance import aplicar
+    f = get_object_or_404(aplicar(Factura.objects, request.user).select_related("suscriptor__barrio", "suscriptor__ruta", "periodo",
                                                          "lectura"), pk=pk)
     historico = list(Lectura.objects.filter(suscriptor=f.suscriptor, periodo__in=f.periodo.anteriores() |
                                             Periodo.objects.filter(pk=f.periodo_id))
