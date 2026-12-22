@@ -235,3 +235,31 @@ class WebSegunAdministradorMiddleware:
                 f"web está desactivada.</p>{enlace}<p style='color:#888'>SIAA · ERAsoft · Edwin Ramírez</p></body></html>",
                 status=503)
         return self.get_response(request)
+
+
+class ProblemaRailwayMiddleware:
+    """En Railway, si falta configurar la conexión con Supabase, muestra qué corregir en vez de caerse."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        problema = getattr(settings, "RAILWAY_PROBLEMA", "")
+        if problema and not request.path.startswith("/static"):
+            from django.http import HttpResponse
+            from django.utils.html import escape
+            consejo = ""
+            texto = problema.lower()
+            if "unreachable" in texto or "resolve" in texto or "could not translate" in texto or "timeout" in texto or "timed out" in texto:
+                consejo = ("Use la dirección <b>Session pooler</b> de Supabase (botón <i>Connect</i> → <i>Session "
+                           "pooler</i>), no la que empieza por <code>db.</code>.")
+            elif "password" in texto or "authentication" in texto:
+                consejo = "La contraseña de la base de datos dentro de DATABASE_URL no es correcta."
+            return HttpResponse(
+                "<html><head><meta charset='utf-8'></head><body style='font-family:Arial;max-width:700px;margin:8% auto'>"
+                "<h2>SIAA está en línea, pero falta terminar la configuración</h2>"
+                f"<p style='background:#fff3cd;padding:12px;border-radius:6px'>{escape(problema)}</p><p>{consejo}</p>"
+                "<p>Corrija las variables en Railway (servicio → <b>Variables</b>); Railway vuelve a publicar solo y "
+                "esta página desaparece. Ningún dato se guardó en Railway.</p>"
+                "<p style='color:#888'>SIAA · ERAsoft · Edwin Ramírez</p></body></html>", status=503)
+        return self.get_response(request)

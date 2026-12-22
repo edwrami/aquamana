@@ -67,6 +67,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "core.inicial.ProblemaRailwayMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -111,11 +112,20 @@ WSGI_APPLICATION = "config.wsgi.application"
 #   local    -> solo base local, sin Supabase (pruebas o instalaciones aisladas).
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 SIAA_MODO = os.environ.get("SIAA_MODO", "nube" if EN_RAILWAY else ("servidor" if DATABASE_URL else "local"))
-if EN_RAILWAY and (SIAA_MODO != "nube" or not DATABASE_URL):
-    from django.core.exceptions import ImproperlyConfigured
-    raise ImproperlyConfigured(
-        "En Railway SIAA debe trabajar en modo nube: configure la variable DATABASE_URL con la conexión de Supabase "
-        "(y SIAA_MODO=nube). Sin ella la información quedaría en el contenedor y se borraría en cada despliegue.")
+# En Railway nunca se detiene el servicio: si falta configurar algo, SIAA arranca y solo muestra qué corregir
+# (core.inicial.ProblemaRailwayMiddleware). Los datos nunca se guardan en el contenedor.
+RAILWAY_PROBLEMA = ""
+if EN_RAILWAY:
+    _err = Path(os.environ.get("SIAA_ERROR_ARRANQUE", "/tmp/siaa_error_arranque.txt"))
+    if not DATABASE_URL:
+        RAILWAY_PROBLEMA = "Falta la variable DATABASE_URL (la conexión de Supabase)."
+    elif SIAA_MODO != "nube":
+        RAILWAY_PROBLEMA = f"La variable SIAA_MODO vale «{SIAA_MODO}»; en Railway debe ser «nube»."
+    elif _err.exists():
+        RAILWAY_PROBLEMA = "No se pudo conectar con Supabase: " + _err.read_text(encoding="utf-8")[:500]
+    if RAILWAY_PROBLEMA:
+        DATABASE_URL, SIAA_MODO = "", "local"
+        os.environ.setdefault("SIAA_BD_LOCAL", "/tmp/siaa_sin_configurar.sqlite3")
 if SIAA_MODO == "ambos":  # servidor local + nube, sincronizados en los dos sentidos
     SIAA_MODO = "servidor"
 BD_LOCAL = Path(os.environ.get("SIAA_BD_LOCAL") or (BASE_DIR / "datos" / "siaa.sqlite3"))

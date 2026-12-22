@@ -348,3 +348,17 @@ class LicenciaTests(TestCase):
             self.assertEqual(L.estado()["estado"], "POR_VENCER")
             L.aceptar(firmar(vence="2026-01-02"))
             self.assertEqual(L.estado()["estado"], "VENCIDA")
+
+
+class RailwaySinConfigurarTests(TestCase):
+    """En Railway, si falta la conexión con Supabase, SIAA no se cae: muestra qué corregir."""
+
+    def test_muestra_aviso(self):
+        from django.test import override_settings
+        with override_settings(RAILWAY_PROBLEMA="Falta la variable DATABASE_URL (la conexión de Supabase)."):
+            r = self.client.get("/ingresar/")
+        self.assertEqual(r.status_code, 503)
+        self.assertIn("DATABASE_URL", r.content.decode())
+
+    def test_normal_sin_problema(self):
+        self.assertNotEqual(self.client.get("/ingresar/").status_code, 503)
