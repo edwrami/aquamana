@@ -1,5 +1,7 @@
 # SIAA: Sistema Integral de Acueducto y Alcantarillado
 
+**Creado por ERAsoft · Edwin Ramírez.**
+
 Software comercial, operativo y contable para empresas de servicios públicos domiciliarios de
 acueducto y alcantarillado, construido con Django 5.2 y Python 3.11 o superior.
 

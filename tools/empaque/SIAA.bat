@@ -4,6 +4,7 @@ title SIAA - Servidor (no cierre esta ventana; puede minimizarla)
 cd /d "%~dp0"
 set SIAA_RAIZ=%~dp0
 set SIAA_INSTALADO=1
+set PYTHONNOUSERSITE=1
 set SIAA_ENV_FILE=%~dp0config\.env
 set SIAA_BD_LOCAL=%~dp0datos\siaa.sqlite3
 set PY=%~dp0python\python.exe
@@ -30,6 +31,7 @@ cls
 echo.
 echo  ==============================================================
 echo    SIAA está funcionando.  NO CIERRE ESTA VENTANA.
+echo    Creado por ERAsoft - Edwin Ramírez
 echo.
 echo    En este computador:          http://127.0.0.1:8000
 echo    En los demás computadores:   http://%IP%:8000

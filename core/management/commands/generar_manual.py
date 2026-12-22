@@ -54,7 +54,9 @@ class Command(BaseCommand):
                     Paragraph("Sistema Integral de Acueducto, Alcantarillado y Aseo", ParagraphStyle(
                         "s", parent=txt, alignment=TA_CENTER, fontSize=14)),
                     Spacer(1, 0.4 * cm), Paragraph(_inline(empresa), ParagraphStyle("e", parent=txt, alignment=TA_CENTER)),
-                    Spacer(1, 3 * cm), Paragraph("Este manual explica paso a paso cómo instalar y usar cada módulo, "
+                    Spacer(1, 1.2 * cm), Paragraph("Creado por <b>ERAsoft</b> · Edwin Ramírez", ParagraphStyle(
+                        "autor", parent=txt, alignment=TA_CENTER, fontSize=12)),
+                    Spacer(1, 2 * cm), Paragraph("Este manual explica paso a paso cómo instalar y usar cada módulo, "
                                                  "pensado para personas sin conocimientos de sistemas. También se "
                                                  "puede consultar dentro de SIAA en el menú «Manual de usuario».",
                                                  ParagraphStyle("i", parent=txt, alignment=TA_CENTER)), PageBreak(),
@@ -97,10 +99,10 @@ class Command(BaseCommand):
             c.saveState()
             c.setFont("Helvetica", 8)
             c.setFillColor(colors.grey)
-            c.drawString(2 * cm, 1.2 * cm, "Manual de usuario SIAA")
+            c.drawString(2 * cm, 1.2 * cm, "Manual de usuario SIAA · ERAsoft · Edwin Ramírez")
             c.drawRightString(letter[0] - 2 * cm, 1.2 * cm, f"Página {d.page}")
             c.restoreState()
         doc = Manual(str(salida), pagesize=letter, leftMargin=2.2 * cm, rightMargin=2.2 * cm, topMargin=2 * cm,
-                     bottomMargin=2 * cm, title="Manual de usuario SIAA", author="SIAA")
+                     bottomMargin=2 * cm, title="Manual de usuario SIAA", author="ERAsoft - Edwin Ramírez")
         doc.multiBuild(historia, onLaterPages=pie)
         self.stdout.write(self.style.SUCCESS(f"Manual generado: {salida}"))

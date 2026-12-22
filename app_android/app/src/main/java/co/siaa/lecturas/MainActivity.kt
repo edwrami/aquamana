@@ -134,6 +134,8 @@ fun Login(a: MainActivity, ok: () -> Unit) {
         }) { Text(if (cargando) "Ingresando..." else "Ingresar") }
         Text("El primer ingreso necesita internet para descargar el padrón. Después la app funciona sin señal.",
             fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 12.dp))
+        Text("Creado por ERAsoft · Edwin Ramírez", fontSize = 12.sp, color = Color.Gray,
+            modifier = Modifier.padding(top = 24.dp))
     }
 }
 

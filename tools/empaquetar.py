@@ -28,8 +28,10 @@ def main():
     pth = next((siaa / "python").glob("python*._pth"))
     pth.write_text(pth.read_text().replace("#import site", "import site") + "Lib\\site-packages\n..\\app\n")
     py = siaa / "python" / "python.exe"
+    import os
+    os.environ["PYTHONNOUSERSITE"] = "1"  # que no use paquetes instalados en el computador del técnico
     subprocess.run([str(py), a.getpip, "--no-warn-script-location", "-q"], check=True)
-    subprocess.run([str(py), "-m", "pip", "install", "-q", "--no-warn-script-location", "-r",
+    subprocess.run([str(py), "-m", "pip", "install", "-q", "--no-warn-script-location", "--ignore-installed", "-r",
                     str(RAIZ / "requirements.txt")], check=True)
     # solo los archivos versionados en git: nunca viajan claves, bases de datos ni archivos locales
     archivos = subprocess.run(["git", "ls-files"], cwd=RAIZ, capture_output=True, text=True, check=True).stdout.split("\n")
@@ -77,7 +79,7 @@ InstallPrompt=¿Desea instalar SIAA en este computador?
 DisplayLicense=
 FinishMessage=
 TargetName={exe}
-FriendlyName=Instalación de SIAA
+FriendlyName=Instalación de SIAA - ERAsoft
 AppLaunched=cmd /c instalar.bat
 PostInstallCmd=<None>
 AdminQuietInstCmd=

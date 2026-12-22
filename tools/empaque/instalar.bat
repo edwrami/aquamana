@@ -6,6 +6,7 @@ cls
 echo.
 echo  ============================================
 echo        INSTALACIÓN DE SIAA
+echo        Creado por ERAsoft - Edwin Ramírez
 echo  ============================================
 echo.
 echo   1 = Este computador será el SERVIDOR de la oficina

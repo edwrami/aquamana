@@ -24,6 +24,7 @@ Mientras no hay internet:
 Si se apaga el **router**, los computadores clientes pierden la conexión con el servidor (la red local depende del router). En ese caso solo se puede trabajar en el mismo computador servidor, entrando a `http://127.0.0.1:8000`. Si se va la luz, al volver encienda primero el router y luego el servidor; SIAA arranca solo.
 
 ## Qué es SIAA
+SIAA fue creado por **ERAsoft · Edwin Ramírez**.
 SIAA es el sistema integral de la empresa de acueducto, alcantarillado y aseo. Reúne la parte comercial (suscriptores, lecturas, facturación, recaudo, cartera y PQR), la operativa (órdenes de trabajo, almacén, activos), la financiera (tesorería, presupuesto, contabilidad, nómina), la gestión documental, el cobro coactivo y, si la entidad es una alcaldía, el predial y el impuesto de industria y comercio. Cada funcionario ve únicamente los módulos de su dependencia.
 
 ## Cómo está instalado: servidor y equipos de la oficina
