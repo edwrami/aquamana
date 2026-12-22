@@ -2,7 +2,7 @@
 
 La licencia la emite ERAsoft con su app de licencias y va firmada digitalmente (Ed25519): SIAA solo tiene la clave
 pública, así que nadie puede crear ni modificar una licencia válida. SIAA la consulta en la nube (tabla
-licencia_siaa) cada 30 minutos y guarda la última válida para funcionar sin internet. Se rechazan licencias más
+licencia_emitida) cada 30 minutos y guarda la última válida para funcionar sin internet. Se rechazan licencias más
 antiguas que la última vista (no se puede «volver» a una licencia anterior) y se toma la fecha más alta vista para que
 atrasar el reloj del computador no sirva.
 """
@@ -76,40 +76,60 @@ def aceptar(sobre_texto, origen="nube"):
     return True, "Licencia aplicada."
 
 
-URL_LICENCIAS = "https://raw.githubusercontent.com/edwrami/erasoft-licencias/main/licencias/{cliente}.lic"
+def mejor_licencia(sobres):
+    """De varias licencias publicadas, la válida (firma correcta, de este cliente) emitida más recientemente."""
+    mejor, mejor_lic = None, None
+    for sobre in sobres:
+        lic = verificar(sobre)
+        if lic and (mejor_lic is None or lic.get("emitida", "") > mejor_lic.get("emitida", "")):
+            mejor, mejor_lic = sobre, lic
+    return mejor
+
+
+def _consultar_supabase():
+    """Lee de Supabase las licencias que ERAsoft publica con su app del teléfono. La tabla licencia_emitida solo
+    admite agregar filas; cada licencia va firmada, así que una falsa o una antigua vuelta a subir no sirven."""
+    import requests
+    url = os.environ.get("NEXT_PUBLIC_SUPABASE_URL") or getattr(settings, "SUPABASE_URL", "")
+    clave = os.environ.get("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "")
+    if not url or not clave:
+        return None
+    base, cab = f"{url.rstrip('/')}/rest/v1", {"apikey": clave}
+    sobres = []
+    r = requests.get(f"{base}/licencia_emitida", params={"cliente": f"eq.{cliente()}", "select": "sobre",
+                     "order": "creada.desc", "limit": "200"}, headers=cab, timeout=8)
+    if r.ok:
+        sobres += [f["sobre"] for f in r.json()]
+    r2 = requests.get(f"{base}/licencia_siaa", params={"cliente": f"eq.{cliente()}", "select": "sobre"},
+                      headers=cab, timeout=8)  # tabla de versiones anteriores
+    if r2.ok:
+        sobres += [f["sobre"] for f in r2.json()]
+    if not r.ok and not r2.ok:
+        r.raise_for_status()
+    return mejor_licencia(sobres)
 
 
 def actualizar_desde_nube():
     """Consulta la licencia publicada por ERAsoft (llamado por el ciclo de sincronización y al iniciar).
-    Fuente principal: el repositorio de licencias de ERAsoft (solo ERAsoft puede escribir allí)."""
+    Sin internet se sigue usando la última licencia válida guardada."""
     import requests
+    sobre = None
     try:
-        r = requests.get(os.environ.get("SIAA_LICENCIA_URL", URL_LICENCIAS).format(cliente=cliente()),
-                         params={"t": int(timezone.now().timestamp())}, timeout=8)
-        if r.ok and r.text.strip().startswith("{"):
-            ok, _ = aceptar(r.text.strip(), "erasoft")
-            c = _cache()
-            c["ultima_consulta"] = timezone.now().isoformat()
-            _guardar_cache(c)
-            return ok
-    except Exception as e:  # noqa: BLE001
-        log.info("No se pudo consultar la licencia en ERAsoft: %s", e)
-    url = os.environ.get("NEXT_PUBLIC_SUPABASE_URL") or getattr(settings, "SUPABASE_URL", "")
-    clave = os.environ.get("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "")
-    if not url or not clave:
-        return False
-    try:
-        r = requests.get(f"{url.rstrip('/')}/rest/v1/licencia_siaa", params={"cliente": f"eq.{cliente()}",
-                         "select": "sobre"}, headers={"apikey": clave}, timeout=8)
-        if r.ok and r.json():
-            ok, _ = aceptar(r.json()[0]["sobre"])
-            c = _cache()
-            c["ultima_consulta"] = timezone.now().isoformat()
-            _guardar_cache(c)
-            return ok
+        sobre = _consultar_supabase()
+        if not sobre and os.environ.get("SIAA_LICENCIA_URL"):  # fuente alterna opcional
+            r = requests.get(os.environ["SIAA_LICENCIA_URL"].format(cliente=cliente()), timeout=8)
+            if r.ok and r.text.strip().startswith("{"):
+                sobre = r.text.strip()
     except Exception as e:  # noqa: BLE001  (sin internet: se usa la licencia guardada)
         log.info("No se pudo consultar la licencia: %s", e)
-    return False
+        return False
+    c = _cache()
+    c["ultima_consulta"] = timezone.now().isoformat()
+    _guardar_cache(c)
+    if not sobre:
+        return False
+    ok, _ = aceptar(sobre, "erasoft")
+    return ok
 
 
 def hoy_confiable():
