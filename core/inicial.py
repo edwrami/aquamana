@@ -197,3 +197,41 @@ class SinNubeMiddleware:
                 "<p>Espere a que vuelva la conexión y recargue la página. Para trabajar sin internet, el administrador "
                 "puede activar el modo «Servidor local y nube».</p></body></html>", status=503)
         return None
+
+
+_modo_cache = {"valor": None, "hasta": 0}
+
+
+def modo_empresa():
+    """Modo escogido por el administrador (guardado en la nube). En la versión web se consulta cada minuto."""
+    import time
+
+    if time.time() < _modo_cache["hasta"]:
+        return _modo_cache["valor"]
+    from sincronizacion.models import Estado
+    try:
+        valor = Estado.leer("modo_empresa", "ambos")
+    except Exception:
+        valor = "ambos"
+    _modo_cache.update(valor=valor, hasta=time.time() + 60)
+    return valor
+
+
+class WebSegunAdministradorMiddleware:
+    """En la versión web (Railway): si el administrador escogió «solo servidor local», la web no deja trabajar."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if (getattr(settings, "EN_RAILWAY", False) and modo_empresa() == "local"
+                and not request.path.startswith(("/static", "/ingresar", "/salir", "/sincronizacion", "/licencia"))):
+            from django.http import HttpResponse
+            enlace = ("<p><a href='/sincronizacion/'>Cambiar el modo de trabajo</a></p>"
+                      if getattr(request, "user", None) and request.user.is_superuser else "")
+            return HttpResponse(
+                "<html><body style='font-family:Arial;text-align:center;margin-top:15%'><h2>SIAA trabaja en la oficina</h2>"
+                "<p>El administrador configuró SIAA para trabajar solo en el servidor de la oficina, así que la versión "
+                f"web está desactivada.</p>{enlace}<p style='color:#888'>SIAA · ERAsoft · Edwin Ramírez</p></body></html>",
+                status=503)
+        return self.get_response(request)

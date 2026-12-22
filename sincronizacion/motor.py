@@ -420,6 +420,10 @@ def ciclo():
             Estado.poner("conexion", "bloqueado")
             return {"conexion": True, "bloqueado": True, "enviados": 0, "errores": 0, "recibidos": 0}
         preparar_ambos()
+        pendiente = Estado.leer("modo_empresa_pendiente")
+        if pendiente:
+            Estado.objects.using("nube").update_or_create(clave="modo_empresa", defaults={"valor": pendiente})
+            Estado.objects.filter(clave="modo_empresa_pendiente").delete()
         bajados = bajar()  # primero se baja: así se comparan los cambios hechos en los dos lados antes de subir
         enviados, errores = enviar()
         _reponer_bloques()

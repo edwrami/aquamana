@@ -75,6 +75,7 @@ MIDDLEWARE = [
     "core.inicial.ConfiguracionInicialMiddleware",
     "core.inicial.SinNubeMiddleware",
     "core.licencia.LicenciaMiddleware",
+    "core.inicial.WebSegunAdministradorMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]

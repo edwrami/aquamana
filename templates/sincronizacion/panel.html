@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block contenido %}
 <h4>Modo de trabajo y sincronización</h4>
-{% if user.is_superuser %}<form method="post" class="card card-body mb-3">{% csrf_token %}<h6>¿Dónde trabaja SIAA?</h6>
+{% if user.is_superuser %}<form method="post" class="card card-body mb-3">{% csrf_token %}<h6>¿Dónde trabaja SIAA?</h6><p class="small text-muted mb-2">Aplica al programa instalado en la oficina y a la versión web. En la versión web, «Solo servidor local» la desactiva.</p>
 <div class="form-check"><input class="form-check-input" type="radio" name="modo" value="ambos" {% if modo == 'ambos' %}checked{% endif %}> <label class="form-check-label"><b>Servidor local y nube (recomendado)</b>: las dos bases son idénticas. Con internet, lo que se hace en la oficina sube a la nube y lo que se hace en la nube baja a la oficina. Sin internet, sigue trabajando en el servidor local y al volver la conexión se actualizan las dos.</label></div>
 <div class="form-check"><input class="form-check-input" type="radio" name="modo" value="nube" {% if modo == 'nube' %}checked{% endif %}> <label class="form-check-label"><b>Solo nube</b>: trabaja únicamente con la información de Supabase. Sin internet no se puede trabajar.</label></div>
 <div class="form-check"><input class="form-check-input" type="radio" name="modo" value="local" {% if modo == 'local' %}checked{% endif %}> <label class="form-check-label"><b>Solo servidor local</b>: trabaja únicamente en el computador servidor de la oficina; no usa la nube (no funcionan la app de lecturas ni la copia en la nube).</label></div>
