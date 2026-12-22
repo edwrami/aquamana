@@ -1,6 +1,10 @@
 """Arma el instalador SIAA_Instalador.exe (Python portátil + dependencias + SIAA). Uso (equipo técnico):
 
     python tools/empaquetar.py --python python-3.11.9-embed-amd64.zip --getpip get-pip.py --salida C:\\ruta
+
+Para solo actualizar el programa reutilizando Python y paquetes de un SIAA.zip anterior (sin internet):
+
+    python tools/empaquetar.py --reusar C:\\ruta\\SIAA.zip --salida C:\\ruta
 """
 import argparse
 import shutil
@@ -14,25 +18,32 @@ EMPAQUE = RAIZ / "tools" / "empaque"
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--python", required=True)
-    ap.add_argument("--getpip", required=True)
+    ap.add_argument("--python")
+    ap.add_argument("--getpip")
+    ap.add_argument("--reusar", help="SIAA.zip anterior: se reutiliza su carpeta python (con los paquetes)")
     ap.add_argument("--salida", required=True)
     a = ap.parse_args()
+    if not a.reusar and not (a.python and a.getpip):
+        ap.error("indique --python y --getpip, o --reusar")
     salida = Path(a.salida)
     build = salida / "build"
     siaa = build / "SIAA"
     if build.exists():
         shutil.rmtree(build)
-    (siaa / "python").mkdir(parents=True)
-    zipfile.ZipFile(a.python).extractall(siaa / "python")
-    pth = next((siaa / "python").glob("python*._pth"))
-    pth.write_text(pth.read_text().replace("#import site", "import site") + "Lib\\site-packages\n..\\app\n")
-    py = siaa / "python" / "python.exe"
-    import os
-    os.environ["PYTHONNOUSERSITE"] = "1"  # que no use paquetes instalados en el computador del técnico
-    subprocess.run([str(py), a.getpip, "--no-warn-script-location", "-q"], check=True)
-    subprocess.run([str(py), "-m", "pip", "install", "-q", "--no-warn-script-location", "--ignore-installed", "-r",
-                    str(RAIZ / "requirements.txt")], check=True)
+    if a.reusar:
+        with zipfile.ZipFile(a.reusar) as z:
+            z.extractall(build, [n for n in z.namelist() if n.startswith("SIAA/python/")])
+    else:
+        (siaa / "python").mkdir(parents=True)
+        zipfile.ZipFile(a.python).extractall(siaa / "python")
+        pth = next((siaa / "python").glob("python*._pth"))
+        pth.write_text(pth.read_text().replace("#import site", "import site") + "Lib\\site-packages\n..\\app\n")
+        py = siaa / "python" / "python.exe"
+        import os
+        os.environ["PYTHONNOUSERSITE"] = "1"  # que no use paquetes instalados en el computador del técnico
+        subprocess.run([str(py), a.getpip, "--no-warn-script-location", "-q"], check=True)
+        subprocess.run([str(py), "-m", "pip", "install", "-q", "--no-warn-script-location", "--ignore-installed", "-r",
+                        str(RAIZ / "requirements.txt")], check=True)
     # solo los archivos versionados en git: nunca viajan claves, bases de datos ni archivos locales
     archivos = subprocess.run(["git", "ls-files"], cwd=RAIZ, capture_output=True, text=True, check=True).stdout.split("\n")
     for f in filter(None, archivos):
@@ -57,7 +68,7 @@ Class=IEXPRESS
 SEDVersion=3
 [Options]
 PackagePurpose=InstallApp
-ShowInstallProgramWindow=1
+ShowInstallProgramWindow=0
 HideExtractAnimation=0
 UseLongFileName=1
 InsideCompressed=0
@@ -80,7 +91,7 @@ DisplayLicense=
 FinishMessage=
 TargetName={exe}
 FriendlyName=Instalación de SIAA - ERAsoft
-AppLaunched=cmd /c instalar.bat
+AppLaunched=cmd.exe /c .\\instalar.bat
 PostInstallCmd=<None>
 AdminQuietInstCmd=
 UserQuietInstCmd=

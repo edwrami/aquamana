@@ -18,7 +18,8 @@ def _dep_usuario(user):
 def filtrar_dependencia(qs, user, campo="dependencia"):
     """Si la dependencia del usuario está marcada como «solo sus registros», limita lo que ve."""
     dep = _dep_usuario(user)
-    if user.is_superuser or not dep or not dep.solo_sus_registros:
+    from core.alcance import es_administrador
+    if es_administrador(user) or not dep or not dep.solo_sus_registros:
         return qs
     if qs.model is Radicado:
         return qs.filter(Q(dependencia=dep) | Q(responsable=user))

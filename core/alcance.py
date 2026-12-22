@@ -3,6 +3,19 @@ recaudo, bodegas o dependencias. Vacío = sin restricción. Se aplica a listados
 respaldos personales."""
 from django.db.models import Q
 
+ROL_ADMINISTRADOR = "Gerente / Administrador"
+
+
+def es_administrador(usuario):
+    """El administrador (superusuario o rol «Gerente / Administrador») ve todas las dependencias y toda la información."""
+    if not usuario or not usuario.is_authenticated:
+        return False
+    if usuario.is_superuser:
+        return True
+    if not hasattr(usuario, "_siaa_es_admin"):
+        usuario._siaa_es_admin = usuario.groups.filter(name=ROL_ADMINISTRADOR).exists()
+    return usuario._siaa_es_admin
+
 # modelo -> [(ruta del filtro, tipo de alcance)]
 REGLAS = {
     "suscriptores.suscriptor": [("ruta", "rutas")],
@@ -29,7 +42,7 @@ NULOS_PERMITIDOS = {"suscriptor__ruta"}  # órdenes y PQR sin suscriptor siguen 
 
 
 def limites(usuario):
-    if not usuario or not usuario.is_authenticated or usuario.is_superuser:
+    if not usuario or not usuario.is_authenticated or es_administrador(usuario):
         return {}
     perfil = getattr(usuario, "perfil", None)
     if not perfil:

@@ -43,10 +43,23 @@ class Command(BaseCommand):
                 self.stdout.write("Base de datos nueva: cargando la parametrización inicial...")
                 call_command("cargar_demo", sin_demo=True)
 
+        self.completar_rol_administrador()
         from core.licencia import actualizar_desde_nube
         actualizar_desde_nube()
         call_command("sincronizar_archivos")
         self.respaldo()
+
+    def completar_rol_administrador(self):
+        """El rol «Gerente / Administrador» recibe los permisos de todos los módulos, también los que se agregan
+        en actualizaciones (así el administrador nunca queda sin ver una pantalla nueva)."""
+        from django.contrib.auth.models import Group, Permission
+
+        from core.alcance import ROL_ADMINISTRADOR
+        from core.management.commands.cargar_demo import APPS
+
+        grupo = Group.objects.filter(name=ROL_ADMINISTRADOR).first()
+        if grupo:
+            grupo.permissions.add(*Permission.objects.filter(content_type__app_label__in=APPS + ["auth", "sincronizacion"]))
 
     def respaldo(self):
         hoy = datetime.date.today().strftime("%Y-%m-%d")

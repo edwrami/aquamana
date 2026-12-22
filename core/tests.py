@@ -362,3 +362,40 @@ class RailwaySinConfigurarTests(TestCase):
 
     def test_normal_sin_problema(self):
         self.assertNotEqual(self.client.get("/ingresar/").status_code, 503)
+
+
+class AdministradorVeTodoTests(TestCase):
+    """El administrador ve todas las dependencias, la información sin límites y todos los módulos del menú."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("cargar_demo", sin_demo=True, verbosity=0)
+
+    def test_rol_administrador_sin_limites_y_menu_completo(self):
+        from django.contrib.auth.models import Group
+
+        from core.alcance import aplicar, es_administrador, limites
+        from core.models import PerfilUsuario
+        e = Empresa.get()
+        e.servicio_aseo = e.maneja_presupuesto = e.modulo_tributos = e.modulo_planeacion = False
+        e.save()
+        r1 = Ruta.objects.create(codigo="R1", nombre="Uno")
+        Ruta.objects.create(codigo="R2", nombre="Dos")
+        gerente = User.objects.create_user("gerente", password="x12345678")
+        gerente.groups.add(Group.objects.get(name="Gerente / Administrador"))
+        perfil, _ = PerfilUsuario.objects.get_or_create(usuario=gerente)
+        perfil.rutas.set([r1])
+        gerente = User.objects.get(pk=gerente.pk)
+        self.assertTrue(es_administrador(gerente))
+        self.assertEqual(limites(gerente), {})
+        self.assertEqual(aplicar(Ruta.objects.all(), gerente).count(), Ruta.objects.count())
+        self.client.force_login(gerente)
+        html = self.client.get(reverse("inicio")).content.decode()
+        for seccion in ("Tarifas de aseo", "Rubros", "Predios", "Planes y seguimiento"):
+            self.assertIn(seccion, html)
+
+    def test_funcionario_comun_no_ve_modulos_apagados(self):
+        u = User.objects.create_user("otro", password="x12345678")
+        self.client.force_login(u)
+        html = self.client.get(reverse("inicio")).content.decode()
+        self.assertNotIn("Tarifas de aseo", html)
