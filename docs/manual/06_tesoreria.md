@@ -1,5 +1,8 @@
 # Tesorería
 
+## Bancos y cajas (lo primero que se configura)
+**Tesorería → Bancos y cajas → Nuevo**: banco, número de cuenta, tipo (ahorros, corriente o caja de efectivo), un nombre interno (por ejemplo «Recaudo acueducto» o «Pagos generales») y la **cuenta contable** a la que se lleva su movimiento (por ejemplo 1110 bancos o 1105 caja). Cree todas las cuentas antes de registrar egresos, recibos o conciliaciones. Si una cuenta se cierra, desmarque «Activa» (no se borra para conservar su historia). Estas cuentas también salen en el informe SIA F03 de la Contraloría.
+
 ## Terceros
 **Contabilidad → Terceros → Nuevo**: tipo y número de documento (el dígito de verificación del NIT se calcula), nombre, persona natural o jurídica, responsable de IVA, declarante, autorretenedor, régimen simple y cuenta bancaria. De esto depende el cálculo de las retenciones.
 
@@ -27,4 +30,4 @@
 ## Retenciones y certificados
 - **Retenciones**: tabla de conceptos con base en UVT y tarifas (declarante, no declarante, persona jurídica). Actualícela cuando cambie la ley. ReteICA viene apagada: active y escriba la tarifa del acuerdo municipal.
 - **Certificados**: escoja tercero y año gravable e imprima el certificado de retenciones.
-- **Informes entes de control → Formulario 350 / ReteICA** resume lo retenido en el mes para declarar.
+- **Reportes → Informes entes de control → Formulario 350 / ReteICA** resume lo retenido en el mes para declarar. Se arma solo con las cuentas por pagar del mes. En el capítulo «Informes y asistente» se explica qué debe estar registrado y qué hay que completar a mano.

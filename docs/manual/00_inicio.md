@@ -53,6 +53,27 @@ SIAA es el sistema integral de la empresa de acueducto, alcantarillado y aseo. R
 
 ## El menú y los permisos
 El menú de la izquierda muestra solo las opciones que su dependencia tiene permitidas. Si necesita una opción que no ve, pídala al administrador: se asigna en **Sistema → Dependencias y permisos**.
+El menú es largo: ponga el ratón encima y baje con la rueda, o use la barra delgada de la derecha del menú, para llegar a las últimas opciones (Reportes y Sistema). El administrador ve todos los módulos (vea «Qué ve el administrador» en el capítulo de configuración).
+
+## El tablero (pantalla de inicio)
+Al entrar, **Tablero** muestra cómo va la empresa:
+- Suscriptores activos y suspendidos o cortados.
+- Lo facturado en el último periodo, lo recaudado de ese periodo y la **eficiencia de recaudo** (recaudado ÷ facturado).
+- Cartera total y cartera vencida, y lo recaudado hoy.
+- PQR abiertas y vencidas, órdenes de trabajo abiertas y lecturas pendientes de crítica.
+- Una gráfica de los últimos 6 periodos (facturado contra recaudado y metros cúbicos).
+- Las PQR más próximas a vencer, las órdenes de trabajo más urgentes y los materiales de almacén por debajo del mínimo.
+Todo se calcula solo con lo registrado en SIAA; no hay que alimentarlo.
+
+## Trabajar con las listas
+Casi todas las opciones del menú abren una lista (suscriptores, terceros, rutas, contratos…):
+- **Buscar**: escriba en la casilla de búsqueda (nombre, código, documento…) y pulse Enter.
+- **Filtrar**: use las casillas de filtro de arriba (estado, tipo, ruta…).
+- Se muestran 25 registros por página; use los botones de página de abajo para ver los demás.
+- **Nuevo** crea un registro; el lápiz lo modifica y la papelera lo borra (solo si su permiso lo deja y el registro no está en uso).
+
+## El manual dentro de SIAA
+**Manual de usuario** en el menú abre este mismo manual sin necesidad de internet. A la izquierda están los capítulos; arriba hay una casilla para **buscar** una palabra (por ejemplo «CDP» o «exógena») y ver las secciones donde aparece. El manual completo en PDF queda en el Escritorio del servidor como **Manual de usuario SIAA.pdf** y se actualiza solo cada vez que arranca SIAA.
 
 ## Imprimir y exportar
 Casi todas las pantallas tienen el botón de impresora. Los informes contables y para entes de control tienen el botón **CSV**, que abre en Excel.

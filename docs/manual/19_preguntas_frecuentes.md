@@ -10,7 +10,13 @@ No hay internet en el servidor. Puede seguir trabajando; los cambios se suben so
 Pida al administrador que la cambie en Sistema → Usuarios.
 
 ## No veo una opción del menú
-Su dependencia no tiene ese permiso. El administrador lo asigna en Sistema → Dependencias y permisos.
+Primero baje con la rueda del ratón sobre el menú de la izquierda: las últimas opciones (Reportes y Sistema) quedan abajo. Si aun así no la ve, su dependencia no tiene ese permiso o el módulo está apagado. El administrador asigna los permisos en Sistema → Dependencias y permisos y activa los módulos en Sistema → Empresa y parámetros. El administrador ve todos los módulos, también los apagados.
+
+## ¿Los informes de la DIAN y entes de control hay que llenarlos?
+No: se arman solos con lo registrado en SIAA al pulsar Descargar. Sí hay que registrar todos los pagos por Tesorería → Cuentas por pagar y tener los terceros completos, y revisar a mano algunos datos antes de presentar. Vea el capítulo «Informes y asistente».
+
+## El instalador pregunta si se puede instalar y no pasa nada
+Use el instalador más reciente y cierre las ventanas escondidas del anterior reiniciando el computador. Vea el capítulo «Instalar SIAA en la empresa».
 
 ## Un documento electrónico quedó «Rechazado»
 Ábralo en Facturación electrónica DIAN, lea el motivo, corrija el dato (en el suscriptor o tercero), pulse Regenerar y luego Enviar ahora.

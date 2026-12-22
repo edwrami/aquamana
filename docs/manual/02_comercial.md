@@ -5,6 +5,10 @@
 2. Datos del usuario, dirección, barrio, ruta y orden de lectura, uso, estrato y servicios (acueducto, alcantarillado, aseo).
 3. Instale el medidor en **Medidores** (estado instalado y lectura inicial) o con una orden de trabajo de instalación.
 
+## Barrios, veredas y rutas
+- **Barrios / veredas**: cree cada barrio o vereda con su sector y la zona (urbana o rural). Se escoge en la ficha del suscriptor y sirve para filtrar listas e informes. Créelos antes de crear suscriptores.
+- **Rutas**: cada ruta agrupa los suscriptores que lee un mismo lector, con su ciclo de facturación y el lector asignado. El orden de lectura de cada suscriptor dentro de la ruta se escribe en su ficha.
+
 ## Tarifas de acueducto y alcantarillado
 **Tarifas → Nuevo**: por uso y estrato, con vigencia: cargo fijo y valor del m³ de cada servicio y el porcentaje de subsidio (negativo) o contribución (positivo). Use el **Simulador** para verificar.
 

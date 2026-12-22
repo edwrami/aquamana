@@ -27,6 +27,14 @@ Solo el administrador crea usuarios, asigna contraseñas y decide qué puede hac
 6. Guarde. Al entrar, el usuario solo ve en el menú sus módulos y, dentro de ellos, solo la información permitida (también en el asistente y en sus respaldos).
 7. Para retirar a alguien, desmarque «Activo» (no se borra para conservar la auditoría).
 
+## Qué ve el administrador
+El administrador del sistema (el usuario **admin**) y los usuarios del rol **Gerente / Administrador** tienen acceso a todo:
+- Ven **todas las dependencias** y **toda la información**, aunque se les marquen rutas, puntos de recaudo, bodegas o dependencias en «Información a la que tiene acceso». Esos límites son solo para los demás funcionarios.
+- En Gestión documental ven también la correspondencia de las dependencias marcadas como «solo sus registros».
+- En el menú ven **todos los módulos**, también los que están apagados en **Sistema → Empresa y parámetros** (aseo, presupuesto, tributos municipales y planeación). Junto al nombre del módulo aparece la palabra **(apagado)**: solo el administrador lo ve, y los demás funcionarios no. Para que los funcionarios lo usen, actívelo en Empresa y parámetros.
+- Cuando se actualiza SIAA y llega un módulo nuevo, el rol Gerente / Administrador recibe sus permisos solo, al arrancar el servidor.
+El menú de la izquierda es largo: use la rueda del ratón sobre él, o la barra de la derecha del menú, para bajar hasta las últimas opciones (Reportes y Sistema).
+
 ## Auditoría
 **Sistema → Auditoría** muestra quién creó, modificó o borró cada registro, con fecha, hora, IP y los datos guardados. Se puede filtrar por usuario, tabla, acción y fechas. También registra los ingresos y salidas del sistema.
 
@@ -38,3 +46,6 @@ Solo el administrador crea usuarios, asigna contraseñas y decide qué puede hac
 
 ## Vigencias fiscales: UVT, salario mínimo y auxilio de transporte
 **Contabilidad → Vigencias (UVT)**: cada año registre la UVT (resolución DIAN de noviembre/diciembre), el salario mínimo, el auxilio de transporte y las horas laborales del mes. Las retenciones y la nómina usan estos valores.
+
+## Administración (opción avanzada)
+**Sistema → Administración** solo la ve el administrador del sistema. Es una pantalla técnica que muestra todas las tablas de SIAA tal como están guardadas. Úsela solo si ERAsoft se lo indica: los cambios que se hacen allí no pasan por las validaciones de las pantallas normales. Para el trabajo diario use siempre las opciones del menú.

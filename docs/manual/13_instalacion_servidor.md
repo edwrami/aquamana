@@ -11,7 +11,7 @@ No hay que instalar ningún otro programa: el instalador trae todo lo que SIAA n
 ## Paso 1: instalar en el computador servidor
 1. Copie **SIAA_Instalador.exe** al computador servidor y haga doble clic.
 2. Si Windows muestra «Windows protegió su PC», pulse **Más información** y luego **Ejecutar de todas formas**.
-3. Pulse **Sí** para instalar. Se abre una ventana negra que pregunta qué será este computador: escriba **1** (servidor).
+3. Pulse **Sí** cuando pregunte «¿Desea instalar SIAA en este computador?». Si Windows pregunta si permite que la aplicación haga cambios, pulse **Sí**. Unos segundos después se abre una ventana negra llamada **Instalación de SIAA** que pregunta qué será este computador: escriba **1** (servidor). Si la ventana no aparece, mírela en la barra de tareas de abajo.
 4. Cuando Windows pida permiso para abrir SIAA a la red de la oficina, pulse **Sí**.
 5. Espere unos minutos. Al terminar, en el Escritorio quedan los accesos **SIAA servidor** y **Abrir SIAA**, y SIAA se abre en el navegador. SIAA quedará arrancando solo cada vez que se encienda el computador.
 
@@ -41,6 +41,10 @@ Cuando haya una versión nueva, el administrador entra a **Sistema → Actualiza
 - Verifique que el servidor esté encendido y su ventana negra de SIAA abierta. Si la cerraron, haga doble clic en **SIAA servidor** del Escritorio del servidor.
 - Verifique que el computador esté conectado a la red de la oficina (mismo wifi o cable).
 - Si la dirección del servidor cambió, vuelva a ejecutar el instalador en ese computador con la opción 2.
+
+## Si el instalador pregunta «¿Desea instalar?» y no pasa nada más
+Las versiones anteriores del instalador abrían la ventana negra escondida: el instalador quedaba esperando una respuesta que no se veía. Use el **SIAA_Instalador.exe** más reciente, que ya muestra la ventana.
+Si lo intentó varias veces con el instalador anterior, quedan ventanas escondidas abiertas. Para cerrarlas, **reinicie el computador**, o abra el Administrador de tareas (**Ctrl + Shift + Esc**), busque **Instalación de SIAA** o **Procesador de comandos de Windows**, haga clic derecho y elija **Finalizar tarea**. Después vuelva a ejecutar el instalador.
 
 ## Copias de seguridad
 Cada día se guarda una copia de la información en la carpeta **SIAA_Archivos\respaldos** del Escritorio del servidor (se conservan 15) y todo queda además en la nube. Una vez por semana copie esa carpeta en una memoria o disco externo.
