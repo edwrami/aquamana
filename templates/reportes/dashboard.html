@@ -6,6 +6,19 @@
   <div class="text-muted small">{% if periodo %}Último periodo facturado: {{ periodo.nombre }}{% else %}Aún no hay facturación{% endif %}</div></div>
 </div>
 <div class="row g-3 mb-3">
+  <div class="col-lg-{% if mis_roles %}8{% else %}12{% endif %}"><div class="card h-100"><div class="card-header fw-semibold"><i class="bi bi-clipboard2-pulse"></i> Revisión del sistema</div>
+    <ul class="list-group list-group-flush small">
+    {% for a in revision %}<li class="list-group-item list-group-item-{% if a.nivel == 'danger' %}danger{% elif a.nivel == 'warning' %}warning{% else %}light{% endif %}">
+      {% if a.nivel == "danger" %}<i class="bi bi-exclamation-octagon"></i>{% elif a.nivel == "warning" %}<i class="bi bi-exclamation-triangle"></i>{% else %}<i class="bi bi-info-circle"></i>{% endif %}
+      {{ a.texto }}{% if a.url %} <a href="{{ a.url }}">Corregir</a>{% endif %}</li>
+    {% empty %}<li class="list-group-item text-success"><i class="bi bi-check-circle"></i> Todo en orden: SIAA no encontró nada pendiente en sus módulos.</li>{% endfor %}
+    </ul></div></div>
+  {% if mis_roles %}<div class="col-lg-4"><div class="card h-100"><div class="card-header fw-semibold"><i class="bi bi-person-badge"></i> Lo que hace su rol</div>
+    <div class="card-body small">{% for nombre, r in mis_roles %}<div class="mb-2"><b>{{ nombre }}</b>: {{ r.que }}
+      <ul class="ps-3 mb-0">{% for t, u in r.pasos %}<li><a href="{{ u }}">{{ t }}</a></li>{% endfor %}</ul></div>{% endfor %}
+      <div class="text-muted">En cada pantalla, el botón <b>Ayuda</b> le explica qué hacer.</div></div></div></div>{% endif %}
+</div>
+<div class="row g-3 mb-3">
   <div class="col-6 col-lg-3"><div class="card card-body kpi"><div class="etiqueta"><i class="bi bi-people"></i> Suscriptores activos</div><div class="valor">{{ kpi.activos|numero }}</div><div class="small text-muted">{{ kpi.suspendidos }} suspendidos o cortados</div></div></div>
   <div class="col-6 col-lg-3"><div class="card card-body kpi"><div class="etiqueta"><i class="bi bi-receipt"></i> Facturado último periodo</div><div class="valor">{{ kpi.facturado|moneda }}</div><div class="small text-muted">Recaudado {{ kpi.recaudo_periodo|moneda }}</div></div></div>
   <div class="col-6 col-lg-3"><div class="card card-body kpi"><div class="etiqueta"><i class="bi bi-percent"></i> Eficiencia de recaudo</div><div class="valor {% if kpi.eficiencia < 80 %}text-warning{% else %}text-success{% endif %}">{{ kpi.eficiencia }}%</div><div class="small text-muted">Hoy: {{ kpi.recaudo_hoy|moneda }}</div></div></div>

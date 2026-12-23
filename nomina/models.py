@@ -16,6 +16,9 @@ class Empleado(models.Model):
     RIESGOS = [(1, "I - 0,522%"), (2, "II - 1,044%"), (3, "III - 2,436%"), (4, "IV - 4,350%"), (5, "V - 6,960%")]
     tercero = models.OneToOneField("contabilidad.Tercero", on_delete=models.PROTECT, related_name="empleado")
     cargo = models.CharField(max_length=120)
+    cargo_planta = models.ForeignKey("talento.Cargo", on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name="empleados", verbose_name="Cargo en la planta",
+                                     help_text="Talento humano → Planta de cargos.")
     dependencia = models.ForeignKey("core.Dependencia", on_delete=models.SET_NULL, null=True, blank=True)
     centro_costo = models.ForeignKey("contabilidad.CentroCosto", on_delete=models.SET_NULL, null=True, blank=True)
     area = models.CharField(max_length=15, choices=AREAS, default="ADMINISTRATIVA")

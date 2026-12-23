@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% load static %}
+{% block contenido %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mt-3">🔍 Búsqueda avanzada de ubicaciones</h2>
+            <p>Filtra por conductor, vehículo, día o mes.</p>
+        </div>
+    </div>
+    
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Filtros de búsqueda</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label>Vehículo</label>
+                            <select id="filtroVehiculo" class="form-control">
+                                <option value="">Todos</option>
+                                {% for v in vehiculos %}
+                                <option value="{{ v.id }}">{{ v.placa }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label>Conductor</label>
+                            <select id="filtroConductor" class="form-control">
+                                <option value="">Todos</option>
+                                {% for c in conductores %}
+                                <option value="{{ c.id }}">{{ c.get_full_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label>Fecha inicio</label>
+                            <input type="date" id="filtroFechaInicio" class="form-control">
+                        </div>
+                        <div class="col-md-2">
+                            <label>Fecha fin</label>
+                            <input type="date" id="filtroFechaFin" class="form-control">
+                        </div>
+                        <div class="col-md-2">
+                            <label>&nbsp;</label>
+                            <button id="btnBuscar" class="btn btn-primary form-control">🔍 Buscar</button>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-3">
+                            <label>Mes específico</label>
+                            <input type="month" id="filtroMes" class="form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label>&nbsp;</label>
+                            <button id="btnFiltrarMes" class="btn btn-info form-control">📅 Filtrar por mes</button>
+                        </div>
+                        <div class="col-md-3">
+                            <label>&nbsp;</label>
+                            <button id="btnExportarExcel" class="btn btn-success form-control">📊 Exportar a Excel</button>
+                        </div>
+                        <div class="col-md-3">
+                            <label>&nbsp;</label>
+                            <button id="btnEliminarSeleccionados" class="btn btn-danger form-control" {% if not perms.recoleccion.delete_ubicacionvehiculo %}disabled title="Sin permiso para eliminar"{% endif %}>🗑️ Eliminar seleccionados</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">📋 Resultados</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                        <table class="table table-striped table-sm" id="tablaResultados">
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox" id="seleccionarTodos"></th>
+                                    <th>Vehículo</th>
+                                    <th>Conductor</th>
+                                    <th>Fecha/Hora</th>
+                                    <th>Latitud</th>
+                                    <th>Longitud</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaBody">
+                                <tr><td colspan="6" class="text-center">Selecciona filtros para buscar</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const CSRF_TOKEN = '{{ csrf_token }}';
+    let resultadosActuales = [];
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    
+    async function buscar() {
+        const vehiculoId = document.getElementById('filtroVehiculo').value;
+        const conductorId = document.getElementById('filtroConductor').value;
+        const fechaInicio = document.getElementById('filtroFechaInicio').value;
+        const fechaFin = document.getElementById('filtroFechaFin').value;
+        const mes = document.getElementById('filtroMes').value;
+        
+        let url = `/recoleccion/api/historial/filtro/?`;
+        if (vehiculoId) url += `&vehiculo=${vehiculoId}`;
+        if (conductorId) url += `&conductor=${conductorId}`;
+        if (fechaInicio) url += `&fecha_inicio=${fechaInicio}`;
+        if (fechaFin) url += `&fecha_fin=${fechaFin}`;
+        if (mes) url += `&mes=${mes}`;
+        
+        const response = await fetch(url);
+        const data = await response.json();
+        resultadosActuales = data;
+        mostrarResultados(data);
+    }
+    
+    function mostrarResultados(data) {
+        const tbody = document.getElementById('tablaBody');
+        if (data && data.length > 0) {
+            let html = '';
+            for (const item of data) {
+                const fecha = new Date(item.timestamp).toLocaleString();
+                html += `
+                    <tr>
+                        <td><input type="checkbox" class="seleccionar-item" data-id="${item.id}"></td>
+                        <td>${esc(item.vehiculo__placa || '-')}</td>
+                        <td>${esc(item.conductor_nombre || '-')}</td>
+                        <td>${fecha}</td>
+                        <td>${item.latitud}</td>
+                        <td>${item.longitud}</td>
+                    </tr>
+                `;
+            }
+            tbody.innerHTML = html;
+        } else {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-warning">No se encontraron resultados</td></tr>';
+        }
+    }
+    
+    async function exportarExcel() {
+        if (resultadosActuales.length === 0) {
+            alert('No hay datos para exportar');
+            return;
+        }
+        
+        const ids = resultadosActuales.map(item => item.id).join(',');
+        window.location.href = `/recoleccion/api/exportar-excel/?ids=${ids}`;
+    }
+    
+    async function eliminarSeleccionados() {
+        const seleccionados = document.querySelectorAll('.seleccionar-item:checked');
+        if (seleccionados.length === 0) {
+            alert('Selecciona al menos un elemento para eliminar');
+            return;
+        }
+        
+        if (!confirm(`¿Estás seguro de eliminar ${seleccionados.length} ubicaciones?`)) return;
+        
+        const ids = Array.from(seleccionados).map(cb => cb.dataset.id);
+        const response = await fetch('/recoleccion/api/eliminar-ubicaciones/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': CSRF_TOKEN
+            },
+            body: JSON.stringify({ ids: ids })
+        });
+        
+        if (response.ok) {
+            alert('✅ Ubicaciones eliminadas correctamente');
+            buscar(); // Recargar resultados
+        } else {
+            alert('❌ Error al eliminar');
+        }
+    }
+    
+    document.getElementById('btnBuscar').addEventListener('click', buscar);
+    document.getElementById('btnFiltrarMes').addEventListener('click', buscar);
+    document.getElementById('btnExportarExcel').addEventListener('click', exportarExcel);
+    document.getElementById('btnEliminarSeleccionados').addEventListener('click', eliminarSeleccionados);
+    document.getElementById('seleccionarTodos').addEventListener('change', function() {
+        document.querySelectorAll('.seleccionar-item').forEach(cb => cb.checked = this.checked);
+    });
+    
+    // Cargar datos iniciales
+    buscar();
+</script>
+{% endblock %}

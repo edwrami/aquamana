@@ -1,0 +1,17 @@
+{% extends "recoleccion/base.html" %}
+{% block titulo %}Avisos · Recolectores Aquamaná{% endblock %}
+{% block contenido %}
+<div class="container my-4" style="max-width:800px">
+  <h3>Mis avisos</h3>
+  <p class="small text-muted">Facturas nuevas, respuestas a sus solicitudes y otros avisos de la empresa. Para recibirlos también como notificación, active los avisos en el <a href="{% url 'recoleccion:mapa' %}">mapa</a>.</p>
+  <div class="list-group">
+  {% for a in avisos %}
+    <a href="{{ a.url|default:'#' }}" class="list-group-item list-group-item-action {% if not a.leida %}list-group-item-warning{% endif %}">
+      <div class="d-flex justify-content-between"><strong>{% if a.tipo == "FACTURA" %}🧾{% elif a.tipo == "PQR" %}💬{% else %}🔔{% endif %} {{ a.titulo }}</strong>
+        <small class="text-muted">{{ a.fecha|date:"d/m/Y H:i" }}</small></div>
+      {% if a.mensaje %}<div class="small">{{ a.mensaje }}</div>{% endif %}
+    </a>
+  {% empty %}<div class="text-muted">No tiene avisos.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

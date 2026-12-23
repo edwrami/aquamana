@@ -1,13 +1,36 @@
 {% extends "base.html" %}
 {% block contenido %}
 <h4>Migración de datos desde SIGAM u otro sistema</h4>
-<div class="alert alert-info small">Exporte cada listado desde SIGAM a Excel o CSV y súbalos <b>en el orden de la lista</b> (primero terceros y suscriptores, después cartera y lecturas, luego contabilidad y los demás).
-SIAA reconoce solas las columnas; usted revisa, valida (no guarda nada) y luego importa. El archivo original y cada fila con todas sus columnas quedan guardados. Importar dos veces el mismo archivo no duplica: actualiza.</div>
-<div class="row g-3"><div class="col-lg-5"><form method="post" enctype="multipart/form-data" class="card card-body">{% csrf_token %}<h6>1. Cargar archivo</h6>
-<label class="small fw-semibold">Qué información contiene</label>{{ form.entidad }}<label class="small fw-semibold mt-2">Archivo Excel (.xlsx) o CSV</label>{{ form.archivo }}
-<button class="btn btn-primary mt-3"><i class="bi bi-upload"></i> Cargar</button></form>
-<div class="card card-body mt-3 small"><h6>Orden recomendado y plantillas</h6><ol class="mb-0">{% for k, e in entidades %}<li>{{ e.nombre }} — <a href="{% url 'migracion:plantilla' k %}">plantilla</a></li>{% endfor %}</ol></div></div>
-<div class="col-lg-7"><h6>Historial</h6><div class="card"><table class="table table-sm mb-0 small"><thead><tr><th>Fecha</th><th>Información</th><th>Archivo</th><th>Filas</th><th>Creados</th><th>Actualiz.</th><th>Errores</th><th>Estado</th></tr></thead>
-{% for m in historial %}<tr><td>{{ m.fecha|date:"d/m/Y H:i" }}</td><td>{{ m.entidad }}</td><td><a href="{% url 'migracion:mapear' m.pk %}">{{ m.nombre_archivo|truncatechars:30 }}</a></td><td>{{ m.filas }}</td><td>{{ m.creados }}</td><td>{{ m.actualizados }}</td><td>{{ m.errores }}</td><td>{{ m.get_estado_display }}</td></tr>
-{% empty %}<tr><td colspan="8" class="text-muted">Aún no hay migraciones.</td></tr>{% endfor %}</table></div></div></div>
+<p class="text-muted small mb-3">Puede migrar <b>todo de una vez</b> (varios archivos, un Excel con varias hojas o un ZIP), <b>por partes</b> (un archivo a la vez) o <b>por dependencia</b>: cada dependencia carga lo de sus módulos y lo importado queda a su nombre. SIAA reconoce solo qué información trae cada archivo y en qué columna está cada dato; usted revisa, valida (no guarda nada) e importa. Importar dos veces el mismo archivo no duplica: actualiza.</p>
+<div class="row g-3">
+<div class="col-lg-5">
+  {% include "migracion/_guia.html" %}
+  <form method="post" enctype="multipart/form-data" class="card card-body">{% csrf_token %}
+    <h6><i class="bi bi-upload"></i> Cargar archivos</h6>
+    {% for e in form.non_field_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+    <label class="small fw-semibold" for="{{ form.archivos.id_for_label }}">Archivos exportados de SIGAM</label>{{ form.archivos }}
+    <div class="form-text">Excel (.xlsx o .xls), CSV, TXT o un ZIP con varios. Puede escoger varios archivos a la vez.</div>
+    {% for e in form.archivos.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    <label class="small fw-semibold mt-2" for="{{ form.entidad.id_for_label }}">{{ form.entidad.label }}</label>{{ form.entidad }}
+    <label class="small fw-semibold mt-2" for="{{ form.dependencia.id_for_label }}">{{ form.dependencia.label }}</label>{{ form.dependencia }}
+    <div class="form-text">Lo que se importe queda a nombre de esta dependencia. Solo se ofrece la información que la dependencia puede manejar según sus permisos.</div>
+    <div class="form-check mt-2">{{ form.actualizar }} <label class="form-check-label small" for="{{ form.actualizar.id_for_label }}">{{ form.actualizar.label }}</label>
+      <div class="form-text">{{ form.actualizar.help_text }}</div></div>
+    <button class="btn btn-primary mt-3"><i class="bi bi-upload"></i> Cargar y reconocer</button>
+  </form>
+  <div class="card card-body mt-3 small"><h6>Antes de empezar</h6>
+    <ul class="mb-2"><li>Escoja una <b>fecha de corte</b> y exporte todo de SIGAM a esa fecha.</li>
+      <li>No hace falta borrar títulos de informe ni filas de totales: SIAA los descarta solo.</li>
+      <li>Guarde una copia de los archivos exportados.</li></ul>
+    <h6>Plantillas (opcionales)</h6><ol class="mb-0">{% for k, e in entidades %}<li>{{ e.nombre }} — <a href="{% url 'migracion:plantilla' k %}">plantilla</a></li>{% endfor %}</ol></div>
+</div>
+<div class="col-lg-7">
+  {% if lotes %}<h6>Migraciones de varios archivos</h6><div class="card mb-3"><table class="table table-sm mb-0 small">
+    <thead><tr><th>Fecha</th><th>Nombre</th><th>Dependencia</th><th>Partes</th><th>Estado</th></tr></thead>
+    {% for l in lotes %}<tr><td>{{ l.fecha|date:"d/m/Y H:i" }}</td><td><a href="{% url 'migracion:lote' l.pk %}">{{ l.nombre }}</a></td><td>{{ l.dependencia|default:"Toda la entidad" }}</td><td>{{ l.partes.count }}</td><td>{{ l.get_estado_display }}</td></tr>{% endfor %}
+  </table></div>{% endif %}
+  <h6>Historial de cargas</h6><div class="card"><div class="table-responsive"><table class="table table-sm mb-0 small"><thead><tr><th>Fecha</th><th>Información</th><th>Archivo</th><th>Dependencia</th><th>Filas</th><th>Creados</th><th>Actualiz.</th><th>Errores</th><th>Estado</th></tr></thead>
+  {% for m in historial %}<tr><td>{{ m.fecha|date:"d/m/Y H:i" }}</td><td>{{ m.entidad }}</td><td><a href="{% url 'migracion:mapear' m.pk %}">{{ m.nombre_archivo|truncatechars:30 }}</a></td><td>{{ m.dependencia|default:"—" }}</td><td>{{ m.filas }}</td><td>{{ m.creados }}</td><td>{{ m.actualizados }}</td><td>{{ m.errores }}</td><td>{{ m.get_estado_display }}</td></tr>
+  {% empty %}<tr><td colspan="9" class="text-muted">Aún no hay migraciones.</td></tr>{% endfor %}</table></div></div>
+</div></div>
 {% endblock %}

@@ -65,3 +65,45 @@ def ayuda(request, capitulo=None):
         contenido = mark_safe(_html(archivo.read_text(encoding="utf-8")))
     return render(request, "core/ayuda.html", {"caps": caps, "capitulo": capitulo, "contenido": contenido, "q": q,
                                                "resultados": resultados})
+
+
+@login_required
+def pantalla(request):
+    """Panel «Ayuda» de cada pantalla: qué es, pasos, qué cuidar, avisos del sistema y lo que permite su rol."""
+    from django.urls import Resolver404, resolve
+
+    from . import diagnostico, guias
+    from .alcance import es_administrador, limites
+
+    def enlace(url):
+        try:
+            resolve(url.split("?")[0])
+            return url
+        except Resolver404:
+            return ""
+
+    ruta = request.GET.get("ruta", "/")
+    g = guias.para_ruta(ruta if ruta.startswith("/") else "/")
+    capitulo, _, ancla = g["capitulo"].partition("#")
+    roles = []
+    for nombre in request.user.groups.values_list("name", flat=True):
+        info = guias.ROLES.get(nombre)
+        if info:
+            roles.append({"nombre": nombre, "que": info["que"],
+                          "pasos": [(t, enlace(u)) for t, u in info["pasos"]]})
+        else:
+            roles.append({"nombre": nombre, "que": "Rol creado por el administrador para su dependencia.", "pasos": []})
+    alcance = []
+    for tipo, ids in limites(request.user).items():
+        modelo = {"rutas": "suscriptores.Ruta", "puntos": "recaudo.PuntoRecaudo", "bodegas": "almacen.Bodega",
+                  "dependencias": "core.Dependencia"}.get(tipo)
+        if modelo:
+            from django.apps import apps
+            nombres = [str(o) for o in apps.get_model(modelo).objects.filter(pk__in=ids)[:10]]
+            alcance.append((tipo, nombres))
+    perfil = getattr(request.user, "perfil", None)
+    return render(request, "core/_ayuda_pantalla.html", {
+        "g": g, "capitulo": capitulo if (BASE / f"{capitulo}.md").exists() else "", "ancla": ancla,
+        "avisos": [dict(a, url=enlace(a["url"]) if a["url"] else "") for a in diagnostico.para_modulo(request.user, g["modulo"])],
+        "roles": roles, "admin": es_administrador(request.user), "alcance": alcance,
+        "dependencia": getattr(perfil, "dependencia", None)})

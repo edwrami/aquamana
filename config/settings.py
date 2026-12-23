@@ -52,6 +52,8 @@ INSTALLED_APPS = [
     "aseo",
     "documental",
     "nomina",
+    "talento",
+    "recoleccion",
     "coactivo",
     "tributos",
     "planeacion",
@@ -72,6 +74,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "recoleccion.middleware.SoloRecoleccionMiddleware",
     "core.auditoria.AuditoriaMiddleware",
     "core.inicial.ConfiguracionInicialMiddleware",
     "core.inicial.SinNubeMiddleware",
@@ -96,6 +99,7 @@ TEMPLATES = [
                 "core.context_processors.empresa",
                 "sincronizacion.context_processors.estado",
                 "core.licencia.contexto",
+                "recoleccion.context_processors.app",
             ],
         },
     },
@@ -228,3 +232,39 @@ LOGOUT_REDIRECT_URL = "login"
 
 # Token para la API de lecturas en campo (app móvil). Vacío = sin token (solo desarrollo).
 API_TOKEN = os.environ.get("SIAA_API_TOKEN", "")
+
+# Recolección: avisos push a los celulares (python manage.py generar_claves_push) y dirección pública de SIAA
+VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
+VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
+VAPID_CLAIMS_SUB = os.environ.get("VAPID_CLAIMS_SUB", "").strip()
+SITE_URL = (os.environ.get("SITE_URL") or (f"https://{os.environ['RAILWAY_PUBLIC_DOMAIN']}"
+                                         if os.environ.get("RAILWAY_PUBLIC_DOMAIN") else "")).rstrip("/")
+
+# Servicio «solo recolección» (la dirección pública del antiguo Recolector): misma base de datos de SIAA, pero solo
+# existen las pantallas de ciudadanos, conductores y empleados. Ninguna pantalla de SIAA queda publicada.
+# El repositorio de la app de recolección (GitHub edwrami/recolector) trae el archivo SOLO_RECOLECCION: así nunca
+# publica pantallas de SIAA aunque falte la variable.
+SIAA_SOLO_RECOLECCION = (os.environ.get("SIAA_SOLO_RECOLECCION", "") == "1"
+                         or (BASE_DIR / "SOLO_RECOLECCION").exists())
+# Dirección de la app de recolección (para indicarla a quien intente entrar a SIAA con una cuenta de ciudadano)
+RECOLECCION_URL = os.environ.get("RECOLECCION_URL", "").strip().rstrip("/")
+if SIAA_SOLO_RECOLECCION:
+    ROOT_URLCONF = "recoleccion.urls_app"
+    LOGIN_URL = "/recoleccion/ingresar/"
+    LOGIN_REDIRECT_URL = LOGOUT_REDIRECT_URL = "/recoleccion/"
+    _SOLO_SIAA = {"core.inicial.ConfiguracionInicialMiddleware", "core.licencia.LicenciaMiddleware",
+                  "core.inicial.WebSegunAdministradorMiddleware"}
+    MIDDLEWARE = [m for m in MIDDLEWARE if m not in _SOLO_SIAA]
+    # En la app la sesión no vence mientras se use: no se pide la clave de nuevo hasta «Cerrar sesión»
+    SESSION_COOKIE_AGE = 365 * 24 * 3600
+    SESSION_SAVE_EVERY_REQUEST = True
+
+# Memoria compartida entre los procesos del servidor (Railway corre varios): avance de las migraciones y
+# avisos de «camión cerca» ya enviados. En disco, para que todos los procesos vean lo mismo.
+import tempfile as _tempfile  # noqa: E402
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    "compartido": {"BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+                   "LOCATION": os.environ.get("SIAA_CACHE_DIR", str(Path(_tempfile.gettempdir()) / "siaa_cache")),
+                   "TIMEOUT": 6 * 3600},
+}

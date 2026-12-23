@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<h4 class="mb-0">Libro de vacaciones</h4>
+<div class="text-muted small mb-3">15 días hábiles por cada año de servicio (art. 186 CST), proporcionales con año de 360 días. Los disfrutados se suman solos al enviar las vacaciones a la nómina; el valor pendiente sirve para la provisión y la liquidación por retiro. Corte: {{ hoy|date:"d/m/Y" }}.</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+<thead><tr><th>Empleado</th><th>Ingreso</th><th class="text-end">Días de servicio</th><th class="text-end">Periodos</th><th class="text-end">Causados</th><th class="text-end">Disfrutados</th><th class="text-end">Programados</th><th class="text-end">Pendientes</th><th class="text-end">Valor pendiente</th></tr></thead>
+<tbody>{% for v in filas %}<tr class="fila-click" onclick="location='{% url 'talento:ficha' v.empleado.pk %}'">
+  <td>{{ v.empleado.tercero.nombre }}</td><td>{{ v.empleado.fecha_ingreso|date:"d/m/Y" }}</td><td class="text-end">{{ v.dias_trabajados }}</td><td class="text-end">{{ v.periodos }}</td>
+  <td class="text-end">{{ v.causados|numero:2 }}</td><td class="text-end">{{ v.disfrutados|numero:1 }}</td><td class="text-end">{{ v.programados|numero:1 }}</td>
+  <td class="text-end fw-semibold {% if v.pendientes >= 30 %}text-danger{% endif %}">{{ v.pendientes|numero:2 }}</td><td class="text-end">{{ v.valor_pendiente|moneda }}</td></tr>
+{% empty %}<tr><td colspan="9" class="text-center text-muted py-4">No hay empleados activos.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

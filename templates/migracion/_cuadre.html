@@ -1,0 +1,5 @@
+{% load siaa %}<div class="card card-body mb-3 small"><h6 class="mb-2"><i class="bi bi-calculator"></i> Cuadre con SIGAM</h6>
+  <div>Filas en el archivo: <b>{{ c.filas_archivo }}</b>{% if c.descartadas %} (además se descartaron {{ c.descartadas }} filas de totales o títulos){% endif %} · correctas: <b>{{ c.correctas }}</b> · con error: <b class="{% if c.errores %}text-danger{% endif %}">{{ c.errores }}</b></div>
+  {% for v in c.valores %}<div>{{ v.campo }}: total del archivo <b>{{ v.archivo|numero:2 }}</b> · de las filas correctas <b>{{ v.correctas|numero:2 }}</b>{% if v.archivo != v.correctas %} <span class="text-danger">(no coinciden: revise las filas con error)</span>{% endif %}</div>{% endfor %}
+  <div class="text-muted mt-1">Compare estas cifras con el mismo listado o informe de SIGAM a la fecha de corte: deben ser iguales.</div>
+</div>

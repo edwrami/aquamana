@@ -37,6 +37,20 @@ REGLAS = {
     "documental.expediente": [("dependencia", "dependencias")],
     "contratacion.contrato": [("dependencia", "dependencias")],
     "nomina.empleado": [("dependencia", "dependencias")],
+    "talento.hojavida": [("empleado__dependencia", "dependencias")],
+    "talento.familiar": [("empleado__dependencia", "dependencias")],
+    "talento.estudio": [("empleado__dependencia", "dependencias")],
+    "talento.experiencia": [("empleado__dependencia", "dependencias")],
+    "talento.documentoempleado": [("empleado__dependencia", "dependencias")],
+    "talento.contrato": [("empleado__dependencia", "dependencias")],
+    "talento.ausencia": [("empleado__dependencia", "dependencias")],
+    "talento.examenmedico": [("empleado__dependencia", "dependencias")],
+    "talento.eventosst": [("empleado__dependencia", "dependencias")],
+    "talento.entregadotacion": [("empleado__dependencia", "dependencias")],
+    "talento.participacion": [("empleado__dependencia", "dependencias")],
+    "talento.evaluacion": [("empleado__dependencia", "dependencias")],
+    "talento.procesodisciplinario": [("empleado__dependencia", "dependencias")],
+    "talento.cargo": [("dependencia", "dependencias")],
 }
 NULOS_PERMITIDOS = {"suscriptor__ruta"}  # órdenes y PQR sin suscriptor siguen visibles
 

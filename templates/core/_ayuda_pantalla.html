@@ -1,0 +1,34 @@
+<div class="small">
+  <h5 class="mb-1">{{ g.titulo }}</h5>
+  <p class="text-muted">{{ g.para }}</p>
+
+  {% if avisos %}
+  <h6 class="mt-3"><i class="bi bi-clipboard2-pulse"></i> Revisión de SIAA</h6>
+  {% for a in avisos %}
+    <div class="alert alert-{{ a.nivel }} py-2 mb-2">{% if a.nivel == "danger" %}<i class="bi bi-exclamation-octagon"></i>{% elif a.nivel == "warning" %}<i class="bi bi-exclamation-triangle"></i>{% else %}<i class="bi bi-info-circle"></i>{% endif %}
+      {{ a.texto }}{% if a.url %} <a href="{{ a.url }}" class="alert-link">Corregir</a>{% endif %}</div>
+  {% endfor %}
+  {% else %}
+  <div class="alert alert-success py-2"><i class="bi bi-check-circle"></i> SIAA no encontró nada pendiente en esta parte.</div>
+  {% endif %}
+
+  {% if g.pasos %}<h6 class="mt-3"><i class="bi bi-list-ol"></i> Cómo se hace</h6>
+  <ol class="ps-3">{% for p in g.pasos %}<li class="mb-1">{{ p }}</li>{% endfor %}</ol>{% endif %}
+
+  {% if g.cuidado %}<h6 class="mt-3"><i class="bi bi-shield-check"></i> Para que no haya problemas</h6>
+  <ul class="ps-3">{% for c in g.cuidado %}<li class="mb-1">{{ c }}</li>{% endfor %}</ul>{% endif %}
+
+  <h6 class="mt-3"><i class="bi bi-person-badge"></i> Su rol</h6>
+  {% if admin %}<p class="mb-1">Usted es <b>administrador</b>: ve todas las dependencias y toda la información.</p>{% endif %}
+  {% if dependencia %}<p class="mb-1">Dependencia: <b>{{ dependencia }}</b>.</p>{% endif %}
+  {% for r in roles %}
+    <div class="mb-2"><b>{{ r.nombre }}</b>: {{ r.que }}
+      {% if r.pasos %}<ul class="ps-3 mb-0">{% for t, u in r.pasos %}<li>{% if u %}<a href="{{ u }}">{{ t }}</a>{% else %}{{ t }}{% endif %}</li>{% endfor %}</ul>{% endif %}</div>
+  {% empty %}{% if not admin %}<p class="text-danger">Su usuario no tiene rol: pida al administrador que lo asigne a una dependencia.</p>{% endif %}{% endfor %}
+  {% for tipo, nombres in alcance %}<p class="mb-1 text-muted">Solo ve {{ tipo }}: {{ nombres|join:", " }}.</p>{% endfor %}
+
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    {% if capitulo %}<a href="{% url 'ayuda_capitulo' capitulo %}{% if ancla %}#{{ ancla }}{% endif %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-book"></i> Leer el manual de esta parte</a>{% endif %}
+    {% if perms.asistente.add_consultaia %}<a href="{% url 'asistente:chat' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chat-dots"></i> Preguntarle al asistente</a>{% endif %}
+  </div>
+</div>

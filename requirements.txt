@@ -8,6 +8,7 @@ whitenoise>=6.6
 anthropic>=1.0
 markdown>=3.5
 openpyxl>=3.1
+xlrd>=2.0
 reportlab>=4.0
 cryptography>=42
 gunicorn>=23.0; sys_platform != 'win32'

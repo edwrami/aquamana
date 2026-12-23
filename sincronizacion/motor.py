@@ -25,7 +25,8 @@ log = logging.getLogger("siaa.sincronizacion")
 OFFSET_LOCAL = 1_000_000_000  # los registros nuevos del servidor local se numeran desde aquí; los de la nube, debajo
 EXCLUIDAS = {"core_respaldocompleto", "core_configuracionrespaldo", "core_consecutivo", "core_bloqueconsecutivo", "sincronizacion_conflicto", "sincronizacion_cambio_nube",
              "django_migrations", "django_session", "django_content_type", "auth_permission", "django_admin_log",
-             "sincronizacion_cambio", "sincronizacion_estado", "sqlite_sequence"}
+             "sincronizacion_cambio", "sincronizacion_estado", "sqlite_sequence",
+             "recoleccion_ubicacionciudadano"}  # posición de cada ciudadano: privada y cambia cada 15 s
 ENTRADAS = []  # funciones f(alias_nube) -> int que traen datos desde la nube (registradas por otras apps)
 LOTE = 300
 

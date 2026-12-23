@@ -1,0 +1,7 @@
+{% if avance and avance.en_curso %}
+<meta http-equiv="refresh" content="2">
+<div class="card card-body mb-3 border-primary"><div class="d-flex justify-content-between small mb-1"><b><span class="spinner-border spinner-border-sm text-primary"></span> {{ avance.fase }}</b>
+  <span>{{ avance.hechas }} de {{ avance.total }} filas</span></div>
+  <div class="progress" style="height:10px"><div class="progress-bar progress-bar-striped progress-bar-animated" style="width:{% widthratio avance.hechas avance.total 100 %}%"></div></div>
+  <div class="form-text">Puede seguir trabajando en otra pantalla: el proceso continúa y esta página se actualiza sola. No cierre SIAA en el servidor.</div></div>
+{% endif %}

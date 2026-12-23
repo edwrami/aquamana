@@ -145,6 +145,32 @@
   <a href="{% url 'nomina:conceptonomina_lista' %}" class="{% if '/nomina/concepto' in p %}activo{% endif %}"><i class="bi bi-list-check"></i> Conceptos</a>
   {% endif %}
 
+  {% if perms.nomina.view_empleado %}
+  <div class="seccion">Talento humano</div>
+  <a href="{% url 'talento:tablero' %}" class="{% if p == '/talento/' %}activo{% endif %}"><i class="bi bi-people"></i> Tablero y alertas</a>
+  {% if perms.talento.view_cargo %}<a href="{% url 'talento:planta' %}" class="{% if '/talento/planta' in p or '/talento/cargo' in p %}activo{% endif %}"><i class="bi bi-diagram-2"></i> Planta y manual de funciones</a>{% endif %}
+  {% if perms.talento.view_hojavida %}<a href="{% url 'talento:hojavida_lista' %}" class="{% if '/talento/hojavida' in p or '/talento/familiar' in p or '/talento/estudio' in p or '/talento/experiencia' in p or '/talento/documentoempleado' in p %}activo{% endif %}"><i class="bi bi-person-vcard"></i> Hojas de vida</a>{% endif %}
+  {% if perms.talento.view_contrato %}<a href="{% url 'talento:contrato_lista' %}" class="{% if '/talento/contrato' in p %}activo{% endif %}"><i class="bi bi-file-earmark-text"></i> Contratos</a>{% endif %}
+  {% if perms.talento.view_ausencia %}<a href="{% url 'talento:ausencia_lista' %}" class="{% if '/talento/ausencia' in p %}activo{% endif %}"><i class="bi bi-calendar-x"></i> Vacaciones, incapacidades y licencias</a>{% endif %}
+  <a href="{% url 'talento:vacaciones' %}" class="{% if '/talento/vacaciones' in p %}activo{% endif %}"><i class="bi bi-sun"></i> Libro de vacaciones</a>
+  {% if perms.talento.view_examenmedico %}<a href="{% url 'talento:examenmedico_lista' %}" class="{% if '/talento/examenmedico' in p or '/talento/eventosst' in p or '/talento/entregadotacion' in p %}activo{% endif %}"><i class="bi bi-heart-pulse"></i> Seguridad y salud (SST)</a>{% endif %}
+  {% if perms.talento.view_actividad %}<a href="{% url 'talento:actividad_lista' %}" class="{% if '/talento/actividad' in p or '/talento/participacion' in p %}activo{% endif %}"><i class="bi bi-mortarboard"></i> Capacitación y bienestar</a>{% endif %}
+  {% if perms.talento.view_evaluacion %}<a href="{% url 'talento:evaluacion_lista' %}" class="{% if '/talento/evaluacion' in p %}activo{% endif %}"><i class="bi bi-clipboard-check"></i> Evaluación del desempeño</a>{% endif %}
+  {% if perms.talento.view_procesodisciplinario %}<a href="{% url 'talento:procesodisciplinario_lista' %}" class="{% if '/talento/procesodisciplinario' in p %}activo{% endif %}"><i class="bi bi-exclamation-octagon"></i> Procesos disciplinarios</a>{% endif %}
+  {% endif %}
+
+  {% if perms.recoleccion.view_vehiculo or perms.recoleccion.view_ubicacionvehiculo %}
+  <div class="seccion">Recolección</div>
+  {% if perms.recoleccion.view_ubicacionvehiculo %}<a href="{% url 'recoleccion:mapa' %}" class="{% if '/recoleccion/mapa' in p %}activo{% endif %}"><i class="bi bi-geo-alt"></i> Mapa en vivo de camiones</a>
+  <a href="{% url 'recoleccion:historial' %}" class="{% if '/recoleccion/historial' in p %}activo{% endif %}"><i class="bi bi-clock-history"></i> Historial de ubicaciones</a>{% endif %}
+  {% if perms.recoleccion.view_ubicacionempleado %}<a href="{% url 'recoleccion:mapa_empleados' %}" class="{% if '/recoleccion/empleados' in p %}activo{% endif %}"><i class="bi bi-person-walking"></i> Mapa de empleados</a>{% endif %}
+  {% if perms.recoleccion.view_vehiculo %}<a href="{% url 'recoleccion:vehiculo_lista' %}" class="{% if '/recoleccion/vehiculo/' in p %}activo{% endif %}"><i class="bi bi-truck"></i> Vehículos</a>{% endif %}
+  {% if perms.recoleccion.view_perfilrecoleccion %}<a href="{% url 'recoleccion:perfilrecoleccion_lista' %}" class="{% if '/recoleccion/perfilrecoleccion' in p %}activo{% endif %}"><i class="bi bi-people"></i> Usuarios, conductores y empleados</a>{% endif %}
+  {% if perms.recoleccion.view_novedad %}<a href="{% url 'recoleccion:novedad_lista' %}" class="{% if '/recoleccion/novedad' in p %}activo{% endif %}"><i class="bi bi-megaphone"></i> Novedades del servicio</a>{% endif %}
+  {% if perms.recoleccion.view_rutarecoleccion %}<a href="{% url 'recoleccion:rutarecoleccion_lista' %}" class="{% if '/recoleccion/rutarecoleccion' in p %}activo{% endif %}"><i class="bi bi-calendar-week"></i> Horarios de recolección</a>{% endif %}
+  {% if perms.recoleccion.view_comentario %}<a href="{% url 'recoleccion:comentario_lista' %}" class="{% if '/recoleccion/comentario' in p %}activo{% endif %}"><i class="bi bi-chat-left-text"></i> Comentarios y calificaciones</a>{% endif %}
+  {% endif %}
+
   {% if perms.contabilidad.view_comprobante %}
   <div class="seccion">Contabilidad</div>
   <a href="{% url 'contabilidad:comprobante_lista' %}" class="{% if '/comprobante' in p %}activo{% endif %}"><i class="bi bi-journal-bookmark"></i> Comprobantes</a>
@@ -210,6 +236,7 @@
   <div class="topbar d-flex justify-content-between align-items-center">
     <div class="text-muted small text-truncate">{{ empresa.nombre }}{% if empresa.nit %} · NIT {{ empresa.nit }}{% endif %}</div>
     <div class="d-flex align-items-center gap-3">
+      <button type="button" class="btn btn-sm btn-primary" id="btnAyudaPantalla" data-bs-toggle="offcanvas" data-bs-target="#ayudaPantalla" title="Qué es esta pantalla, cómo se usa y qué revisar"><i class="bi bi-question-circle"></i> Ayuda</button>
       <span class="small"><i class="bi bi-person-circle"></i> {{ user.get_full_name|default:user.username }}</span>
       <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}
         <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-box-arrow-right"></i> Salir</button>
@@ -226,7 +253,21 @@
     <footer class="text-center text-muted small mt-5 mb-2 no-print">SIAA · Creado por <b>ERAsoft</b> · Edwin Ramírez</footer>
   </main>
 </div>
+<div class="offcanvas offcanvas-end" tabindex="-1" id="ayudaPantalla" style="width:min(460px,100vw)">
+  <div class="offcanvas-header border-bottom"><h6 class="offcanvas-title"><i class="bi bi-question-circle"></i> Ayuda de esta pantalla</h6>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button></div>
+  <div class="offcanvas-body" id="ayudaPantallaCuerpo"><div class="text-muted small">Cargando…</div></div>
+</div>
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script>
+  document.getElementById('ayudaPantalla')?.addEventListener('show.bs.offcanvas', function () {
+    const cuerpo = document.getElementById('ayudaPantallaCuerpo');
+    fetch("{% url 'ayuda_pantalla' %}?ruta=" + encodeURIComponent(location.pathname))
+      .then(r => r.ok ? r.text() : Promise.reject())
+      .then(html => cuerpo.innerHTML = html)
+      .catch(() => cuerpo.innerHTML = '<div class="alert alert-warning small">No se pudo cargar la ayuda. Abra el <a href="{% url "ayuda" %}">manual de usuario</a>.</div>');
+  });
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

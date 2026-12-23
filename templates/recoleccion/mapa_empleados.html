@@ -1,0 +1,463 @@
+{% extends "base.html" %}
+{% load static %}
+{% block contenido %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mt-3">📍 Ubicación de Empleados en tiempo real</h2>
+            <p>Los marcadores se actualizan automáticamente cada 5 segundos.</p>
+            <p class="text-muted small">📈 Las líneas rojas muestran el recorrido completo de cada empleado.</p>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-3" id="panel-empleados">
+            <div class="list-group">
+                <div class="text-muted p-2">Cargando empleados...</div>
+            </div>
+        </div>
+        <div class="col-md-9">
+            <div id="map" style="height: 500px;"></div>
+            
+            <div class="row mt-3">
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header bg-secondary text-white">
+                            <h5 class="mb-0">🔍 Filtros</h5>
+                        </div>
+                        <div class="card-body">
+                            <label>Desde (fecha y hora)</label>
+                            <input type="datetime-local" id="filtroDesde" class="form-control mb-2">
+                            <label>Hasta (fecha y hora)</label>
+                            <input type="datetime-local" id="filtroHasta" class="form-control mb-2">
+                            <small class="text-muted d-block mb-2">Si solo pones día (fecha), el servidor usa desde 00:00 hasta fin del día.</small>
+                            <label>Punto cercano a (fecha/hora exacta, opcional)</label>
+                            <input type="datetime-local" id="filtroExacto" class="form-control mb-2">
+                            <div class="d-grid gap-2">
+                                <button type="button" id="btnFiltrar" class="btn btn-primary">Buscar y trazar recorrido</button>
+                                <button type="button" id="btnExportExcel" class="btn btn-outline-success btn-sm">Exportar Excel (rango actual)</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0">📊 Historial de ubicaciones</h5>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                                <table class="table table-striped table-sm mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Fecha/Hora</th>
+                                            <th>Latitud</th>
+                                            <th>Longitud</th>
+                                            <th>Acción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="historialTabla">
+                                        <tr><td colspan="4" class="text-muted">Selecciona un empleado</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    const EMPLEADOS = {{ empleados_json|safe }};
+    
+    
+    let mapa;
+    let marcadores = {};
+    let lineasRecorrido = {};
+    let empleadoActualId = null;
+    let intervalId = null;
+    /** Solo el empleado seleccionado: sondeo rápido a la BD para mover marcador / trazo en tiempo real */
+    let intervalSeleccionRealtime = null;
+    let empleadoSeleccionUltimoTs = null;
+    let capaRecorridoFiltro = null;
+    let marcadorExacto = null;
+
+    function tsUbicacionKey(u) {
+        if (!u || u.timestamp == null) return '';
+        return String(u.timestamp);
+    }
+
+    /** Bucle enfocado cuando hay empleado elegido en el panel */
+    function iniciarBucleSeleccionRealtime() {
+        if (intervalSeleccionRealtime) clearInterval(intervalSeleccionRealtime);
+        intervalSeleccionRealtime = null;
+        if (!empleadoActualId) return;
+        intervalSeleccionRealtime = setInterval(tickEmpleadoSeleccionDesdeBd, 4500);
+        tickEmpleadoSeleccionDesdeBd();
+    }
+
+    async function tickEmpleadoSeleccionDesdeBd() {
+        const id = empleadoActualId;
+        if (!id || !mapa) return;
+        const emp = EMPLEADOS.find(e => e.id === id);
+        if (!emp) return;
+
+        let u;
+        try {
+            const res = await fetch(`/recoleccion/empleados/api/historial/${id}/?_=${Date.now()}`);
+            u = await res.json();
+            u = Array.isArray(u) && u.length ? u[0] : null;
+        } catch (e) {
+            return;
+        }
+        if (!u) return;
+
+        const nuevaClave = tsUbicacionKey(u);
+        if (nuevaClave && nuevaClave === empleadoSeleccionUltimoTs) return;
+
+        const latitud = Number(u.latitud);
+        const longitud = Number(u.longitud);
+        if (Number.isNaN(latitud) || Number.isNaN(longitud)) return;
+
+        empleadoSeleccionUltimoTs = nuevaClave || (String(latitud) + ',' + String(longitud));
+
+        if (marcadores[id]) {
+            marcadores[id].setLatLng([latitud, longitud]);
+            marcadores[id].setPopupContent(
+                `<strong>${emp.nombre}</strong><br>${emp.cargo}<br>📍 ${new Date(u.timestamp).toLocaleString()}`
+            );
+        } else {
+            const icono = L.icon({
+                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41]
+            });
+            marcadores[id] = L.marker([latitud, longitud], { icon: icono })
+                .bindPopup(`<strong>${emp.nombre}</strong><br>${emp.cargo}<br>📍 ${new Date(u.timestamp).toLocaleString()}`)
+                .addTo(mapa);
+        }
+
+        const lr = lineasRecorrido[id];
+        if (!lr || !Array.isArray(lr)) {
+            lineasRecorrido[id] = [[latitud, longitud]];
+        } else {
+            lr.push([latitud, longitud]);
+            if (lr.linea) mapa.removeLayer(lr.linea);
+            if (lr.length >= 2) {
+                lr.linea = L.polyline(lr, { color: '#ff0000', weight: 4, opacity: 0.9 }).addTo(mapa);
+            }
+        }
+
+        mapa.setView([latitud, longitud], Math.max(mapa.getZoom(), 16));
+        marcadores[id].openPopup();
+    }
+
+    function limpiarRecorridoFiltroAdmin() {
+        if (capaRecorridoFiltro && mapa) {
+            mapa.removeLayer(capaRecorridoFiltro);
+            capaRecorridoFiltro = null;
+        }
+        if (marcadorExacto && mapa) {
+            mapa.removeLayer(marcadorExacto);
+            marcadorExacto = null;
+        }
+    }
+
+    /** datetime-local puede ir sin segundos; fuerza formato parseable por el servidor */
+    function paramDesdeHasta(dtLocal) {
+        if (!dtLocal) return '';
+        if (dtLocal.length === 16) return dtLocal + ':00';
+        return dtLocal;
+    }
+
+    async function dibujarRecorridoSegunRango(desdeIso, hastaIso, exactIso) {
+        if (!empleadoActualId || !mapa) return;
+        limpiarRecorridoFiltroAdmin();
+        let u = `/recoleccion/empleados/api/recorrido-rango/?empleado=${empleadoActualId}`;
+        if (desdeIso) u += `&desde=${encodeURIComponent(desdeIso)}`;
+        if (hastaIso) u += `&hasta=${encodeURIComponent(hastaIso)}`;
+        if (exactIso) u += `&exacto=${encodeURIComponent(exactIso)}`;
+        const res = await fetch(u);
+        const j = await res.json();
+        const pts = (j.recorrido || []).map(p => [Number(p.latitud), Number(p.longitud)]);
+        if (pts.length >= 2) {
+            capaRecorridoFiltro = L.polyline(pts, { color: '#0066cc', weight: 5, opacity: 0.92 }).addTo(mapa);
+            mapa.fitBounds(capaRecorridoFiltro.getBounds(), { padding: [24, 24] });
+        } else if (pts.length === 1) {
+            capaRecorridoFiltro = L.circleMarker(pts[0], {
+                radius: 11,
+                color: '#003399',
+                weight: 2,
+                fillColor: '#66aaff',
+                fillOpacity: 0.95
+            }).addTo(mapa);
+            mapa.setView(pts[0], 17);
+        }
+        if (j.punto_cercano_exacto && exactIso) {
+            const pe = j.punto_cercano_exacto;
+            marcadorExacto = L.marker([Number(pe.latitud), Number(pe.longitud)], {
+                icon: L.icon({
+                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41]
+                })
+            })
+                .bindPopup(`Más cercano a ${exactIso}<br>${new Date(pe.timestamp).toLocaleString()}<br>${pe.latitud}, ${pe.longitud}`)
+                .addTo(mapa);
+            mapa.setView([Number(pe.latitud), Number(pe.longitud)], 17);
+            marcadorExacto.openPopup();
+        }
+    }
+    
+    async function obtenerUltimaUbicacion(empleadoId) {
+        try {
+            const response = await fetch(`/recoleccion/empleados/api/historial/${empleadoId}/`);
+            const data = await response.json();
+            return data && data.length > 0 ? data[0] : null;
+        } catch (error) {
+            return null;
+        }
+    }
+    
+    async function actualizarMarcador(empleadoId) {
+        if (empleadoActualId && empleadoId === empleadoActualId)
+            return;
+        const empleado = EMPLEADOS.find(e => e.id === empleadoId);
+        if (!empleado) return;
+        
+        const ultimaUbicacion = await obtenerUltimaUbicacion(empleadoId);
+        if (!ultimaUbicacion) return;
+        
+        const { latitud, longitud, timestamp } = ultimaUbicacion;
+        
+        if (marcadores[empleadoId]) {
+            marcadores[empleadoId].setLatLng([latitud, longitud]);
+            marcadores[empleadoId].setPopupContent(`<strong>${empleado.nombre}</strong><br>${empleado.cargo}<br>📍 ${new Date(timestamp).toLocaleString()}`);
+        } else {
+            const icono = L.icon({
+                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41]
+            });
+            marcadores[empleadoId] = L.marker([latitud, longitud], { icon: icono })
+                .bindPopup(`<strong>${empleado.nombre}</strong><br>${empleado.cargo}<br>📍 ${new Date(timestamp).toLocaleString()}`)
+                .addTo(mapa);
+            
+            if (Object.keys(marcadores).length === 1) {
+                mapa.setView([latitud, longitud], 14);
+            }
+        }
+    }
+    
+    function iniciarBucleActualizacion() {
+        if (intervalId) clearInterval(intervalId);
+        intervalId = setInterval(async () => {
+            for (const e of EMPLEADOS) {
+                await actualizarMarcador(e.id);
+            }
+        }, 5000);
+        console.log('✅ Bucle de actualización de empleados iniciado');
+    }
+    
+    function iniciarMapa() {
+        mapa = L.map('map').setView([4.7110, -74.0721], 14);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(mapa);
+        cargarEmpleados();
+        iniciarBucleActualizacion();
+        
+
+    }
+    
+    async function cargarEmpleados() {
+        for (const e of EMPLEADOS) {
+            const response = await fetch(`/recoleccion/empleados/api/historial/${e.id}/`);
+            const data = await response.json();
+            
+            if (data && data.length > 0) {
+                const ultimo = data[0];
+                const icono = L.icon({
+                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41]
+                });
+                marcadores[e.id] = L.marker([ultimo.latitud, ultimo.longitud], { icon: icono })
+                    .bindPopup(`<strong>${e.nombre}</strong><br>${e.cargo}<br>📍 ${new Date(ultimo.timestamp).toLocaleString()}`)
+                    .addTo(mapa);
+                
+                // Cargar historial completo para línea de recorrido
+                const puntosOrdenados = data
+                    .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
+                    .map(p => [p.latitud, p.longitud]);
+                
+                if (puntosOrdenados.length >= 2) {
+                    lineasRecorrido[e.id] = puntosOrdenados;
+                    lineasRecorrido[e.id].linea = L.polyline(puntosOrdenados, {
+                        color: '#ff0000',
+                        weight: 4,
+                        opacity: 0.9
+                    }).addTo(mapa);
+                } else {
+                    lineasRecorrido[e.id] = [];
+                }
+            }
+        }
+        actualizarLista();
+    }
+    
+    async function mostrarHistorial(empleadoId, empleadoNombre) {
+        empleadoActualId = empleadoId;
+        const tabla = document.getElementById('historialTabla');
+        tabla.innerHTML = '<tr><td colspan="4" class="text-center">Cargando...</td></tr>';
+        
+        const response = await fetch(`/recoleccion/empleados/api/historial/${empleadoId}/`);
+        const data = await response.json();
+        
+        if (data && data.length > 0) {
+            let html = '';
+            for (const ub of data) {
+                const fecha = new Date(ub.timestamp).toLocaleString();
+                const fechaSola = new Date(ub.timestamp).toISOString().split('T')[0];
+                html += `
+                    <tr>
+                        <td>${fecha}</td>
+                        <td>${ub.latitud}</td>
+                        <td>${ub.longitud}</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary ver-ubicacion" data-lat="${ub.latitud}" data-lng="${ub.longitud}">Ver</button>
+                            <button class="btn btn-sm btn-success ver-recorrido" data-fecha="${fechaSola}">Recorrido</button>
+                        </td>
+                    </tr>
+                `;
+            }
+            tabla.innerHTML = html;
+            
+            document.querySelectorAll('.ver-ubicacion').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const lat = parseFloat(this.dataset.lat);
+                    const lng = parseFloat(this.dataset.lng);
+                    mapa.setView([lat, lng], 18);
+                });
+            });
+            
+            document.querySelectorAll('.ver-recorrido').forEach(btn => {
+                btn.addEventListener('click', async function() {
+                    const fecha = this.dataset.fecha;
+                    const response2 = await fetch(`/recoleccion/empleados/api/recorrido/${empleadoId}/${fecha}/`);
+                    const data2 = await response2.json();
+                    if (data2.recorrido && data2.recorrido.length > 0) {
+                        const puntos = data2.recorrido.map(p => [p.latitud, p.longitud]);
+                        const lineaTemp = L.polyline(puntos, { color: '#ff0000', weight: 4 }).addTo(mapa);
+                        mapa.fitBounds(lineaTemp.getBounds());
+                        setTimeout(() => mapa.removeLayer(lineaTemp), 10000);
+                    }
+                });
+            });
+            
+            const ultimo = data[0];
+            mapa.setView([ultimo.latitud, ultimo.longitud], 16);
+            if (marcadores[empleadoId]) marcadores[empleadoId].openPopup();
+            empleadoSeleccionUltimoTs = tsUbicacionKey(ultimo);
+        } else {
+            tabla.innerHTML = '<tr><td colspan="4" class="text-warning">⚠️ No hay ubicaciones registradas</td></tr>';
+            empleadoSeleccionUltimoTs = null;
+        }
+        iniciarBucleSeleccionRealtime();
+    }
+    
+    async function aplicarFiltros() {
+        if (!empleadoActualId) {
+            alert('Selecciona un empleado primero');
+            return;
+        }
+
+        const desdeIso = paramDesdeHasta(document.getElementById('filtroDesde').value);
+        const hastaIso = paramDesdeHasta(document.getElementById('filtroHasta').value);
+        const exactIso = paramDesdeHasta(document.getElementById('filtroExacto').value);
+
+        let url = `/recoleccion/empleados/api/historial/filtro/?empleado=${empleadoActualId}`;
+        if (desdeIso) url += `&desde=${encodeURIComponent(desdeIso)}`;
+        if (hastaIso) url += `&hasta=${encodeURIComponent(hastaIso)}`;
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        const tabla = document.getElementById('historialTabla');
+        if (data && data.length > 0) {
+            let html = '';
+            for (const ub of data) {
+                const fecha = new Date(ub.timestamp).toLocaleString();
+                html += `
+                    <tr>
+                        <td>${fecha}</td>
+                        <td>${ub.latitud}</td>
+                        <td>${ub.longitud}</td>
+                        <td><button class="btn btn-sm btn-primary ver-ubicacion-filtro" type="button" data-lat="${ub.latitud}" data-lng="${ub.longitud}">Ver</button></td>
+                    </tr>
+                `;
+            }
+            tabla.innerHTML = html;
+
+            document.querySelectorAll('.ver-ubicacion-filtro').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const lat = parseFloat(this.dataset.lat);
+                    const lng = parseFloat(this.dataset.lng);
+                    mapa.setView([lat, lng], 18);
+                });
+            });
+        } else {
+            tabla.innerHTML = '<tr><td colspan="4" class="text-warning">No hay resultados para ese rango</td></tr>';
+        }
+
+        await dibujarRecorridoSegunRango(desdeIso, hastaIso, exactIso);
+    }
+
+    async function exportarExcelEmpleado() {
+        if (!empleadoActualId) {
+            alert('Selecciona un empleado primero');
+            return;
+        }
+        const desdeIso = paramDesdeHasta(document.getElementById('filtroDesde').value);
+        const hastaIso = paramDesdeHasta(document.getElementById('filtroHasta').value);
+        let u = `/recoleccion/empleados/api/exportar-excel/?empleado=${empleadoActualId}`;
+        if (desdeIso) u += `&desde=${encodeURIComponent(desdeIso)}`;
+        if (hastaIso) u += `&hasta=${encodeURIComponent(hastaIso)}`;
+        window.location.href = u;
+    }
+    
+    function actualizarLista() {
+        const contenedor = document.getElementById('panel-empleados');
+        let html = '<div class="list-group">';
+        for (const e of EMPLEADOS) {
+            html += `<button class="list-group-item list-group-item-action btn-empleado" data-id="${e.id}" data-nombre="${e.nombre}">👤 ${e.nombre} - ${e.cargo}</button>`;
+        }
+        html += '</div>';
+        contenedor.innerHTML = html;
+        
+        document.querySelectorAll('.btn-empleado').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const id = parseInt(this.dataset.id);
+                const nombre = this.dataset.nombre;
+                mostrarHistorial(id, nombre);
+                if (marcadores[id]) {
+                    mapa.setView(marcadores[id].getLatLng(), 16);
+                    marcadores[id].openPopup();
+                }
+            });
+        });
+    }
+    
+    document.getElementById('btnFiltrar')?.addEventListener('click', aplicarFiltros);
+    document.getElementById('btnExportExcel')?.addEventListener('click', exportarExcelEmpleado);
+    
+    iniciarMapa();
+</script>
+{% endblock %}

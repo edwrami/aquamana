@@ -60,6 +60,9 @@ def dashboard(request):
                         .select_related("suscriptor").order_by("-prioridad", "fecha_creacion")[:6]),
         "materiales_bajos": [m for m in Material.objects.all() if m.bajo_minimo][:6],
     }
+    from core import diagnostico, guias
+    ctx["revision"] = diagnostico.revisar(request.user)[:12]  # lo que SIAA encontró por corregir, lo más grave primero
+    ctx["mis_roles"] = [(n, guias.ROLES[n]) for n in request.user.groups.values_list("name", flat=True) if n in guias.ROLES]
     return render(request, "reportes/dashboard.html", ctx)
 
 

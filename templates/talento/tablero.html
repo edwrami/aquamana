@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div><h4 class="mb-0">Talento humano</h4>
+    <div class="text-muted small">Indicadores del personal y tareas pendientes al {{ hoy|date:"d/m/Y" }}.</div></div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'nomina:empleado_lista' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-person-badge"></i> Empleados</a>
+    {% if perms.talento.add_ausencia %}<a href="{% url 'talento:ausencia_crear' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-calendar-plus"></i> Registrar vacaciones o incapacidad</a>{% endif %}
+    <a href="{% url 'talento:exportar' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-filetype-csv"></i> Base de datos del personal</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-2 col-6"><div class="card card-body py-2"><div class="small text-muted">Empleados activos</div><div class="fs-4 fw-semibold">{{ ind.empleados }}</div>
+    <div class="small text-muted">{% for k, v in ind.por_area.items %}{{ k|title }}: {{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</div></div></div>
+  <div class="col-md-2 col-6"><div class="card card-body py-2"><div class="small text-muted">Salarios básicos / mes</div><div class="fs-5 fw-semibold">{{ ind.nomina_mensual|moneda }}</div></div></div>
+  <div class="col-md-2 col-6"><div class="card card-body py-2"><div class="small text-muted">Planta: plazas / vacantes</div><div class="fs-4 fw-semibold">{{ ind.plazas }} / {{ ind.vacantes }}</div></div></div>
+  <div class="col-md-2 col-6"><div class="card card-body py-2"><div class="small text-muted">Ausentismo del mes</div><div class="fs-4 fw-semibold">{{ ind.ausentismo }} %</div><div class="small text-muted">{{ ind.dias_ausencia }} días perdidos</div></div></div>
+  <div class="col-md-2 col-6"><div class="card card-body py-2"><div class="small text-muted">Accidentes de trabajo {{ hoy.year }}</div><div class="fs-4 fw-semibold">{{ ind.accidentes_anio }}</div><div class="small text-muted">{{ ind.dias_perdidos_anio }} días de incapacidad</div></div></div>
+  <div class="col-md-2 col-6"><div class="card card-body py-2"><div class="small text-muted">Horas de capacitación {{ hoy.year }}</div><div class="fs-4 fw-semibold">{{ ind.horas_capacitacion|numero }}</div><div class="small text-muted">horas × asistentes</div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card"><div class="card-header fw-semibold"><i class="bi bi-bell"></i> Pendientes</div>
+    <ul class="list-group list-group-flush small">
+      {% for a in al.por_aprobar %}<li class="list-group-item"><span class="badge text-bg-warning">Por aprobar</span> <a href="{% url 'talento:ausencia' a.pk %}">{{ a }}</a> ({{ a.dias|numero }} días)</li>{% endfor %}
+      {% for a in al.sin_nomina %}<li class="list-group-item"><span class="badge text-bg-primary">Sin enviar a nómina</span> <a href="{% url 'talento:ausencia' a.pk %}">{{ a }}</a></li>{% endfor %}
+      {% for c in al.contratos %}<li class="list-group-item"><span class="badge text-bg-{% if c.dias_para_vencer < 0 %}danger{% else %}warning{% endif %}">Contrato {% if c.dias_para_vencer < 0 %}vencido{% else %}vence en {{ c.dias_para_vencer }} días{% endif %}</span>
+        <a href="{% url 'talento:ficha' c.empleado_id %}">{{ c.empleado.tercero.nombre }}</a> · {{ c.numero }} termina el {{ c.fecha_fin|date:"d/m/Y" }}; preaviso de no prórroga hasta el {{ c.fecha_preaviso|date:"d/m/Y" }}.</li>{% endfor %}
+      {% for c in al.prueba %}<li class="list-group-item"><span class="badge text-bg-info">Periodo de prueba</span> <a href="{% url 'talento:ficha' c.empleado_id %}">{{ c.empleado.tercero.nombre }}</a> termina el {{ c.fin_periodo_prueba|date:"d/m/Y" }}: evalúelo.</li>{% endfor %}
+      {% for v in al.vacaciones %}<li class="list-group-item"><span class="badge text-bg-warning">Vacaciones acumuladas</span> <a href="{% url 'talento:ficha' v.empleado.pk %}">{{ v.empleado.tercero.nombre }}</a>: {{ v.pendientes|numero:1 }} días hábiles pendientes.</li>{% endfor %}
+      {% for e in al.dotacion %}<li class="list-group-item"><span class="badge text-bg-secondary">Dotación</span> <a href="{% url 'talento:ficha' e.pk %}">{{ e.tercero.nombre }}</a> sin entrega de dotación antes del {{ al.ventana_dotacion.1|date:"d/m/Y" }} (art. 230 CST).</li>{% endfor %}
+      {% for p in al.procesos %}<li class="list-group-item"><span class="badge text-bg-dark">Disciplinario</span> {{ p }} · {{ p.get_estado_display }}</li>{% endfor %}
+      {% if not al.por_aprobar and not al.sin_nomina and not al.contratos and not al.prueba and not al.vacaciones and not al.dotacion and not al.procesos %}<li class="list-group-item text-muted">Sin pendientes.</li>{% endif %}
+    </ul></div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header fw-semibold"><i class="bi bi-heart-pulse"></i> Seguridad y salud en el trabajo</div>
+    <ul class="list-group list-group-flush small">
+      {% for ev in al.sst_reporte %}<li class="list-group-item"><span class="badge text-bg-danger">Sin reporte FURAT</span> {{ ev }} · plazo {{ ev.vence_reporte|date:"d/m/Y" }}</li>{% endfor %}
+      {% for ev in al.sst_investigacion %}<li class="list-group-item"><span class="badge text-bg-warning">Sin investigación</span> {{ ev }} · plazo {{ ev.vence_investigacion|date:"d/m/Y" }}</li>{% endfor %}
+      {% for x in al.examenes %}<li class="list-group-item"><span class="badge text-bg-warning">Examen periódico</span> {{ x.empleado.tercero.nombre }} · {{ x.proximo|date:"d/m/Y" }}</li>{% endfor %}
+      {% for e in al.sin_examen_ingreso %}<li class="list-group-item"><span class="badge text-bg-light border">Sin examen de ingreso</span> <a href="{% url 'talento:ficha' e.pk %}">{{ e.tercero.nombre }}</a></li>{% endfor %}
+      {% for d in al.documentos %}<li class="list-group-item"><span class="badge text-bg-{% if d.fecha_vencimiento < hoy %}danger{% else %}warning{% endif %}">Documento {% if d.fecha_vencimiento < hoy %}vencido{% else %}por vencer{% endif %}</span> {{ d.empleado.tercero.nombre }} · {{ d }} · {{ d.fecha_vencimiento|date:"d/m/Y" }}</li>{% endfor %}
+      {% if not al.sst_reporte and not al.sst_investigacion and not al.examenes and not al.sin_examen_ingreso and not al.documentos %}<li class="list-group-item text-muted">Sin pendientes.</li>{% endif %}
+    </ul></div>
+
+    <div class="card mb-3"><div class="card-header fw-semibold"><i class="bi bi-cash-coin"></i> Incapacidades por recobrar a EPS / ARL</div>
+    <ul class="list-group list-group-flush small">
+      {% for a in al.recobros %}<li class="list-group-item d-flex justify-content-between"><a href="{% url 'talento:ausencia' a.pk %}">{{ a }}</a><span>{{ a.entidad|default:"—" }} · <b>{{ a.valor_entidad|moneda }}</b></span></li>
+      {% empty %}<li class="list-group-item text-muted">Nada por recobrar.</li>{% endfor %}
+    </ul></div>
+
+    <div class="card"><div class="card-header fw-semibold"><i class="bi bi-cake2"></i> Cumpleaños del mes</div>
+    <ul class="list-group list-group-flush small">
+      {% for e in al.cumpleanos %}<li class="list-group-item">{{ e.hoja_vida.fecha_nacimiento|date:"d \d\e F" }} · {{ e.tercero.nombre }}</li>
+      {% empty %}<li class="list-group-item text-muted">Ninguno registrado (fecha de nacimiento en la hoja de vida).</li>{% endfor %}
+    </ul></div>
+  </div>
+</div>
+{% endblock %}

@@ -17,7 +17,7 @@ MODULOS = OrderedDict([
     ("facturacion", "Facturación"), ("recaudo", "Recaudo"), ("cartera", "Cartera"), ("pqr", "PQR"),
     ("aseo", "Aseo"), ("operaciones", "Operaciones y órdenes"), ("almacen", "Almacén y activos"),
     ("tesoreria", "Tesorería"), ("presupuesto", "Presupuesto"), ("contabilidad", "Contabilidad"),
-    ("documental", "Gestión documental"), ("nomina", "Nómina"), ("coactivo", "Cobro coactivo"),
+    ("documental", "Gestión documental"), ("nomina", "Nómina"), ("talento", "Talento humano"), ("recoleccion", "Recolección y ciudadanos"), ("coactivo", "Cobro coactivo"),
     ("tributos", "Predial e industria y comercio"), ("planeacion", "Planeación"), ("asistente", "Asistente IA"), ("dian", "Facturación electrónica DIAN"),
     ("contratacion", "Contratación"), ("migracion", "Migración de datos"), ("sincronizacion", "Sincronización"),
     ("core", "Configuración"), ("auth", "Usuarios"),

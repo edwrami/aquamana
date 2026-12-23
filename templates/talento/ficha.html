@@ -1,0 +1,147 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+  <div class="d-flex gap-3 align-items-center">
+    {% if hv.foto %}<img src="{{ hv.foto.url }}" alt="" style="width:72px;height:72px;object-fit:cover" class="rounded border">
+    {% else %}<div class="rounded border d-flex align-items-center justify-content-center text-muted" style="width:72px;height:72px"><i class="bi bi-person fs-2"></i></div>{% endif %}
+    <div>
+      <h4 class="mb-0">{{ e.tercero.nombre }} {% if not e.activo %}<span class="badge text-bg-secondary">Retirado {{ e.fecha_retiro|date:"d/m/Y" }}</span>{% endif %}</h4>
+      <div class="text-muted small">{{ e.tercero.get_tipo_documento_display }} {{ e.tercero.documento }} · {{ e.cargo }}{% if e.cargo_planta %} ({{ e.cargo_planta }}){% endif %} · {{ e.dependencia|default:"Sin dependencia" }}</div>
+      <div class="small">{{ e.get_tipo_contrato_display }} · ingreso {{ e.fecha_ingreso|date:"d/m/Y" }} · salario {{ e.salario|moneda }} · {{ e.get_area_display }}</div>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if perms.nomina.change_empleado %}<a href="{% url 'nomina:empleado_editar' e.pk %}?next={{ request.path }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i> Datos de nómina</a>{% endif %}
+    {% if perms.talento.change_hojavida and hv %}<a href="{% url 'talento:hojavida_editar' hv.pk %}?next={{ request.path }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-person-vcard"></i> Hoja de vida</a>
+    {% elif perms.talento.add_hojavida %}<a href="{% url 'talento:hojavida_crear' %}{{ nxt }}" class="btn btn-primary btn-sm"><i class="bi bi-person-vcard"></i> Crear hoja de vida</a>{% endif %}
+    <a href="{% url 'talento:certificado' e.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-file-earmark-text"></i> Certificado laboral</a>
+  </div>
+</div>
+
+<div class="row g-3">
+<div class="col-lg-4">
+  <div class="card mb-3"><div class="card-header fw-semibold">Datos personales</div>
+  <div class="card-body small">
+    {% if hv %}
+    <div><b>Nacimiento:</b> {{ hv.fecha_nacimiento|date:"d/m/Y"|default:"—" }}{% if hv.edad is not None %} ({{ hv.edad }} años){% endif %} · {{ hv.lugar_nacimiento }}</div>
+    <div><b>Sexo:</b> {{ hv.get_sexo_display|default:"—" }} · <b>Estado civil:</b> {{ hv.get_estado_civil_display|default:"—" }} · <b>RH:</b> {{ hv.grupo_sanguineo|default:"—" }}</div>
+    <div><b>Celular:</b> {{ hv.celular|default:e.tercero.telefono }} · <b>Correo:</b> {{ hv.correo_personal|default:e.tercero.email|default:"—" }}</div>
+    <div><b>Dirección:</b> {{ e.tercero.direccion|default:"—" }} {{ hv.barrio }}</div>
+    <div><b>Educación:</b> {{ hv.get_nivel_educativo_display|default:"—" }} {{ hv.profesion }}</div>
+    <div><b>Emergencia:</b> {{ hv.contacto_emergencia|default:"—" }} {{ hv.parentesco_emergencia }} {{ hv.telefono_emergencia }}</div>
+    <div><b>Tallas:</b> camisa {{ hv.talla_camisa|default:"—" }} · pantalón {{ hv.talla_pantalon|default:"—" }} · calzado {{ hv.talla_calzado|default:"—" }}</div>
+    {% else %}<span class="text-muted">Sin hoja de vida registrada.</span>{% endif %}
+    <hr class="my-2">
+    <div><b>EPS:</b> {{ e.eps|default:"—" }} · <b>Pensión:</b> {{ e.afp|default:"—" }}</div>
+    <div><b>Cesantías:</b> {{ e.fondo_cesantias|default:"—" }} · <b>Caja:</b> {{ e.caja|default:"—" }} · <b>ARL:</b> riesgo {{ e.riesgo_arl }}</div>
+  </div></div>
+
+  <div class="card mb-3"><div class="card-header fw-semibold">Vacaciones</div>
+  <div class="card-body small">
+    <div>Tiempo de servicio: {{ vac.dias_trabajados }} días ({{ vac.periodos }} periodo{{ vac.periodos|pluralize }} cumplido{{ vac.periodos|pluralize }})</div>
+    <div>Causados: <b>{{ vac.causados|numero:2 }}</b> · Disfrutados: <b>{{ vac.disfrutados|numero:1 }}</b> · Programados: {{ vac.programados|numero:1 }}</div>
+    <div class="fs-6 mt-1">Pendientes: <b class="{% if vac.pendientes >= 30 %}text-danger{% endif %}">{{ vac.pendientes|numero:2 }} días hábiles</b> ({{ vac.valor_pendiente|moneda }})</div>
+    {% if perms.talento.add_ausencia and e.activo %}<a class="btn btn-sm btn-outline-primary mt-2" href="{% url 'talento:ausencia_crear' %}{{ nxt }}&tipo=VACACIONES"><i class="bi bi-sun"></i> Programar vacaciones</a>{% endif %}
+  </div></div>
+
+  {% if perms.talento.view_familiar %}
+  <div class="card mb-3"><div class="card-header fw-semibold d-flex justify-content-between">Núcleo familiar
+    {% if perms.talento.add_familiar %}<a href="{% url 'talento:familiar_crear' %}{{ nxt }}" class="small">+ Agregar</a>{% endif %}</div>
+  <ul class="list-group list-group-flush small">{% for f in familiares %}
+    <li class="list-group-item">{% if perms.talento.change_familiar %}<a href="{% url 'talento:familiar_editar' f.pk %}?next={{ request.path }}">{{ f }}</a>{% else %}{{ f }}{% endif %}
+      {% if f.fecha_nacimiento %}· {{ f.fecha_nacimiento|date:"d/m/Y" }}{% endif %}
+      {% if f.beneficiario_eps %}<span class="badge text-bg-light border">EPS</span>{% endif %}{% if f.beneficiario_caja %}<span class="badge text-bg-light border">Caja</span>{% endif %}{% if f.dependiente_retencion %}<span class="badge text-bg-light border">Dependiente</span>{% endif %}</li>
+  {% empty %}<li class="list-group-item text-muted">Sin registros.</li>{% endfor %}</ul></div>
+  {% endif %}
+</div>
+
+<div class="col-lg-8">
+  {% if perms.talento.view_contrato %}
+  <div class="card mb-3"><div class="card-header fw-semibold d-flex justify-content-between">Contratos y vinculación
+    {% if perms.talento.add_contrato %}<a href="{% url 'talento:contrato_crear' %}{{ nxt }}&salario={{ e.salario }}&tipo={{ e.tipo_contrato }}" class="small">+ Agregar</a>{% endif %}</div>
+  <div class="table-responsive"><table class="table table-sm mb-0 small"><thead><tr><th>Número</th><th>Tipo</th><th>Cargo</th><th class="text-end">Salario</th><th>Inicio</th><th>Fin</th><th>Estado</th><th></th></tr></thead>
+  {% for c in contratos %}<tr><td>{{ c.numero }}</td><td>{{ c.get_tipo_display }}</td><td>{{ c.cargo|default:"—" }}</td><td class="text-end">{{ c.salario|moneda }}</td>
+    <td>{{ c.fecha_inicio|date:"d/m/Y" }}</td><td>{{ c.fecha_fin|date:"d/m/Y"|default:"—" }}{% if c.dias_para_vencer is not None and c.dias_para_vencer <= 45 %} <span class="badge text-bg-warning">{{ c.dias_para_vencer }} d</span>{% endif %}</td>
+    <td>{{ c.get_estado_display }}</td><td class="text-end">{% if c.archivo %}<a href="{{ c.archivo.url }}" target="_blank"><i class="bi bi-paperclip"></i></a>{% endif %}
+    {% if perms.talento.change_contrato %}<a href="{% url 'talento:contrato_editar' c.pk %}?next={{ request.path }}"><i class="bi bi-pencil"></i></a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="text-muted">Sin contratos registrados.</td></tr>{% endfor %}</table></div></div>
+  {% endif %}
+
+  {% if perms.talento.view_ausencia %}
+  <div class="card mb-3"><div class="card-header fw-semibold d-flex justify-content-between">Vacaciones, incapacidades y licencias
+    {% if perms.talento.add_ausencia and e.activo %}<a href="{% url 'talento:ausencia_crear' %}{{ nxt }}" class="small">+ Registrar</a>{% endif %}</div>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0 small"><thead><tr><th>Tipo</th><th>Desde</th><th>Hasta</th><th class="text-end">Días</th><th class="text-end">Recobro</th><th>Estado</th></tr></thead>
+  {% for a in ausencias %}<tr class="fila-click" onclick="location='{% url 'talento:ausencia' a.pk %}'"><td>{{ a.get_tipo_display }}</td><td>{{ a.fecha_inicio|date:"d/m/Y" }}</td><td>{{ a.fecha_fin|date:"d/m/Y" }}</td>
+    <td class="text-end">{{ a.dias|numero }}{% if a.tipo == "VACACIONES" %} ({{ a.dias_habiles|numero }} háb.){% endif %}</td><td class="text-end">{% if a.valor_entidad %}{{ a.valor_entidad|moneda }}{% endif %}</td><td>{{ a.estado|estado:a.get_estado_display }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Sin registros.</td></tr>{% endfor %}</table></div></div>
+  {% endif %}
+
+  {% if perms.talento.view_estudio %}
+  <div class="row g-3 mb-3">
+    <div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold d-flex justify-content-between">Formación académica
+      {% if perms.talento.add_estudio %}<a href="{% url 'talento:estudio_crear' %}{{ nxt }}" class="small">+ Agregar</a>{% endif %}</div>
+    <ul class="list-group list-group-flush small">{% for s in estudios %}<li class="list-group-item">{% if perms.talento.change_estudio %}<a href="{% url 'talento:estudio_editar' s.pk %}?next={{ request.path }}">{{ s.titulo }}</a>{% else %}{{ s.titulo }}{% endif %}
+      · {{ s.institucion }} · {{ s.get_nivel_display }} {{ s.fecha_grado|date:"Y" }} {% if s.soporte %}<a href="{{ s.soporte.url }}" target="_blank"><i class="bi bi-paperclip"></i></a>{% endif %}</li>
+    {% empty %}<li class="list-group-item text-muted">Sin registros.</li>{% endfor %}</ul></div></div>
+    <div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold d-flex justify-content-between">Experiencia laboral
+      {% if perms.talento.add_experiencia %}<a href="{% url 'talento:experiencia_crear' %}{{ nxt }}" class="small">+ Agregar</a>{% endif %}</div>
+    <ul class="list-group list-group-flush small">{% for x in experiencias %}<li class="list-group-item">{% if perms.talento.change_experiencia %}<a href="{% url 'talento:experiencia_editar' x.pk %}?next={{ request.path }}">{{ x.cargo }}</a>{% else %}{{ x.cargo }}{% endif %}
+      · {{ x.entidad }} · {{ x.meses }} meses {% if x.soporte %}<a href="{{ x.soporte.url }}" target="_blank"><i class="bi bi-paperclip"></i></a>{% endif %}</li>
+    {% empty %}<li class="list-group-item text-muted">Sin registros.</li>{% endfor %}</ul></div></div>
+  </div>
+  {% endif %}
+
+  {% if perms.talento.view_documentoempleado %}
+  <div class="card mb-3"><div class="card-header fw-semibold d-flex justify-content-between">Documentos
+    {% if perms.talento.add_documentoempleado %}<a href="{% url 'talento:documentoempleado_crear' %}{{ nxt }}" class="small">+ Agregar</a>{% endif %}</div>
+  <ul class="list-group list-group-flush small">{% for d in documentos %}<li class="list-group-item">{% if d.archivo %}<a href="{{ d.archivo.url }}" target="_blank"><i class="bi bi-paperclip"></i> {{ d }}</a>{% else %}{{ d }}{% endif %}
+    {% if d.fecha_vencimiento %}· vence {{ d.fecha_vencimiento|date:"d/m/Y" }}{% if d.fecha_vencimiento < hoy %} <span class="badge text-bg-danger">vencido</span>{% endif %}{% endif %}
+    {% if perms.talento.change_documentoempleado %}<a href="{% url 'talento:documentoempleado_editar' d.pk %}?next={{ request.path }}" class="ms-1"><i class="bi bi-pencil"></i></a>{% endif %}</li>
+  {% empty %}<li class="list-group-item text-muted">Sin documentos.</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  {% if perms.talento.view_examenmedico %}
+  <div class="card mb-3"><div class="card-header fw-semibold d-flex justify-content-between">Seguridad y salud en el trabajo
+    <span class="small">{% if perms.talento.add_examenmedico %}<a href="{% url 'talento:examenmedico_crear' %}{{ nxt }}">+ Examen</a>{% endif %}
+    {% if perms.talento.add_eventosst %} · <a href="{% url 'talento:eventosst_crear' %}{{ nxt }}">+ Accidente/incidente</a>{% endif %}
+    {% if perms.talento.add_entregadotacion %} · <a href="{% url 'talento:entregadotacion_crear' %}{{ nxt }}">+ Dotación/EPP</a>{% endif %}</span></div>
+  <ul class="list-group list-group-flush small">
+    {% for x in examenes %}<li class="list-group-item"><i class="bi bi-clipboard2-pulse"></i> Examen {{ x.get_tipo_display|lower }} {{ x.fecha|date:"d/m/Y" }}: <b>{{ x.get_concepto_display }}</b>{% if x.restricciones %} · {{ x.restricciones|truncatechars:80 }}{% endif %}{% if x.proximo %} · próximo {{ x.proximo|date:"d/m/Y" }}{% endif %}</li>{% endfor %}
+    {% for ev in eventos %}<li class="list-group-item"><i class="bi bi-exclamation-triangle text-danger"></i> {{ ev.get_tipo_display }} {{ ev.fecha|date:"d/m/Y" }} · {{ ev.get_gravedad_display }} · {{ ev.dias_incapacidad }} días{% if not ev.fecha_reporte_arl and ev.tipo == "ACCIDENTE" %} <span class="badge text-bg-danger">sin FURAT</span>{% endif %}</li>{% endfor %}
+    {% for d in dotaciones %}<li class="list-group-item"><i class="bi bi-bag"></i> {{ d.get_tipo_display }} {{ d.fecha|date:"d/m/Y" }}: {{ d.elementos|truncatechars:90 }}</li>{% endfor %}
+    {% if not examenes and not eventos and not dotaciones %}<li class="list-group-item text-muted">Sin registros.</li>{% endif %}
+  </ul></div>
+  {% endif %}
+
+  <div class="row g-3 mb-3">
+    {% if perms.talento.view_participacion %}
+    <div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold d-flex justify-content-between">Capacitación y bienestar
+      {% if perms.talento.add_participacion %}<a href="{% url 'talento:participacion_crear' %}{{ nxt }}" class="small">+ Inscribir</a>{% endif %}</div>
+    <ul class="list-group list-group-flush small">{% for p in participaciones %}<li class="list-group-item">{{ p.actividad.nombre }} · {{ p.actividad.fecha|date:"d/m/Y" }} · {{ p.actividad.horas|numero:1 }} h {% if not p.asistio %}<span class="badge text-bg-secondary">no asistió</span>{% endif %}</li>
+    {% empty %}<li class="list-group-item text-muted">Sin registros.</li>{% endfor %}</ul></div></div>
+    {% endif %}
+    {% if perms.talento.view_evaluacion %}
+    <div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold d-flex justify-content-between">Evaluación del desempeño
+      {% if perms.talento.add_evaluacion %}<a href="{% url 'talento:evaluacion_crear' %}{{ nxt }}" class="small">+ Evaluar</a>{% endif %}</div>
+    <ul class="list-group list-group-flush small">{% for v in evaluaciones %}<li class="list-group-item">{{ v.periodo }} · {{ v.get_tipo_display }} · <b>{{ v.calificacion|numero:2 }}</b> {{ v.nivel }}</li>
+    {% empty %}<li class="list-group-item text-muted">Sin evaluaciones.</li>{% endfor %}</ul></div></div>
+    {% endif %}
+  </div>
+
+  {% if perms.talento.view_procesodisciplinario %}
+  <div class="card mb-3"><div class="card-header fw-semibold d-flex justify-content-between">Procesos disciplinarios
+    {% if perms.talento.add_procesodisciplinario %}<a href="{% url 'talento:procesodisciplinario_crear' %}{{ nxt }}" class="small">+ Abrir</a>{% endif %}</div>
+  <ul class="list-group list-group-flush small">{% for p in procesos %}<li class="list-group-item">{% if perms.talento.change_procesodisciplinario %}<a href="{% url 'talento:procesodisciplinario_editar' p.pk %}?next={{ request.path }}">{{ p }}</a>{% else %}{{ p }}{% endif %} · {{ p.fecha_apertura|date:"d/m/Y" }} · {{ p.get_tipo_falta_display }} · {{ p.get_estado_display }}{% if p.sancion != "NINGUNA" %} · {{ p.get_sancion_display }}{% endif %}</li>
+  {% empty %}<li class="list-group-item text-muted">Sin procesos.</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  {% if perms.nomina.view_liquidacion %}
+  <div class="card"><div class="card-header fw-semibold">Últimas nóminas</div>
+  <div class="table-responsive"><table class="table table-sm mb-0 small"><thead><tr><th>Periodo</th><th class="text-end">Días</th><th class="text-end">Devengado</th><th class="text-end">Deducido</th><th class="text-end">Neto</th><th></th></tr></thead>
+  {% for l in liquidaciones %}<tr><td>{{ l.periodo }}</td><td class="text-end">{{ l.dias|numero }}</td><td class="text-end">{{ l.devengado|moneda }}</td><td class="text-end">{{ l.deducido|moneda }}</td><td class="text-end">{{ l.neto|moneda }}</td>
+    <td class="text-end"><a href="{% url 'nomina:desprendible' l.pk %}"><i class="bi bi-receipt"></i></a></td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Sin liquidaciones.</td></tr>{% endfor %}</table></div></div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}

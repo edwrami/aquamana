@@ -44,6 +44,8 @@ class Command(BaseCommand):
                 call_command("cargar_demo", sin_demo=True)
 
         self.completar_rol_administrador()
+        self.completar_rol_talento()
+        self.completar_rol_recoleccion()
         from core.licencia import actualizar_desde_nube
         actualizar_desde_nube()
         call_command("sincronizar_archivos")
@@ -60,6 +62,23 @@ class Command(BaseCommand):
         grupo = Group.objects.filter(name=ROL_ADMINISTRADOR).first()
         if grupo:
             grupo.permissions.add(*Permission.objects.filter(content_type__app_label__in=APPS + ["auth", "sincronizacion"]))
+
+    def completar_rol_talento(self):
+        """Instalaciones anteriores al módulo de talento humano: el rol de nómina recibe sus permisos una sola vez
+        (mientras el rol conserve al menos un permiso de talento humano, no se modifica)."""
+        from django.contrib.auth.models import Group, Permission
+
+        grupo = Group.objects.filter(name="Talento humano y nómina").first()
+        if grupo and not grupo.permissions.filter(content_type__app_label="talento").exists():
+            grupo.permissions.add(*Permission.objects.filter(content_type__app_label="talento"))
+
+    def completar_rol_recoleccion(self):
+        """Instalaciones anteriores al módulo de recolección: crea su rol una sola vez."""
+        from django.contrib.auth.models import Group, Permission
+
+        grupo, creado = Group.objects.get_or_create(name="Recolección (camiones y ciudadanos)")
+        if creado:
+            grupo.permissions.add(*Permission.objects.filter(content_type__app_label="recoleccion"))
 
     def respaldo(self):
         hoy = datetime.date.today().strftime("%Y-%m-%d")

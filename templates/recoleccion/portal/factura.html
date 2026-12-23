@@ -1,0 +1,18 @@
+{% extends "recoleccion/base.html" %}{% load siaa %}
+{% block titulo %}Factura {{ f.numero }} · Recolectores Aquamaná{% endblock %}
+{% block contenido %}
+<div class="container my-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+    <a href="{% url 'recoleccion:cuenta' f.suscriptor_id %}" class="small">&larr; Cuenta {{ f.suscriptor.codigo }}</a>
+    <div class="d-flex gap-2">
+      <button onclick="window.print()" class="btn btn-sm btn-primary"><i class="bi bi-printer"></i> Imprimir o guardar en PDF</button>
+      <a href="{% url 'recoleccion:pqrs' %}?factura={{ f.pk }}" class="btn btn-sm btn-outline-primary">Reclamar esta factura</a>
+    </div>
+  </div>
+  {% if f.estado == 'ANULADA' %}<div class="alert alert-dark">Factura anulada.</div>{% endif %}
+  {% if f.vencida %}<div class="alert alert-danger py-2">Esta factura está vencida desde el {{ f.fecha_vencimiento|date:"d/m/Y" }} ({{ f.dias_mora }} días). Saldo: {{ f.saldo|moneda }}.</div>
+  {% elif f.saldo > 0 %}<div class="alert alert-warning py-2">Saldo pendiente: {{ f.saldo|moneda }}. Pague antes del {{ f.fecha_vencimiento|date:"d/m/Y" }}.</div>
+  {% elif f.estado == 'PAGADA' %}<div class="alert alert-success py-2">Factura pagada. ¡Gracias!</div>{% endif %}
+  <div class="table-responsive">{% include "facturacion/_documento.html" %}</div>
+</div>
+{% endblock %}

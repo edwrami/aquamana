@@ -16,6 +16,7 @@
       <div><strong>Dirección de notificación:</strong> {{ p.direccion|default:"—" }}</div>
       {% if p.suscriptor %}<div><strong>Suscriptor:</strong> <a href="{% url 'suscriptores:detalle' p.suscriptor.pk %}">{{ p.suscriptor }}</a></div>{% endif %}
       {% if p.factura %}<div><strong>Factura reclamada:</strong> <a href="{% url 'facturacion:detalle' p.factura.pk %}">{{ p.factura }}</a></div>{% endif %}
+      {% if p.solicitud_app %}<div><strong>Radicada desde la app de recolección</strong> por {{ p.solicitud_app.usuario.get_full_name }}{% if p.solicitud_app.adjunto %} · <a href="{{ p.solicitud_app.adjunto.url }}" target="_blank"><i class="bi bi-paperclip"></i> Adjunto</a>{% endif %}</div>{% endif %}
       <div><strong>Responsable:</strong> {{ p.responsable|default:"Sin asignar" }}</div>
       <div><strong>Fecha límite:</strong> {{ p.fecha_vencimiento|date:"d/m/Y" }}{% if p.dias_restantes is not None %} ({{ p.dias_restantes }} días){% endif %}</div>
       <hr><div class="fw-semibold">Descripción</div><div>{{ p.descripcion|linebreaksbr }}</div>

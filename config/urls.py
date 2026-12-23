@@ -4,6 +4,7 @@ from django.urls import include, path
 
 from core import respaldos
 from core.ayuda import ayuda
+from core.ayuda import pantalla as ayuda_pantalla
 from core.licencia import pagina as licencia
 from core.respaldo_usuario import automatico as respaldo_automatico
 from core.respaldo_usuario import mi_respaldo
@@ -37,6 +38,8 @@ urlpatterns = [
     path("aseo/", include("aseo.urls")),
     path("documental/", include("documental.urls")),
     path("nomina/", include("nomina.urls")),
+    path("talento/", include("talento.urls")),
+    path("recoleccion/", include("recoleccion.urls")),
     path("coactivo/", include("coactivo.urls")),
     path("tributos/", include("tributos.urls")),
     path("planeacion/", include("planeacion.urls")),
@@ -48,6 +51,7 @@ urlpatterns = [
     path("api/", include("lecturas.api_urls")),
     path("archivos/<path:ruta>", archivo, name="archivo"),
     path("ayuda/", ayuda, name="ayuda"),
+    path("ayuda/pantalla/", ayuda_pantalla, name="ayuda_pantalla"),
     path("licencia/", licencia, name="licencia"),
     path("sistema/respaldos/", respaldos.panel, name="respaldos"),
     path("sistema/respaldos/cargar/", respaldos.restaurar, name="respaldo_restaurar"),

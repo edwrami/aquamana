@@ -1,21 +1,38 @@
 {% extends "base.html" %}
 {% block contenido %}
-<div class="d-flex justify-content-between align-items-center mb-2"><h4 class="mb-0">{{ ent.nombre }}</h4><a href="{% url 'migracion:inicio' %}" class="btn btn-sm btn-outline-secondary">Volver</a></div>
-<p class="small text-muted">Archivo {{ m.nombre_archivo }} · {{ m.filas }} filas · estado <b>{{ m.get_estado_display }}</b> · huella {{ m.huella|truncatechars:16 }}</p>
-<div class="small mb-2">{% for k, v in conteo.items %}{% if v %}<span class="badge text-bg-{% if k == 'ERROR' %}danger{% elif k == 'NO_IMPORTADA' %}warning{% else %}success{% endif %} me-1">{{ k }}: {{ v }}</span>{% endif %}{% endfor %}</div>
+<div class="d-flex justify-content-between align-items-center mb-2"><h4 class="mb-0">{{ ent.nombre }}</h4>
+  <div class="d-flex gap-2">{% if m.lote %}<a href="{% url 'migracion:lote' m.lote.pk %}" class="btn btn-sm btn-outline-primary">Volver al lote</a>{% endif %}
+  <a href="{% url 'migracion:inicio' %}" class="btn btn-sm btn-outline-secondary">Volver</a></div></div>
+<p class="small text-muted">Archivo {{ m.nombre_archivo }}{% if m.hoja %} · hoja {{ m.hoja }}{% endif %} · {{ m.filas }} filas (títulos en la fila {{ m.fila_titulos }}{% if m.descartadas %}; {{ m.descartadas }} filas de totales o títulos descartadas{% endif %}) · {{ m.dependencia|default:"Toda la entidad" }} · estado <b>{{ m.get_estado_display }}</b> · huella {{ m.huella|truncatechars:16 }}</p>
+<div class="small mb-2">{% for k, v in conteo.items %}{% if v %}<span class="badge text-bg-{% if k == 'ERROR' %}danger{% elif k == 'NO_IMPORTADA' or k == 'SIN_CAMBIOS' %}warning{% else %}success{% endif %} me-1">{{ k }}: {{ v }}</span>{% endif %}{% endfor %}</div>
+<div class="row g-3"><div class="col-lg-8">
+{% include "migracion/_avance.html" %}
+{% if previos %}<div class="alert alert-danger py-2 small"><b>Antes de importar este archivo</b> debe migrar: {{ previos|join:", " }}.</div>{% endif %}
+{% for a in avisos %}<div class="alert alert-warning py-2 small mb-2"><i class="bi bi-lightbulb"></i> {{ a }}</div>{% endfor %}
 <form method="post">{% csrf_token %}
-<div class="card card-body mb-3"><h6>2. ¿En qué columna del archivo está cada dato?</h6><div class="row g-2">
-{% for c in campos %}<div class="col-md-4"><label class="small fw-semibold">{{ c.etiqueta }}{% if c.requerido %} <span class="text-danger">*</span>{% endif %}</label>
-<select name="c_{{ c.clave }}" class="form-select form-select-sm"><option value="">— no está en el archivo —</option>{% for col in m.columnas %}<option value="{{ col }}" {% for k, v in m.mapeo.items %}{% if k == c.clave and v == col %}selected{% endif %}{% endfor %}>{{ col }}</option>{% endfor %}</select></div>{% endfor %}</div></div>
+{% if m.estado != 'IMPORTADO' %}<div class="card card-body mb-3 py-2"><div class="row g-2 align-items-end"><div class="col-md-8">
+  <label class="small fw-semibold">Este archivo contiene</label><select name="entidad" class="form-select form-select-sm">{% for k, e in opciones %}<option value="{{ k }}" {% if k == m.entidad %}selected{% endif %}>{{ e.nombre }}</option>{% endfor %}</select></div>
+  <div class="col-md-4"><button name="accion" value="tipo" class="btn btn-sm btn-outline-secondary w-100">Cambiar tipo</button></div></div></div>{% endif %}
+<div class="card card-body mb-3"><h6>1. ¿En qué columna del archivo está cada dato?</h6>
+  <p class="small text-muted mb-2">SIAA ya relacionó lo que reconoció. Los datos con <span class="text-danger">*</span> son obligatorios.{% if faltan %} <b class="text-danger">Falta relacionar: {{ faltan|join:", " }}.</b>{% endif %}</p>
+  <div class="row g-2">
+  {% for c in campos %}<div class="col-md-4"><label class="small fw-semibold">{{ c.etiqueta }}{% if c.requerido %} <span class="text-danger">*</span>{% endif %}</label>
+    <select name="c_{{ c.clave }}" class="form-select form-select-sm {% if c.requerido and not c.seleccion %}is-invalid{% endif %}"><option value="">— no está en el archivo —</option>
+    {% for valor, texto in columnas %}<option value="{{ valor }}" {% if valor == c.seleccion %}selected{% endif %}>{{ texto }}</option>{% endfor %}</select></div>{% endfor %}
+  </div></div>
 <div class="card mb-3 table-responsive"><table class="table table-sm mb-0 small"><thead><tr><th>Fila</th>{% for col in m.columnas %}<th>{{ col }}</th>{% endfor %}</tr></thead>
 {% for f in muestra %}<tr><td>{{ f.numero }}</td>{% for col in m.columnas %}<td>{% for k, v in f.datos.items %}{% if k == col %}{{ v|truncatechars:30 }}{% endif %}{% endfor %}</td>{% endfor %}</tr>{% endfor %}</table></div>
-{% if m.estado != 'IMPORTADO' %}<div class="card card-body mb-3"><h6>3. Validar y 4. Importar</h6>
-<div class="form-check"><input class="form-check-input" type="radio" name="modo" value="todo" checked> <label class="small">Todo o nada: si una fila tiene error no se importa ninguna (recomendado)</label></div>
-<div class="form-check mb-2"><input class="form-check-input" type="radio" name="modo" value="parcial"> <label class="small">Importar las filas correctas y dejar las de error para corregirlas después</label></div>
-<div class="d-flex gap-2"><button name="accion" value="guardar" class="btn btn-outline-secondary btn-sm">Guardar relación de columnas</button>
+{% if m.estado != 'IMPORTADO' %}<div class="card card-body mb-3"><h6>2. Validar y 3. Importar</h6>
+<div class="form-check"><input class="form-check-input" type="radio" name="modo" value="todo" id="mtodo" checked> <label class="small" for="mtodo">Todo o nada: si una fila tiene error no se importa ninguna (recomendado)</label></div>
+<div class="form-check mb-2"><input class="form-check-input" type="radio" name="modo" value="parcial" id="mparcial"> <label class="small" for="mparcial">Importar las filas correctas y dejar las de error para corregirlas después</label></div>
+<div class="d-flex flex-wrap gap-2"><button name="accion" value="guardar" class="btn btn-outline-secondary btn-sm">Guardar relación de columnas</button>
 <button name="accion" value="validar" class="btn btn-primary btn-sm"><i class="bi bi-check2-square"></i> Validar (no guarda)</button>
-<button name="accion" value="importar" class="btn btn-success btn-sm" onclick="return confirm('¿Importar los datos a SIAA?')"><i class="bi bi-database-add"></i> Importar</button></div></div>{% endif %}
+<button name="accion" value="importar" class="btn btn-success btn-sm" onclick="return confirm('¿Importar los datos a SIAA?')"><i class="bi bi-database-add"></i> Importar</button></div>
+{% if m.estado == 'CARGADO' %}<div class="form-text">Recomendado: primero «Validar» para ver los errores sin guardar nada.</div>{% endif %}</div>{% endif %}
 </form>
-{% if con_error %}<h6>Filas con error <a href="{% url 'migracion:errores' m.pk %}" class="btn btn-sm btn-outline-danger ms-2">Descargar para corregir</a></h6>
-<div class="card"><table class="table table-sm mb-0 small"><thead><tr><th>Fila</th><th>Error</th></tr></thead>{% for f in con_error %}<tr><td>{{ f.numero }}</td><td>{{ f.error }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% if cuadre %}{% include "migracion/_cuadre.html" with c=cuadre %}{% endif %}
+{% if con_error %}<h6>Filas con error <a href="{% url 'migracion:errores' m.pk %}" class="btn btn-sm btn-outline-danger ms-2"><i class="bi bi-download"></i> Descargar para corregir (con el consejo)</a></h6>
+<div class="card"><table class="table table-sm mb-0 small"><thead><tr><th>Fila</th><th>Error</th><th>Cómo corregirlo</th></tr></thead>{% for f in con_error %}<tr><td>{{ f.numero }}</td><td>{{ f.error }}</td><td class="text-muted">{{ f.consejo }}</td></tr>{% endfor %}</table></div>{% endif %}
+</div>
+<div class="col-lg-4">{% include "migracion/_guia.html" %}</div></div>
 {% endblock %}

@@ -1,0 +1,16 @@
+{% extends "recoleccion/base.html" %}
+{% block titulo %}Publicaciones · Recolectores Aquamaná{% endblock %}
+{% block contenido %}
+<div class="container my-4" style="max-width:800px">
+  <h3>Publicaciones de la empresa</h3>
+  {% for n in novedades %}
+  <div class="card mb-3">
+    {% if n.imagen_url %}<img src="{{ n.imagen_url }}" class="card-img-top" alt="" style="max-height:420px;object-fit:cover" loading="lazy">
+    {% elif n.imagen %}<img src="{{ n.imagen.url }}" class="card-img-top" alt="" style="max-height:420px;object-fit:cover" loading="lazy">{% endif %}
+    <div class="card-body"><h5 class="card-title">📢 {{ n.titulo }}</h5>
+      <p class="card-text" style="white-space:pre-line">{{ n.mensaje }}</p>
+      <div class="small text-muted">{{ n.fecha_creacion|date:"d/m/Y H:i" }}</div></div>
+  </div>
+  {% empty %}<div class="alert alert-info">Aún no hay publicaciones.</div>{% endfor %}
+</div>
+{% endblock %}

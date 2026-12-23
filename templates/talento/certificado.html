@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<form method="get" class="card card-body mb-3 py-2 no-print"><div class="row g-2 align-items-end">
+  <div class="col-md-4">{{ form.dirigido.label_tag }}{{ form.dirigido }}</div>
+  <div class="col-md-3"><div class="form-check">{{ form.incluir_salario }} <label class="form-check-label" for="{{ form.incluir_salario.id_for_label }}">{{ form.incluir_salario.label }}</label></div></div>
+  <div class="col-md-3"><div class="form-check">{{ form.incluir_funciones }} <label class="form-check-label" for="{{ form.incluir_funciones.id_for_label }}">{{ form.incluir_funciones.label }}</label></div></div>
+  <div class="col-auto"><button class="btn btn-sm btn-primary">Generar</button></div></div></form>
+{% if datos %}
+<div class="card card-body" style="max-width:800px">
+  <div class="text-center"><b>{{ empresa.nombre }}</b><br>NIT {{ empresa.nit }}<br><span class="small">{{ empresa.direccion }} · {{ empresa.municipio }} ({{ empresa.departamento }}) · {{ empresa.telefono }}</span></div>
+  <h5 class="text-center mt-4">CERTIFICACIÓN LABORAL</h5>
+  <p class="mt-3">{{ empresa.municipio }}, {{ hoy|date:"j \d\e F \d\e Y" }}</p>
+  <p>{{ datos.dirigido }}</p>
+  <p class="mt-3" style="text-align:justify">La suscrita entidad certifica que <b>{{ e.tercero.nombre|upper }}</b>, identificado(a) con
+  {{ e.tercero.get_tipo_documento_display|lower }} número <b>{{ e.tercero.documento }}</b>,
+  {% if e.activo %}labora en esta entidad desde el {{ e.fecha_ingreso|date:"j \d\e F \d\e Y" }}{% else %}laboró en esta entidad desde el {{ e.fecha_ingreso|date:"j \d\e F \d\e Y" }} hasta el {{ e.fecha_retiro|date:"j \d\e F \d\e Y" }}{% endif %},
+  mediante {{ e.get_tipo_contrato_display|lower }}, desempeñando el cargo de <b>{{ e.cargo_planta.denominacion|default:e.cargo|upper }}</b>{% if datos.incluir_salario %},
+  con una asignación básica mensual de <b>{{ e.salario|moneda }}</b>{% endif %}.</p>
+  {% if datos.incluir_funciones and e.cargo_planta %}
+  <p class="mb-1">Funciones del cargo:</p><ol class="small">{% for f in e.cargo_planta.lista_funciones %}<li>{{ f }}</li>{% endfor %}</ol>
+  {% endif %}
+  {% if contratos|length > 1 %}<p class="small">Historia de vinculación: {% for c in contratos %}{{ c.get_tipo_display }} {{ c.numero }} del {{ c.fecha_inicio|date:"d/m/Y" }}{% if c.fecha_fin %} al {{ c.fecha_fin|date:"d/m/Y" }}{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
+  <p>Se expide a solicitud del interesado.</p>
+  <div class="mt-5 small">______________________________<br>Firma autorizada<br>Talento humano · {{ empresa.nombre }}</div>
+  <button onclick="window.print()" class="btn btn-sm btn-outline-secondary mt-3 no-print"><i class="bi bi-printer"></i> Imprimir</button>
+</div>
+{% endif %}
+{% endblock %}

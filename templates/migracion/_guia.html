@@ -1,0 +1,29 @@
+<div class="card mb-3 border-primary">
+  <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-signpost-split"></i> Guía de la migración</span>
+    <span class="small">{{ guia.hechos }} de {{ guia.total }} pasos importados</span>
+  </div>
+  <div class="card-body py-2">
+    <div class="progress mb-2" style="height:8px"><div class="progress-bar bg-success" style="width:{{ guia.avance }}%"></div></div>
+    {% if guia.siguiente %}
+      <div class="alert alert-info py-2 small mb-2"><b>Siguiente paso:</b> {{ guia.siguiente.nombre }} — {{ guia.siguiente.texto|lower }}.
+        {% if guia.siguiente.ultima %}<a href="{% url 'migracion:mapear' guia.siguiente.ultima.pk %}">Continuar</a>{% else %}Exporte ese listado de SIGAM y cárguelo abajo.{% endif %}</div>
+    {% elif guia.total %}
+      <div class="alert alert-success py-2 small mb-2"><b>Migración completa.</b> Compare los totales de cada carga con los de SIGAM antes de dejar de usar SIGAM.</div>
+    {% endif %}
+    <ol class="small mb-0 ps-3">
+    {% for p in guia.pasos %}
+      <li class="mb-1">
+        {% if p.estado == "IMPORTADO" %}<i class="bi bi-check-circle-fill text-success"></i>
+        {% elif p.estado == "CON_ERRORES" %}<i class="bi bi-exclamation-triangle-fill text-danger"></i>
+        {% elif p.estado == "VALIDADO" %}<i class="bi bi-check2 text-primary"></i>
+        {% elif p.estado == "CARGADO" %}<i class="bi bi-hourglass-split text-warning"></i>
+        {% else %}<i class="bi bi-circle text-muted"></i>{% endif %}
+        {% if p.ultima %}<a href="{% url 'migracion:mapear' p.ultima.pk %}">{{ p.nombre }}</a>{% else %}{{ p.nombre }}{% endif %}
+        <span class="text-muted">· {{ p.texto }}</span>
+        {% if p.previos %}<div class="text-danger">Antes debe migrar: {{ p.previos|join:", " }}.</div>{% endif %}
+      </li>
+    {% endfor %}
+    </ol>
+  </div>
+</div>

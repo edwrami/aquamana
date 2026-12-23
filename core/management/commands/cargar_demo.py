@@ -18,7 +18,7 @@ from contabilidad.puc import PUC_BASICO
 from core.models import Empresa
 
 APPS = ["core", "suscriptores", "tarifas", "lecturas", "facturacion", "recaudo", "cartera", "pqr",
-        "operaciones", "contabilidad", "almacen", "tesoreria", "presupuesto", "aseo", "documental", "nomina", "coactivo", "tributos",
+        "operaciones", "contabilidad", "almacen", "tesoreria", "presupuesto", "aseo", "documental", "nomina", "talento", "recoleccion", "coactivo", "tributos",
         "planeacion", "asistente", "dian", "migracion", "contratacion"]
 
 ROLES = {
@@ -36,12 +36,13 @@ ROLES = {
                               "operaciones.view_ordentrabajo", "contabilidad.view_tercero", "contabilidad.add_tercero",
                               "tesoreria.view_conceptoretencion", "presupuesto.view_registropresupuestal"],
     "Gestión documental y archivo": ["documental.*", "suscriptores.view_suscriptor", "pqr.view_pqr"],
-    "Talento humano y nómina": ["nomina.*", "contabilidad.view_tercero", "contabilidad.add_tercero",
+    "Talento humano y nómina": ["nomina.*", "talento.*", "contabilidad.view_tercero", "contabilidad.add_tercero",
                                 "contabilidad.change_tercero", "core.view_dependencia"],
     "Jurídica y cobro coactivo": ["coactivo.*", "contratacion.*", "presupuesto.view_*", "suscriptores.view_*", "facturacion.view_*", "cartera.view_*",
                                   "documental.view_*", "documental.add_radicado", "contabilidad.view_tercero"],
     "Hacienda y tributos": ["tributos.*", "contabilidad.view_tercero", "contabilidad.add_tercero",
                             "tesoreria.view_cuentabancaria", "coactivo.view_proceso"],
+    "Recolección (camiones y ciudadanos)": ["recoleccion.*", "core.view_dependencia"],
     "Planeación": ["planeacion.*", "presupuesto.view_*", "core.view_dependencia"],
     "Presupuesto": ["presupuesto.*", "contabilidad.view_tercero", "contabilidad.add_tercero",
                     "tesoreria.view_cuentaporpagar", "tesoreria.view_egreso"],

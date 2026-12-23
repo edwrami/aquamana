@@ -9,7 +9,7 @@ app_name = "nomina"
 empleados = Crud(Empleado, columnas=["tercero", "cargo", "dependencia", "area", "tipo_contrato", "salario",
                                      "fecha_ingreso", "activo"],
                  busqueda=["tercero__nombre", "tercero__documento", "cargo"], filtros=["area", "tipo_contrato", "activo"],
-                 eliminar=False, relacionados=["tercero", "dependencia"],
+                 eliminar=False, relacionados=["tercero", "dependencia"], detalle="talento:ficha",
                  descripcion="Primero cree el empleado como tercero (Contabilidad → Terceros) marcándolo como empleado.")
 conceptos = Crud(ConceptoNomina, columnas=["codigo", "nombre", "tipo", "salarial", "factor", "cuenta_debito",
                                            "cuenta_credito", "activo"],

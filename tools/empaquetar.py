@@ -33,6 +33,11 @@ def main():
     if a.reusar:
         with zipfile.ZipFile(a.reusar) as z:
             z.extractall(build, [n for n in z.namelist() if n.startswith("SIAA/python/")])
+        # agrega solo lo que falte de requirements.txt (librerías nuevas desde el paquete anterior)
+        import os
+        os.environ["PYTHONNOUSERSITE"] = "1"
+        subprocess.run([str(siaa / "python" / "python.exe"), "-m", "pip", "install", "-q", "--no-warn-script-location",
+                        "-r", str(RAIZ / "requirements.txt")], check=True)
     else:
         (siaa / "python").mkdir(parents=True)
         zipfile.ZipFile(a.python).extractall(siaa / "python")
@@ -47,7 +52,7 @@ def main():
     # solo los archivos versionados en git: nunca viajan claves, bases de datos ni archivos locales
     archivos = subprocess.run(["git", "ls-files"], cwd=RAIZ, capture_output=True, text=True, check=True).stdout.split("\n")
     for f in filter(None, archivos):
-        if f.startswith(("app_android/", "tools/")):
+        if f.startswith(("app_android/", "app_recoleccion/", "tools/")):
             continue
         destino = siaa / "app" / f
         destino.parent.mkdir(parents=True, exist_ok=True)

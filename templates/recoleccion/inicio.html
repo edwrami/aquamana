@@ -1,0 +1,11 @@
+{% extends "recoleccion/base.html" %}
+{% block contenido %}
+<div class="container mt-5">
+  <h1 class="display-5">Bienvenido al sistema de recolección</h1>
+  <p class="lead">Sigue en tiempo real la ubicación de los camiones de basura.</p>
+  <hr class="my-4">
+  <p><a href="{% url 'recoleccion:ingresar' %}">Inicia sesión</a> con tu número de documento (ciudadanos, conductores y empleados)
+  o <a href="{% url 'recoleccion:registro' %}">regístrate</a> para ver el camión y recibir avisos cuando esté cerca.</p>
+  {% if app_android %}<a href="{% url 'recoleccion:descargar_app' %}" data-solo-android class="btn btn-success btn-lg"><i>⬇</i> Descargar app para Android</a>{% endif %}
+</div>
+{% endblock %}

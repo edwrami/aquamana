@@ -1,0 +1,17 @@
+{% extends "recoleccion/base.html" %}
+{% block contenido %}
+<div class="container mt-5">
+  <h2>Mi perfil</h2>
+  <ul class="list-group">
+    <li class="list-group-item"><strong>Documento:</strong> {{ p.documento|default:user.username }}</li>
+    <li class="list-group-item"><strong>Nombre:</strong> {{ user.get_full_name }}</li>
+    {% if p %}
+    <li class="list-group-item"><strong>Dirección:</strong> {{ p.direccion }}</li>
+    <li class="list-group-item"><strong>Barrio:</strong> {{ p.barrio }}</li>
+    <li class="list-group-item"><strong>Municipio:</strong> {{ p.municipio }}</li>
+    <li class="list-group-item"><strong>Teléfono:</strong> {{ p.telefono }}</li>
+    <li class="list-group-item"><strong>Tipo:</strong> {{ p.get_tipo_display }}</li>
+    {% endif %}
+  </ul>
+</div>
+{% endblock %}

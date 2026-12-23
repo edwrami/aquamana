@@ -1,0 +1,23 @@
+{% extends "recoleccion/base.html" %}
+{% block titulo %}{{ q.radicado }} · Recolectores Aquamaná{% endblock %}
+{% block contenido %}
+<div class="container my-4" style="max-width:800px">
+  <a href="{% url 'recoleccion:pqrs' %}" class="small">&larr; Mis solicitudes</a>
+  <h3 class="mt-1">{{ q.radicado }} <span class="badge text-bg-{% if q.estado == 'RESPONDIDA' or q.estado == 'CERRADA' %}success{% else %}warning{% endif %} fs-6">{{ q.get_estado_display }}</span></h3>
+  <div class="small text-muted mb-3">{{ q.get_tipo_display }} · {{ q.get_causal_display }} · radicada {{ q.fecha_radicacion|date:"d/m/Y H:i" }}</div>
+  <div class="card mb-3"><div class="card-body">
+    {% if q.suscriptor %}<div class="small"><strong>Cuenta:</strong> {{ q.suscriptor.codigo }} · {{ q.suscriptor.direccion }}</div>{% endif %}
+    {% if q.factura %}<div class="small"><strong>Factura:</strong> {{ q.factura.numero }} · {{ q.factura.periodo.nombre }}</div>{% endif %}
+    <div class="mt-2" style="white-space:pre-line">{{ q.descripcion }}</div>
+    {% if sol.adjunto %}<div class="mt-2"><a href="{% url 'recoleccion:pqr_adjunto' q.pk %}" target="_blank"><i class="bi bi-paperclip"></i> Archivo adjunto</a></div>{% endif %}
+  </div></div>
+  {% if q.respuesta and not q.abierta %}
+  <div class="card border-success"><div class="card-header bg-success text-white">Respuesta de la empresa{% if q.fecha_respuesta %} · {{ q.fecha_respuesta|date:"d/m/Y" }}{% endif %}</div>
+    <div class="card-body">{% if q.decision %}<div class="small mb-2"><strong>Decisión:</strong> {{ q.get_decision_display }}</div>{% endif %}
+      <div style="white-space:pre-line">{{ q.respuesta }}</div>
+      <div class="small text-muted mt-3">Si no está de acuerdo, puede presentar recurso de reposición y apelación dentro de los cinco días hábiles siguientes (Ley 142 de 1994).</div></div></div>
+  {% else %}
+  <div class="alert alert-info">Su solicitud está {{ q.get_estado_display|lower }}. La respuesta llega a más tardar el <strong>{{ q.fecha_vencimiento|date:"d/m/Y" }}</strong>.</div>
+  {% endif %}
+</div>
+{% endblock %}

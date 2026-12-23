@@ -1,0 +1,11 @@
+from django.apps import AppConfig
+
+
+class RecoleccionConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "recoleccion"
+    verbose_name = "Recolección (camiones y ciudadanos)"
+
+    def ready(self):
+        from . import avisos
+        avisos.conectar()

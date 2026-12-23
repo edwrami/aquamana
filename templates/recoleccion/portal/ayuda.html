@@ -1,0 +1,37 @@
+{% extends "recoleccion/base.html" %}
+{% block titulo %}Ayuda · Recolectores Aquamaná{% endblock %}
+{% block contenido %}
+<div class="container my-4" style="max-width:820px">
+  <h3>¿Cómo funciona?</h3>
+  <div class="accordion" id="faq">
+    <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#a1">Quiero que me avise cuando el camión esté cerca</button></h2>
+      <div id="a1" class="accordion-collapse collapse show" data-bs-parent="#faq"><div class="accordion-body small"><ol>
+        <li>Inicie sesión (o regístrese con su número de documento).</li>
+        <li>Abra el <b>Mapa</b> y active <b>«Recibir notificaciones cuando el camión esté cerca»</b>.</li>
+        <li>Cuando el celular pregunte, toque <b>Permitir</b> las notificaciones y la ubicación.</li></ol>
+        Le avisamos cuando el camión está a 120, 80, 40 y 20 metros. Si no le llegan: revise que las notificaciones estén permitidas para esta app en los ajustes del celular y que no esté en modo de ahorro de batería extremo.</div></div></div>
+    <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a2">Instalar la app en el celular</button></h2>
+      <div id="a2" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body small">
+        <p><b>Android:</b> {% if app_android %}<a href="{% url 'recoleccion:descargar_app' %}">descargue la app</a>, ábrala y, si el celular lo pide, permita «instalar apps de este origen».{% else %}en el mapa toque «Instalar app».{% endif %}</p>
+        <p class="mb-0"><b>iPhone:</b> abra esta página en <b>Safari</b>, toque <b>Compartir</b> y luego <b>«Agregar a inicio»</b>. Abra la app desde ese ícono para recibir los avisos (iOS 16.4 o más reciente).</p></div></div></div>
+    <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a3">Ver mis facturas, consumos y pagos</button></h2>
+      <div id="a3" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body small">
+        En <b>Mi cuenta</b> vincule su cuenta de servicios con el <b>código de cuenta</b> que aparece en la factura y el <b>documento del titular</b>. Desde ese momento ve sus facturas, el historial de consumo y los pagos, y le llega un aviso cada vez que sale una factura nueva. Si no tiene el código, pídalo en la oficina.</div></div></div>
+    <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a4">Hacer una petición, queja o reclamo (PQRS)</button></h2>
+      <div id="a4" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body small">
+        En <b>PQRS</b> escoja el tipo y el motivo, describa lo que pasa y, si quiere, adjunte una foto o un documento. Recibe el número de radicado al instante y la fecha máxima de respuesta. Cuando la empresa responda le llega un aviso. Para reclamar una factura, ábrala y toque <b>«Reclamar esta factura»</b>.</div></div></div>
+    <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a5">¿Cuándo pasa el camión por mi barrio?</button></h2>
+      <div id="a5" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body small">
+        En <b>Horarios</b> están los días y horas de cada ruta; la de su barrio aparece primero. En el mapa ve en tiempo real dónde va el camión.</div></div></div>
+    <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a6">Soy conductor o empleado de la empresa</button></h2>
+      <div id="a6" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body small"><ol>
+        <li>En la app Android escoja <b>«Soy conductor o empleado»</b> e ingrese con el documento y la clave que le dio la empresa.</li>
+        <li>Toque <b>«Iniciar recorrido»</b> y permita la ubicación <b>«todo el tiempo» o «mientras se usa»</b> y las notificaciones.</li>
+        <li>Si el celular pide <b>quitar la optimización de batería</b>, acepte: así el envío no se detiene.</li></ol>
+        Puede bloquear el celular o cerrar la app: el envío sigue y verá una notificación fija. Si se reinicia el celular, abra la app y toque «Iniciar recorrido». Si dice que la sesión se cerró, pida a la empresa que revise su usuario (pudo cambiarle la clave o el camión).</div></div></div>
+    <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a7">Olvidé mi contraseña</button></h2>
+      <div id="a7" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body small">
+        Comuníquese con la empresa: le asignarán una clave nueva para que pueda ingresar.</div></div></div>
+  </div>
+</div>
+{% endblock %}

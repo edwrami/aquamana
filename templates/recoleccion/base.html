@@ -1,0 +1,78 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="origin">
+  <meta name="theme-color" content="#212529">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Aquamaná">
+  <title>{% block titulo %}Recolectores Aquamaná{% endblock %}</title>
+  <link rel="manifest" href="{% url 'manifest_raiz' %}">
+  <link rel="icon" type="image/png" href="{% static 'recoleccion/logoaquamana.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'recoleccion/logoaquamana.png' %}">
+  <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+  <style>.factura-doc{background:#fff;max-width:900px;margin:auto;padding:1.5rem}@media print{.no-print,nav,.encabezado{display:none!important}}</style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="container-fluid p-0 encabezado"><img src="{% static 'recoleccion/encabezadoaquamana.png' %}" alt="Aquamaná" class="img-fluid w-100"></div>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+      <a class="navbar-brand" href="{% url 'recoleccion:inicio' %}"><img src="{% static 'recoleccion/logoaquamana.png' %}" alt="" height="40" class="d-inline-block align-top"> Recolectores Aquamaná</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+      <div class="collapse navbar-collapse" id="nav">
+        <ul class="navbar-nav ms-auto">
+          {% if user.is_authenticated %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:mapa' %}"><i class="bi bi-geo-alt"></i> Mapa</a></li>
+            {% if user.recoleccion.tipo == "EMPLEADO" %}<li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:empleado' %}"><i class="bi bi-broadcast"></i> Mi recorrido</a></li>{% endif %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:horarios' %}"><i class="bi bi-calendar-week"></i> Horarios</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:mi_cuenta' %}"><i class="bi bi-receipt"></i> Mi cuenta</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:pqrs' %}"><i class="bi bi-chat-square-text"></i> PQRS</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:publicaciones' %}"><i class="bi bi-megaphone"></i> Publicaciones</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:bandeja' %}"><i class="bi bi-bell"></i> Avisos{% if avisos_sin_leer %} <span class="badge text-bg-danger">{{ avisos_sin_leer }}</span>{% endif %}</a></li>
+            {% with v=user.vehiculos_recoleccion.first %}{% if v and v.activo %}
+              <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:conductor' v.id %}">Mi vehículo</a></li>
+            {% endif %}{% endwith %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:ayuda' %}"><i class="bi bi-question-circle"></i> Ayuda</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:perfil' %}">{{ user.get_full_name|default:user.username }}</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:salir' %}">Cerrar sesión</a></li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:ayuda' %}">Ayuda</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:ingresar' %}">Iniciar sesión</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'recoleccion:registro' %}">Registrarse</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+  <div id="avisoIphone" class="alert alert-info rounded-0 mb-0 py-2 small d-none">
+    <strong>¿Tiene iPhone?</strong> Para usarla como app y recibir los avisos de camión cerca: en Safari toque
+    <strong>Compartir</strong> <span aria-hidden="true">⎋</span> y luego <strong>«Agregar a inicio»</strong>. Abra la app desde ese ícono
+    y active los avisos en el mapa (requiere iOS 16.4 o más reciente).
+    <button type="button" class="btn-close float-end" aria-label="Cerrar" onclick="localStorage.setItem('ocultarIphone','1');this.parentNode.classList.add('d-none')"></button>
+  </div>
+  <main>
+    {% if messages %}<div class="container mt-3">{% for m in messages %}
+      <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show" role="alert">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    {% endfor %}</div>{% endif %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+  <script>
+    (function () {
+      const ua = navigator.userAgent || '';
+      const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const instalada = window.matchMedia('(display-mode: standalone)').matches
+        || window.matchMedia('(display-mode: fullscreen)').matches || window.navigator.standalone === true;
+      if (!/Android/i.test(ua)) document.querySelectorAll('[data-solo-android]').forEach(e => e.remove());
+      if (ios && !instalada && localStorage.getItem('ocultarIphone') !== '1')
+        document.getElementById('avisoIphone').classList.remove('d-none');
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

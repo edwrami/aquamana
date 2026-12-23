@@ -1,0 +1,28 @@
+{% extends "recoleccion/base.html" %}
+{% block titulo %}PQRS · Recolectores Aquamaná{% endblock %}
+{% block contenido %}
+<div class="container my-4">
+  <h3>Peticiones, quejas, reclamos y sugerencias</h3>
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="card"><div class="card-header fw-semibold"><i class="bi bi-pencil-square"></i> Radicar una solicitud</div>
+      <div class="card-body"><form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "recoleccion/_form.html" %}
+        <button class="btn btn-primary w-100">Radicar</button></form>
+        <div class="form-text mt-2">Recibirá el número de radicado al instante. La empresa responde dentro del plazo de ley y le llegará un aviso a la app.</div></div></div>
+    </div>
+    <div class="col-lg-6">
+      <h5>Mis solicitudes</h5>
+      <div class="list-group">
+      {% for q in mias %}
+        <a href="{% url 'recoleccion:pqr_detalle' q.pk %}" class="list-group-item list-group-item-action">
+          <div class="d-flex justify-content-between"><strong>{{ q.radicado }}</strong>
+            <span class="badge text-bg-{% if q.estado == 'RESPONDIDA' or q.estado == 'CERRADA' %}success{% else %}warning{% endif %}">{{ q.get_estado_display }}</span></div>
+          <div class="small">{{ q.get_tipo_display }} · {{ q.get_causal_display }}</div>
+          <div class="small text-muted">Radicada {{ q.fecha_radicacion|date:"d/m/Y" }}{% if q.abierta %} · respuesta a más tardar {{ q.fecha_vencimiento|date:"d/m/Y" }}{% endif %}</div>
+        </a>
+      {% empty %}<div class="text-muted small">Aún no ha radicado solicitudes.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

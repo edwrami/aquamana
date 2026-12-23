@@ -1,0 +1,80 @@
+{% extends base %}
+{% block contenido %}
+<div class="container-fluid">
+  <h2 class="mt-3">Empleado: {{ p.nombre }}</h2>
+  <p class="text-muted">{{ p.get_cargo_display|default:"Empleado de campo" }} · Sesión iniciada · Mapa activo cada 10 s</p>
+  {% if not p.rastrear %}<div class="alert alert-warning">El administrador desactivó el registro de su ubicación.</div>{% endif %}
+  <div id="map" style="height: 55vh; min-height: 360px;"></div>
+  <div class="mt-3">
+    <button id="btnIniciar" class="btn btn-success" {% if not p.rastrear %}disabled{% endif %}>Iniciar ubicación (cada 10 s)</button>
+    <button id="btnDetener" class="btn btn-danger" disabled>Pausar</button>
+    <p id="estadoRecorrido" class="mt-2 text-muted"></p>
+  </div>
+</div>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const CSRF_TOKEN = '{{ csrf_token }}';
+  let mapa = null, marcador = null, polyline = null, rutaPts = [], timerId = null;
+
+  async function cargarHistorialInicial() {
+    try {
+      const r = await fetch("{% url 'recoleccion:api_mi_historial' %}?limit=2500");
+      const data = await r.json();
+      if (!Array.isArray(data) || !data.length) return;
+      rutaPts = data.map(p => [p.latitud, p.longitud]);
+      if (rutaPts.length >= 2) {
+        polyline = L.polyline(rutaPts, { color: '#2563eb', weight: 4 }).addTo(mapa);
+        mapa.fitBounds(polyline.getBounds(), { padding: [24, 24] });
+      }
+      const last = data[data.length - 1];
+      marcador.setLatLng([last.latitud, last.longitud]);
+    } catch (e) { console.warn('Historial inicial', e); }
+  }
+
+  function enviarUbicacion(lat, lng, etiqueta) {
+    fetch("{% url 'recoleccion:actualizar_empleado' %}", {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+      body: JSON.stringify({ latitud: lat, longitud: lng })
+    }).then(r => {
+      if (!r.ok) throw new Error(r.status);
+      const p = [lat, lng];
+      rutaPts.push(p);
+      if (polyline) mapa.removeLayer(polyline);
+      if (rutaPts.length >= 2) polyline = L.polyline(rutaPts, { color: '#2563eb', weight: 4 }).addTo(mapa);
+      marcador.setLatLng(p);
+      mapa.setView(p, Math.max(mapa.getZoom(), 16));
+      document.getElementById('estadoRecorrido').innerHTML = '<span class="text-success">Guardado · ' + etiqueta + '</span>';
+    }).catch(() => {
+      document.getElementById('estadoRecorrido').innerHTML = '<span class="text-warning">No se pudo guardar (sin conexión o sesión cerrada).</span>';
+    });
+  }
+
+  mapa = L.map('map').setView([4.7110, -74.0721], 14);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19 }).addTo(mapa);
+  marcador = L.marker([4.7110, -74.0721]).addTo(mapa);
+  cargarHistorialInicial();
+
+  document.getElementById('btnIniciar').addEventListener('click', function () {
+    if (!navigator.geolocation) { alert('Tu navegador no permite geolocalización.'); return; }
+    const tick = () => navigator.geolocation.getCurrentPosition(
+      pos => enviarUbicacion(pos.coords.latitude, pos.coords.longitude, new Date().toLocaleString()),
+      err => document.getElementById('estadoRecorrido').innerHTML = '<span class="text-danger">GPS: código ' + err.code + '</span>',
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 12000 });
+    tick();
+    if (timerId) clearInterval(timerId);
+    timerId = setInterval(tick, 10000);
+    this.disabled = true;
+    document.getElementById('btnDetener').disabled = false;
+    document.getElementById('estadoRecorrido').textContent = 'Ubicación cada 10 segundos (se guardan todas en historial)';
+  });
+
+  document.getElementById('btnDetener').addEventListener('click', function () {
+    if (timerId) clearInterval(timerId);
+    timerId = null;
+    document.getElementById('btnIniciar').disabled = false;
+    this.disabled = true;
+    document.getElementById('estadoRecorrido').textContent = 'Pausado.';
+  });
+</script>
+{% endblock %}

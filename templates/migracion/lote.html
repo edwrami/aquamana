@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-2"><h4 class="mb-0">{{ lt.nombre }}</h4><a href="{% url 'migracion:inicio' %}" class="btn btn-sm btn-outline-secondary">Volver</a></div>
+<p class="small text-muted">{{ lt.dependencia|default:"Toda la entidad" }} · {{ filas|length }} parte(s) · estado <b>{{ lt.get_estado_display }}</b> · {% if lt.actualizar %}actualiza lo que ya existe{% else %}no modifica lo que ya existe{% endif %}</p>
+<div class="row g-3"><div class="col-lg-8">
+{% include "migracion/_avance.html" %}
+<form method="post">{% csrf_token %}
+<div class="card mb-3"><div class="card-header fw-semibold">1. Revise qué reconoció SIAA en cada archivo (se importa en este orden)</div>
+<div class="table-responsive"><table class="table table-sm mb-0 small align-middle"><thead><tr><th>Archivo / hoja</th><th>Es…</th><th>Filas</th><th>Estado</th><th></th></tr></thead>
+{% for f in filas %}<tr class="{% if f.faltan or f.previos %}table-warning{% elif f.m.estado == 'CON_ERRORES' %}table-danger{% endif %}">
+  <td>{{ f.m.nombre_archivo|truncatechars:45 }}{% if f.m.descartadas %}<div class="text-muted">{{ f.m.descartadas }} filas de totales o títulos descartadas</div>{% endif %}</td>
+  <td><select name="entidad_{{ f.m.pk }}" class="form-select form-select-sm" {% if f.m.estado == 'IMPORTADO' %}disabled{% endif %}>
+    {% for k, e in opciones %}<option value="{{ k }}" {% if k == f.m.entidad %}selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
+    <option value="omitir">— No migrar este archivo —</option></select>
+    {% for a in f.avisos %}<div class="text-warning"><i class="bi bi-lightbulb"></i> {{ a }}</div>{% endfor %}
+    {% if f.faltan %}<div class="text-danger">Faltan columnas: {{ f.faltan|join:", " }}. <a href="{% url 'migracion:mapear' f.m.pk %}">Relacionarlas</a></div>{% endif %}
+    {% if f.previos %}<div class="text-danger">Necesita antes: {{ f.previos|join:", " }} (agréguelo al lote o mígrelo primero).</div>{% endif %}</td>
+  <td>{{ f.m.filas }}</td>
+  <td>{{ f.m.get_estado_display }}{% if f.m.errores %} <span class="badge text-bg-danger">{{ f.m.errores }} errores</span>{% endif %}</td>
+  <td class="text-nowrap"><a href="{% url 'migracion:mapear' f.m.pk %}" class="btn btn-sm btn-outline-primary">Columnas y errores</a></td></tr>
+{% endfor %}</table></div></div>
+{% if lt.estado != 'IMPORTADO' %}
+<div class="card card-body mb-3"><h6>2. Valide todo junto y 3. importe</h6>
+  <p class="small text-muted mb-2">La validación prueba todo el lote en orden (por ejemplo la cartera contra los suscriptores del mismo lote) y no guarda nada.</p>
+  <div class="form-check"><input class="form-check-input" type="radio" name="modo" value="todo" id="mtodo" checked> <label class="small" for="mtodo">Todo o nada: si una fila de cualquier archivo tiene error no se importa nada (recomendado)</label></div>
+  <div class="form-check mb-2"><input class="form-check-input" type="radio" name="modo" value="parcial" id="mparcial"> <label class="small" for="mparcial">Importar lo correcto y dejar las filas con error para después</label></div>
+  <div class="d-flex flex-wrap gap-2">
+    <button name="accion" value="guardar" class="btn btn-outline-secondary btn-sm">Guardar tipos</button>
+    <button name="accion" value="validar" class="btn btn-primary btn-sm" {% if not listo %}disabled title="Relacione primero las columnas que faltan"{% endif %}><i class="bi bi-check2-square"></i> Validar todo (no guarda)</button>
+    <button name="accion" value="importar" class="btn btn-success btn-sm" {% if not listo %}disabled{% endif %} onclick="return confirm('¿Importar todo el lote a SIAA?')"><i class="bi bi-database-add"></i> Importar todo</button>
+  </div>
+  {% if not listo %}<div class="form-text text-danger">Para validar, relacione las columnas obligatorias que faltan (botón «Columnas y errores»).</div>{% endif %}
+</div>
+{% endif %}
+</form>
+{% for f in filas %}{% if f.cuadre %}<div class="small fw-semibold">{{ f.m.nombre_archivo|truncatechars:60 }}</div>{% include "migracion/_cuadre.html" with c=f.cuadre %}{% endif %}{% endfor %}
+</div>
+<div class="col-lg-4">{% include "migracion/_guia.html" %}</div></div>
+{% endblock %}

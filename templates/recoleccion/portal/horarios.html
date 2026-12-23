@@ -1,0 +1,26 @@
+{% extends "recoleccion/base.html" %}
+{% block titulo %}Horarios de recolección · Recolectores Aquamaná{% endblock %}
+{% block contenido %}
+<div class="container my-4">
+  <h3>Horarios de recolección</h3>
+  <p class="text-muted small">Días y horas aproximadas en que pasa el camión. Las rutas de su barrio aparecen primero.</p>
+  {% for x in filas %}
+  <div class="card mb-2 {% if x.mia %}border-success{% endif %}">
+    <div class="card-body py-2">
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <div><strong>{{ x.r.nombre }}</strong> {% if x.mia %}<span class="badge text-bg-success">Su barrio</span>{% endif %}
+          {% if x.hoy %}<span class="badge text-bg-warning">Pasa hoy</span>{% endif %}
+          <div class="small text-muted">{{ x.r.get_residuo_display }}{% if x.r.vehiculo %} · camión {{ x.r.vehiculo.placa }}{% endif %}</div></div>
+        <div class="text-end small"><div class="fw-semibold">{{ x.r.dias|join:", " }}</div>
+          <div>{{ x.r.hora_inicio|time:"g:i a" }} a {{ x.r.hora_fin|time:"g:i a" }}</div></div>
+      </div>
+      <div class="small mt-1">{% for b in x.barrios %}{{ b.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if x.r.sectores %}{% if x.barrios %}, {% endif %}{{ x.r.sectores }}{% endif %}</div>
+      {% if x.r.indicaciones %}<div class="small text-muted mt-1" style="white-space:pre-line">{{ x.r.indicaciones }}</div>{% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="alert alert-info">La empresa aún no ha publicado los horarios de recolección.</div>
+  {% endfor %}
+  <a href="{% url 'recoleccion:mapa' %}" class="btn btn-success mt-2"><i class="bi bi-geo-alt"></i> Ver dónde va el camión ahora</a>
+</div>
+{% endblock %}

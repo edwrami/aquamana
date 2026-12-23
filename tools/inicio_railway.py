@@ -17,9 +17,14 @@ def correr(*args):
     return r
 
 
+def solo_recoleccion():
+    return os.environ.get("SIAA_SOLO_RECOLECCION") == "1" or Path("SOLO_RECOLECCION").exists()
+
+
 def main():
     ERROR.unlink(missing_ok=True)
-    r = correr("migrate", "--noinput")
+    # La app de recolección usa la base de SIAA pero no la modifica: las tablas las crea SIAA (servidor u oficina).
+    r = subprocess.CompletedProcess([], 0) if solo_recoleccion() else correr("migrate", "--noinput")
     if r.returncode != 0:
         lineas = [l for l in (r.stderr or r.stdout).strip().splitlines() if l.strip()]
         ERROR.write_text(lineas[-1] if lineas else "Error desconocido al preparar la base de datos.", encoding="utf-8")

@@ -1,0 +1,10 @@
+{% extends "recoleccion/base.html" %}
+{% block contenido %}
+<div class="container mt-5"><div class="row justify-content-center"><div class="col-md-6">
+  <div class="card"><div class="card-header bg-success text-white"><h4 class="mb-0">Iniciar sesión</h4></div>
+  <div class="card-body"><form method="post">{% csrf_token %}{% include "recoleccion/_form.html" %}
+    <button type="submit" class="btn btn-success w-100">Ingresar</button></form><hr>
+    <p class="text-center mb-0">¿No tienes cuenta? <a href="{% url 'recoleccion:registro' %}">Regístrate</a></p>
+    {% if app_android %}<div class="text-center mt-3">{% if app_android %}<a href="{% url 'recoleccion:descargar_app' %}" data-solo-android class="btn btn-success"><i>⬇</i> Descargar app para Android</a>{% endif %}</div>{% endif %}</div></div>
+</div></div></div>
+{% endblock %}

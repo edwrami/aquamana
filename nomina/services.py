@@ -31,6 +31,9 @@ CONCEPTOS = [
     ("BONIFICACION", "Bonificación salarial", "DEVENGO", True, 0, False),
     ("BONIF_NO_SAL", "Bonificación no salarial", "DEVENGO", False, 0, False),
     ("INCAPACIDAD", "Incapacidad (valor reconocido)", "DEVENGO", True, 0, False),
+    ("VACACIONES", "Vacaciones disfrutadas", "DEVENGO", True, 0, False),
+    ("LICENCIA_REM", "Licencia de maternidad o paternidad", "DEVENGO", True, 0, False),
+    ("LIC_NO_REM", "Licencia no remunerada / suspensión (solo descuenta días)", "DEVENGO", False, 0, False),
     ("PRIMA", "Prima de servicios", "DEVENGO", False, 0, True),
     ("CESANTIAS", "Cesantías (consignación al fondo)", "DEVENGO", False, 0, True),
     ("INT_CESANTIAS", "Intereses sobre cesantías", "DEVENGO", False, 0, True),
@@ -117,6 +120,17 @@ def retencion_salarios(ingresos_laborales, aportes_obligatorios, deducciones, uv
 
 
 @transaction.atomic
+def rango_periodo(periodo):
+    """Fechas inicial y final que cubre un periodo de nómina."""
+    if periodo.periodicidad == "SEMANAL":
+        fin = periodo.fecha_pago
+        return fin - datetime.timedelta(days=6), fin
+    inicio = datetime.date(periodo.anio, periodo.mes, 16 if periodo.quincena == 2 else 1)
+    fin = datetime.date(periodo.anio, periodo.mes, 15) if periodo.quincena == 1 else \
+        (datetime.date(periodo.anio + (periodo.mes == 12), periodo.mes % 12 + 1, 1) - datetime.timedelta(days=1))
+    return inicio, fin
+
+
 def liquidar_periodo(periodo, usuario=None):
     if periodo.estado not in ("ABIERTO", "LIQUIDADO"):
         raise ErrorNomina("El periodo ya fue contabilizado.")
@@ -126,13 +140,7 @@ def liquidar_periodo(periodo, usuario=None):
         raise ErrorNomina(f"Registre el salario mínimo y el auxilio de transporte de {periodo.anio} en "
                           "Contabilidad → Vigencias fiscales.")
     periodo.liquidaciones.all().delete()
-    if periodo.periodicidad == "SEMANAL":
-        fin = periodo.fecha_pago
-        inicio = fin - datetime.timedelta(days=6)
-    else:
-        inicio = datetime.date(periodo.anio, periodo.mes, 16 if periodo.quincena == 2 else 1)
-        fin = datetime.date(periodo.anio, periodo.mes, 15) if periodo.quincena == 1 else \
-            (datetime.date(periodo.anio + (periodo.mes == 12), periodo.mes % 12 + 1, 1) - datetime.timedelta(days=1))
+    inicio, fin = rango_periodo(periodo)
     empleados = Empleado.objects.filter(activo=True, fecha_ingreso__lte=fin).exclude(fecha_retiro__lt=inicio)
     for emp in empleados.select_related("tercero"):
         _liquidar_empleado(periodo, emp, vig, inicio, fin)

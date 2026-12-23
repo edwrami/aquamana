@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="card card-body" style="max-width:900px">
+  <div class="text-center"><b>{{ empresa.nombre }}</b><br>NIT {{ empresa.nit }}<h5 class="mt-2">MANUAL ESPECÍFICO DE FUNCIONES Y COMPETENCIAS LABORALES</h5></div>
+  <table class="table table-sm table-bordered mt-3 small">
+    <tr><th colspan="4" class="table-light">I. IDENTIFICACIÓN DEL EMPLEO</th></tr>
+    <tr><th>Denominación</th><td>{{ c.denominacion }}</td><th>Código / grado</th><td>{{ c.codigo }} {{ c.grado }}</td></tr>
+    <tr><th>Nivel</th><td>{{ c.get_nivel_display }}</td><th>Número de plazas</th><td>{{ c.plazas }}</td></tr>
+    <tr><th>Dependencia</th><td>{{ c.dependencia|default:"—" }}</td><th>Jefe inmediato</th><td>{{ c.jefe_inmediato.denominacion|default:"—" }}</td></tr>
+    <tr><th>Asignación básica</th><td colspan="3">{{ c.salario_asignado|moneda }}</td></tr>
+    <tr><th colspan="4" class="table-light">II. PROPÓSITO PRINCIPAL</th></tr>
+    <tr><td colspan="4">{{ c.proposito|linebreaksbr|default:"—" }}</td></tr>
+    <tr><th colspan="4" class="table-light">III. FUNCIONES ESENCIALES</th></tr>
+    <tr><td colspan="4"><ol class="mb-0">{% for f in c.lista_funciones %}<li>{{ f }}</li>{% empty %}<li class="text-muted">Sin funciones registradas.</li>{% endfor %}</ol></td></tr>
+    <tr><th colspan="4" class="table-light">IV. COMPETENCIAS COMPORTAMENTALES</th></tr>
+    <tr><td colspan="4">{{ c.competencias|linebreaksbr|default:"—" }}</td></tr>
+    <tr><th colspan="4" class="table-light">V. REQUISITOS DE FORMACIÓN ACADÉMICA Y EXPERIENCIA</th></tr>
+    <tr><th>Estudio</th><td>{{ c.requisitos_estudio|linebreaksbr|default:"—" }}</td><th>Experiencia</th><td>{{ c.requisitos_experiencia|linebreaksbr|default:"—" }}</td></tr>
+  </table>
+  <div class="d-flex gap-2 no-print">
+    <button onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i> Imprimir</button>
+    {% if perms.talento.change_cargo %}<a href="{% url 'talento:cargo_editar' c.pk %}?next={{ request.path }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+    <a href="{% url 'talento:planta' %}" class="btn btn-sm btn-link">Volver a la planta</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load siaa %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div><h4 class="mb-0">Planta de personal</h4><div class="text-muted small">Plazas aprobadas, ocupadas y vacantes por cargo. Haga clic en un cargo para ver su manual de funciones.</div></div>
+  <div class="d-flex gap-2"><a href="{% url 'talento:cargo_lista' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-list"></i> Administrar cargos</a>
+  {% if perms.talento.add_cargo %}<a href="{% url 'talento:cargo_crear' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Nuevo cargo</a>{% endif %}</div>
+</div>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0">
+<thead><tr><th>Código</th><th>Cargo</th><th>Nivel</th><th>Dependencia</th><th class="text-end">Asignación</th><th class="text-end">Plazas</th><th class="text-end">Ocupadas</th><th class="text-end">Vacantes</th><th>Funcionarios</th></tr></thead>
+<tbody>{% for c in cargos %}<tr><td><a href="{% url 'talento:manual_funciones' c.pk %}">{{ c.codigo }}</a></td><td>{{ c.denominacion }} {{ c.grado }}</td><td>{{ c.get_nivel_display }}</td><td>{{ c.dependencia|default:"—" }}</td>
+  <td class="text-end">{{ c.salario_asignado|moneda }}</td><td class="text-end">{{ c.plazas }}</td><td class="text-end">{{ c.ocupadas }}</td>
+  <td class="text-end {% if c.vacantes %}text-primary fw-semibold{% endif %}">{{ c.vacantes }}</td>
+  <td class="small">{% for e in c.empleados.all %}{% if e.activo %}<a href="{% url 'talento:ficha' e.pk %}">{{ e.tercero.nombre }}</a>{% if e.salario != c.salario_asignado and c.salario_asignado %} <span class="badge text-bg-light border" title="Salario distinto a la asignación del cargo">{{ e.salario|moneda }}</span>{% endif %}<br>{% endif %}{% endfor %}
+  {% if c.ocupadas > c.plazas %}<span class="badge text-bg-danger">Más funcionarios que plazas</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="9" class="text-center text-muted py-4">No hay cargos. Cree la planta con «Nuevo cargo».</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% if sin_cargo %}<div class="alert alert-warning small"><b>Empleados activos sin cargo de planta:</b> {% for e in sin_cargo %}<a href="{% url 'nomina:empleado_editar' e.pk %}?next={{ request.path }}">{{ e.tercero.nombre }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}. Asígneles el cargo en sus datos de nómina.</div>{% endif %}
+{% endblock %}

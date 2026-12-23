@@ -1,0 +1,1108 @@
+{% extends base %}
+{% load static %}
+{% block contenido %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mt-3">Ubicación de vehículos en tiempo real</h2>
+            {% for r in rutas_hoy %}<div class="alert alert-success py-2 mb-2">🚛 Hoy pasa por su barrio: <strong>{{ r.nombre }}</strong> entre {{ r.hora_inicio|time:"g:i a" }} y {{ r.hora_fin|time:"g:i a" }}. <a href="{% url 'recoleccion:horarios' %}">Ver horarios</a></div>{% endfor %}
+            {% if mi_vehiculo %}<a href="{% url 'recoleccion:conductor' mi_vehiculo.id %}" class="btn btn-success btn-sm mb-2">🚛 Transmitir la ubicación de mi vehículo {{ mi_vehiculo.placa }}</a>{% endif %}
+            <p>Los marcadores se actualizan automáticamente cada 5 segundos.</p>
+            {% if admin %}
+                <p class="text-muted small">📈 Modo administrador: Las líneas rojas muestran el recorrido completo.</p>
+            {% else %}
+                <p class="text-muted small">📍 El mapa se actualiza automáticamente con la última ubicación del vehículo.</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Panel de novedades -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="card border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">📢 Novedades del servicio</h5>
+                </div>
+                <div class="card-body" id="panelNovedades">
+                    <p class="text-muted">Cargando novedades...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Panel de filtros para admin SOLO -->
+    {% if admin %}
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">🔍 Filtros de búsqueda</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row gy-2">
+                        <div class="col-md-4">
+                            <label>Vehículo</label>
+                            <select id="filtroVehiculo" class="form-control">
+                                <option value="">Todos</option>
+                                {% for v in vehiculos %}
+                                <option value="{{ v.id }}">{{ v.placa }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label>Conductor</label>
+                            <select id="filtroConductor" class="form-control">
+                                <option value="">Todos</option>
+                                {% for c in conductores %}
+                                <option value="{{ c.id }}">{{ c.get_full_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <p class="text-muted small mb-0">Para trazo en mapa / Excel selecciona un vehículo. “Todos” solo lista tabla.</p>
+                        </div>
+                        <div class="col-md-3">
+                            <label>Desde (fecha y hora)</label>
+                            <input type="datetime-local" id="filtroDesdeVeh" class="form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label>Hasta (fecha y hora)</label>
+                            <input type="datetime-local" id="filtroHastaVeh" class="form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label>Instante exacto (opcional)</label>
+                            <input type="datetime-local" id="filtroExactoVeh" class="form-control">
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end gap-2 flex-wrap">
+                            <button type="button" id="btnFiltrar" class="btn btn-primary flex-grow-1">Buscar y trazar</button>
+                            <button type="button" id="btnExportExcelVeh" class="btn btn-outline-success">Excel</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="row">
+        <div class="col-md-3" id="panel-vehiculos">
+            <div class="list-group">
+                <div class="text-muted p-2">Cargando vehículos...</div>
+            </div>
+        </div>
+        <div class="col-md-9">
+            <div id="map" style="height: 500px;"></div>
+            {% if not admin %}
+            <div class="card border-0 shadow-sm mt-2">
+                <div class="card-body py-3">
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="chkNotificaciones" autocomplete="off">
+                        <label class="form-check-label" for="chkNotificaciones">Recibir notificaciones cuando el camión esté cerca</label>
+                    </div>
+                    <p class="text-muted small mb-0 mt-2">Activa el interruptor y acepta los avisos del navegador. Así podrás recibir avisos aunque cierres la página (como una app).</p>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                        <button type="button" id="btnInstalarPwa" class="btn btn-sm btn-success">Instalar app (escritorio y teléfono)</button>
+                        <button type="button" id="btnCompartirWhatsApp" class="btn btn-sm btn-outline-success">Compartir app</button>
+                        {% if app_android %}<a href="{% url 'recoleccion:descargar_app' %}" data-solo-android class="btn btn-sm btn-success"><i>⬇</i> Descargar app para Android</a>{% endif %}
+                        <span class="small text-muted d-none" id="pwaIosHint"><strong>iPhone / iPad:</strong> en Safari, toca <strong>Compartir</strong> → <strong>Añadir a pantalla de inicio</strong> para abrir sin barra del navegador.</span>
+                        <span class="small text-muted d-none" id="pwaDesktopHint">En escritorio también puedes instalar desde el menú del navegador (icono de instalar junto a la barra de direcciones).</span>
+                        <span class="small text-muted d-none" id="pwaHuaweiHint"><strong>Huawei:</strong> si el botón no instala, abre el menú del navegador y usa <strong>Añadir a pantalla de inicio</strong> o <strong>Instalar app</strong>.</span>
+                        <span class="small text-success d-none" id="pwaStandaloneHint">Estás usando la app instalada (pantalla completa).</span>
+                    </div>
+                </div>
+            </div>
+            <div id="alertaProximidad" class="alert alert-info mt-2 py-2" style="display: none;"></div>
+            {% endif %}
+            
+            <!-- SOLO ADMIN ve el historial y comentarios -->
+            {% if admin %}
+            <div id="infoRecorrido" class="mt-2 p-2 bg-info text-white rounded" style="display: none;">
+                <span id="infoTexto"></span>
+            </div>
+            
+            <div class="mt-3">
+                <h5>📋 Historial de ubicaciones</h5>
+                <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                    <table class="table table-striped table-sm">
+                        <thead>
+                            <tr><th>Fecha/Hora</th><th>Latitud</th><th>Longitud</th><th>Acción</th></tr>
+                        </thead>
+                        <tbody id="historialTabla">
+                            <tr><td colspan="4" class="text-muted">Selecciona un vehículo o usa filtros</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            {% endif %}
+            <div class="mt-3 card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">💬 Comentarios y calificaciones</h5>
+                </div>
+                <div class="card-body">
+                    {% if admin %}
+                    <div id="panelComentarios" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px;">
+                        <p class="text-muted">Cargando comentarios...</p>
+                    </div>
+                    {% else %}
+                    <p class="text-muted small">Cuéntenos cómo le parece el servicio de recolección.</p>
+                    {% endif %}
+                    <div class="row g-2">
+                        <div class="col-md-8">
+                            <textarea id="nuevoComentario" class="form-control" rows="2" maxlength="2000" placeholder="Escribe tu comentario..."></textarea>
+                        </div>
+                        <div class="col-md-3">
+                            <select id="nuevaCalificacion" class="form-select">
+                                <option value="">Sin calificación</option>
+                                <option value="1">⭐ - Muy malo</option>
+                                <option value="2">⭐⭐ - Malo</option>
+                                <option value="3">⭐⭐⭐ - Regular</option>
+                                <option value="4">⭐⭐⭐⭐ - Bueno</option>
+                                <option value="5">⭐⭐⭐⭐⭐ - Excelente</option>
+                            </select>
+                        </div>
+                        <div class="col-md-1">
+                            <button id="btnEnviarComentario" class="btn btn-success">Enviar</button>
+                        </div>
+                    </div>
+                    <div id="comentarioEnviado" class="text-success small mt-2" style="display:none">¡Gracias! Su comentario fue enviado.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    const VEHICULOS = {{ vehiculos_json|safe }};
+    const VAPID_PUBLIC_KEY = "{{ vapid_public_key|default:''|escapejs }}";
+    const ES_ADMIN = {{ admin|yesno:"true,false" }};
+    const CSRF_TOKEN = '{{ csrf_token }}';
+    
+    
+    let mapa;
+    let marcadores = {};
+    let lineasRecorrido = {};
+    let vehiculoActualId = null;
+    let vehiculoActualPlaca = null;
+    let intervalId = null;
+    /** Vehículo seleccionado: sondeo contra la API (BD) para mover marcador tras cada nueva fila */
+    let intervalSeleccionRealtimeVeh = null;
+    let vehiculoSeleccionUltimoTs = null;
+    let capaRecorridoFiltroAdmin = null;
+    let marcadorExactoVehAdmin = null;
+    let userLocationWatchId = null;
+    let userLocation = null;
+    let userMarker = null;
+    let proximityLoopId = null;
+    let lastUserLocationSentAt = 0;
+    const PROXIMITY_BANDS = [120, 80, 40, 20];
+    const proximityNextBand = {};
+    const LS_NOTIF = 'recolector_notificaciones_v1';
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const btn = document.getElementById('btnInstalarPwa');
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('btn-outline-secondary');
+            btn.classList.add('btn-success');
+        }
+    });
+
+    function normDtLocal(dtLocal) {
+        if (!dtLocal) return '';
+        if (dtLocal.length === 16) return dtLocal + ':00';
+        return dtLocal;
+    }
+
+    function limpiarRecorridoAdminVeh() {
+        if (!mapa) return;
+        if (capaRecorridoFiltroAdmin) {
+            mapa.removeLayer(capaRecorridoFiltroAdmin);
+            capaRecorridoFiltroAdmin = null;
+        }
+        if (marcadorExactoVehAdmin) {
+            mapa.removeLayer(marcadorExactoVehAdmin);
+            marcadorExactoVehAdmin = null;
+        }
+    }
+
+    function haversineMetros(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2
+            + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    function mostrarAlertaProximidad(msg) {
+        const el = document.getElementById('alertaProximidad');
+        if (!el) return;
+        el.innerText = msg;
+        el.style.display = 'block';
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData = window.atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+        return outputArray;
+    }
+
+    async function asegurarServiceWorker() {
+        if (!('serviceWorker' in navigator)) return null;
+        return navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    }
+
+    async function registrarPushUsuario(forcePrompt = false) {
+        if (ES_ADMIN || !('serviceWorker' in navigator) || !('PushManager' in window) || !VAPID_PUBLIC_KEY) return;
+        try {
+            await asegurarServiceWorker();
+            let permission = Notification.permission;
+            if (permission === 'default' && forcePrompt) {
+                permission = await Notification.requestPermission();
+            }
+            if (permission !== 'granted') return;
+            const registration = await navigator.serviceWorker.ready;
+            const existing = await registration.pushManager.getSubscription();
+            const subscription = existing || await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+            });
+            await fetch('/recoleccion/api/push-subscribe/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': CSRF_TOKEN,
+                },
+                body: JSON.stringify(subscription),
+            });
+        } catch (err) {
+            console.warn('Push no disponible en este navegador/dispositivo:', err);
+        }
+    }
+
+    async function desuscribirPushUsuario() {
+        if (ES_ADMIN || !('serviceWorker' in navigator)) return;
+        try {
+            const registration = await navigator.serviceWorker.ready;
+            const sub = await registration.pushManager.getSubscription();
+            const endpoint = sub ? sub.endpoint : '';
+            if (endpoint) {
+                await fetch('/recoleccion/api/push-unsubscribe/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': CSRF_TOKEN,
+                    },
+                    body: JSON.stringify({ endpoint }),
+                });
+            }
+            if (sub) await sub.unsubscribe();
+        } catch (err) {
+            console.warn('No se pudo eliminar la suscripción push:', err);
+        }
+    }
+
+    function detenerSeguimientoProximidadUsuario() {
+        if (proximityLoopId) {
+            clearInterval(proximityLoopId);
+            proximityLoopId = null;
+        }
+        if (userLocationWatchId != null) {
+            navigator.geolocation.clearWatch(userLocationWatchId);
+            userLocationWatchId = null;
+        }
+        userLocation = null;
+        if (userMarker && mapa) {
+            mapa.removeLayer(userMarker);
+            userMarker = null;
+        }
+    }
+
+    async function activarAlertasCompleto(solicitarPermiso) {
+        localStorage.setItem(LS_NOTIF, '1');
+        if (typeof Notification === 'undefined') {
+            localStorage.setItem(LS_NOTIF, '0');
+            return false;
+        }
+        await registrarPushUsuario(solicitarPermiso);
+        if (Notification.permission !== 'granted') {
+            localStorage.setItem(LS_NOTIF, '0');
+            return false;
+        }
+        iniciarSeguimientoProximidadUsuario();
+        return true;
+    }
+
+    async function desactivarAlertasCompleto() {
+        localStorage.setItem(LS_NOTIF, '0');
+        detenerSeguimientoProximidadUsuario();
+        await desuscribirPushUsuario();
+    }
+
+    async function restaurarPreferenciaNotificaciones() {
+        const el = document.getElementById('chkNotificaciones');
+        if (!el || localStorage.getItem(LS_NOTIF) !== '1') return;
+        el.checked = true;
+        const ok = await activarAlertasCompleto(false);
+        if (!ok) {
+            el.checked = false;
+            if (Notification.permission === 'denied') {
+                mostrarAlertaProximidad('Las notificaciones están bloqueadas en el navegador. Actívalas en los ajustes del sitio.');
+            }
+        }
+    }
+
+    function prepararInstalacionPwa() {
+        const btn = document.getElementById('btnInstalarPwa');
+        const hintIos = document.getElementById('pwaIosHint');
+        const hintDesktop = document.getElementById('pwaDesktopHint');
+        const hintHuawei = document.getElementById('pwaHuaweiHint');
+        const hintStandalone = document.getElementById('pwaStandaloneHint');
+        const supportsPush = ('serviceWorker' in navigator) && ('PushManager' in window) && (typeof Notification !== 'undefined');
+        const ua = (navigator.userAgent || '').toLowerCase();
+        const isHuawei = ua.includes('huawei') || ua.includes('hmscore');
+        const supportsPromptInstall = typeof window.BeforeInstallPromptEvent !== 'undefined';
+        const standalone = window.matchMedia('(display-mode: standalone)').matches
+            || window.matchMedia('(display-mode: fullscreen)').matches
+            || window.matchMedia('(display-mode: minimal-ui)').matches
+            || window.navigator.standalone === true;
+
+        const notifToggle = document.getElementById('chkNotificaciones');
+        if (!supportsPush && notifToggle) {
+            notifToggle.disabled = true;
+            notifToggle.checked = false;
+            notifToggle.title = 'Tu navegador no soporta notificaciones push web.';
+        }
+        if (btn) {
+            btn.disabled = !supportsPromptInstall;
+            btn.classList.toggle('btn-success', supportsPromptInstall);
+            btn.classList.toggle('btn-outline-secondary', !supportsPromptInstall);
+        }
+        if (standalone && hintStandalone) {
+            hintStandalone.classList.remove('d-none');
+            if (btn) btn.style.display = 'none';
+            return;
+        }
+        const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
+            || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (ios && hintIos) {
+            hintIos.classList.remove('d-none');
+        } else if (isHuawei && hintHuawei) {
+            hintHuawei.classList.remove('d-none');
+        } else if (hintDesktop) {
+            hintDesktop.classList.remove('d-none');
+        }
+        if (deferredInstallPrompt && btn) {
+            btn.disabled = false;
+            btn.classList.remove('btn-outline-secondary');
+            btn.classList.add('btn-success');
+        }
+        btn?.addEventListener('click', async () => {
+            if (!deferredInstallPrompt) {
+                if (isHuawei) {
+                    mostrarAlertaProximidad('En Huawei, usa el menú del navegador: "Añadir a pantalla de inicio" o "Instalar app".');
+                } else {
+                    mostrarAlertaProximidad('Si no aparece la instalación automática, usa el menú del navegador y elige "Instalar app".');
+                }
+                return;
+            }
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            btn.disabled = true;
+            btn.classList.remove('btn-success');
+            btn.classList.add('btn-outline-secondary');
+        });
+        window.addEventListener('appinstalled', () => {
+            if (btn) btn.style.display = 'none';
+            if (hintStandalone) hintStandalone.classList.remove('d-none');
+        });
+    }
+
+    async function compartirPorWhatsApp() {
+        const urlMapa = `${window.location.origin}/recoleccion/mapa/`;
+        const texto = `Te comparto la app de recoleccion para ver la ubicacion del camion en tiempo real: ${urlMapa}`;
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: 'Recolectores Aquamana',
+                    text: texto,
+                    url: urlMapa,
+                });
+                return;
+            } catch (err) {
+                // Si el usuario cancela el diálogo de compartir, no forzamos WhatsApp.
+                if (err && err.name === 'AbortError') return;
+            }
+        }
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+        window.open(waUrl, '_blank', 'noopener');
+    }
+
+    function verificarCamionesCercanos() {
+        if (!userLocation) return;
+        let huboCercano = false;
+
+        for (const v of VEHICULOS) {
+            const mk = marcadores[v.id];
+            if (!mk) continue;
+            const p = mk.getLatLng();
+            const dist = haversineMetros(userLocation.lat, userLocation.lng, p.lat, p.lng);
+            if (proximityNextBand[v.id] === undefined) {
+                proximityNextBand[v.id] = PROXIMITY_BANDS[0];
+            }
+            if (dist > PROXIMITY_BANDS[0] + 30) {
+                proximityNextBand[v.id] = PROXIMITY_BANDS[0];
+                continue;
+            }
+            const siguienteBanda = proximityNextBand[v.id];
+            if (siguienteBanda !== null && dist <= siguienteBanda) {
+                huboCercano = true;
+                if (navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 250]);
+                mostrarAlertaProximidad(
+                    `🚛 El vehículo ${v.placa.toUpperCase()} está a menos de ${siguienteBanda} metros. Por favor saque la basura.`
+                );
+                const idx = PROXIMITY_BANDS.indexOf(siguienteBanda);
+                proximityNextBand[v.id] = idx >= 0 && idx < PROXIMITY_BANDS.length - 1 ? PROXIMITY_BANDS[idx + 1] : null;
+            }
+        }
+
+        if (!huboCercano) {
+            const el = document.getElementById('alertaProximidad');
+            if (el) el.style.display = 'none';
+        }
+    }
+
+    function iniciarSeguimientoProximidadUsuario() {
+        if (ES_ADMIN || !navigator.geolocation) return;
+        if (proximityLoopId) clearInterval(proximityLoopId);
+        if (userLocationWatchId) navigator.geolocation.clearWatch(userLocationWatchId);
+
+        userLocationWatchId = navigator.geolocation.watchPosition(
+            (pos) => {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                userLocation = { lat, lng };
+                const now = Date.now();
+                if (now - lastUserLocationSentAt > 15000) {
+                    lastUserLocationSentAt = now;
+                    fetch('/recoleccion/api/usuario-ubicacion/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': CSRF_TOKEN,
+                        },
+                        body: JSON.stringify({ latitud: lat, longitud: lng }),
+                    }).catch(() => {});
+                }
+                if (!userMarker) {
+                    userMarker = L.circleMarker([lat, lng], {
+                        radius: 8,
+                        color: '#0044cc',
+                        fillColor: '#4d88ff',
+                        fillOpacity: 0.85,
+                    }).addTo(mapa).bindPopup('Tu ubicación');
+                } else {
+                    userMarker.setLatLng([lat, lng]);
+                }
+                verificarCamionesCercanos();
+            },
+            () => {
+                mostrarAlertaProximidad('Activa la ubicación para recibir alertas cuando el camión esté a 120, 80, 40 y 20 metros.');
+            },
+            { enableHighAccuracy: true, maximumAge: 7000, timeout: 10000 }
+        );
+        proximityLoopId = setInterval(verificarCamionesCercanos, 10000);
+    }
+
+    async function dibujarRecorridoRangoVeh(vid, desdeIso, hastaIso, exactIso) {
+        limpiarRecorridoAdminVeh();
+        if (!vid || !desdeIso && !hastaIso && !exactIso) return;
+        let u = `/recoleccion/api/recorrido-rango/?vehiculo=${vid}`;
+        if (desdeIso) u += `&desde=${encodeURIComponent(desdeIso)}`;
+        if (hastaIso) u += `&hasta=${encodeURIComponent(hastaIso)}`;
+        if (exactIso) u += `&exacto=${encodeURIComponent(exactIso)}`;
+        const res = await fetch(u);
+        const j = await res.json();
+        const pts = (j.recorrido || []).map(p => [Number(p.latitud), Number(p.longitud)]);
+        if (pts.length >= 2) {
+            capaRecorridoFiltroAdmin = L.polyline(pts, { color: '#0066cc', weight: 5, opacity: 0.92 }).addTo(mapa);
+            mapa.fitBounds(capaRecorridoFiltroAdmin.getBounds(), { padding: [24, 24] });
+        } else if (pts.length === 1) {
+            capaRecorridoFiltroAdmin = L.circleMarker(pts[0], {
+                radius: 11,
+                color: '#003399',
+                weight: 2,
+                fillColor: '#66aaff',
+                fillOpacity: 0.95
+            }).addTo(mapa);
+            mapa.setView(pts[0], 17);
+        }
+        if (j.punto_cercano_exacto && exactIso) {
+            const pe = j.punto_cercano_exacto;
+            marcadorExactoVehAdmin = L.marker([Number(pe.latitud), Number(pe.longitud)], {
+                icon: L.icon({
+                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41]
+                })
+            })
+                .bindPopup(`Cercano al instante indicado<br>${new Date(pe.timestamp).toLocaleString()}`)
+                .addTo(mapa);
+            mapa.setView([Number(pe.latitud), Number(pe.longitud)], 17);
+            marcadorExactoVehAdmin.openPopup();
+        }
+    }
+    
+    // Función para obtener la última ubicación de un vehículo desde la API de Django
+    function tsUbicacionVeh(u) {
+        if (!u || u.timestamp == null) return '';
+        return String(u.timestamp);
+    }
+
+    function iniciarBucleSeleccionRealtimeVeh() {
+        if (intervalSeleccionRealtimeVeh) clearInterval(intervalSeleccionRealtimeVeh);
+        intervalSeleccionRealtimeVeh = null;
+        if (!vehiculoActualId) return;
+        intervalSeleccionRealtimeVeh = setInterval(tickVehiculoSeleccionDesdeBd, 4500);
+        tickVehiculoSeleccionDesdeBd();
+    }
+
+    async function tickVehiculoSeleccionDesdeBd() {
+        const vid = vehiculoActualId;
+        if (!vid || !mapa) return;
+        const veh = VEHICULOS.find(v => v.id === vid);
+        if (!veh) return;
+
+        let u;
+        try {
+            const res = await fetch(`/recoleccion/api/historial/${vid}/?_=${Date.now()}`);
+            const data = await res.json();
+            u = data && data.length ? data[0] : null;
+        } catch (e) {
+            return;
+        }
+        if (!u) return;
+
+        const clave = tsUbicacionVeh(u);
+        if (clave && clave === vehiculoSeleccionUltimoTs) return;
+
+        const latitud = Number(u.latitud);
+        const longitud = Number(u.longitud);
+        if (Number.isNaN(latitud) || Number.isNaN(longitud)) return;
+
+        vehiculoSeleccionUltimoTs = clave || (String(latitud) + ',' + String(longitud));
+
+        {% if admin %}
+        if (!lineasRecorrido[vid]) lineasRecorrido[vid] = { puntos: [], linea: null };
+        {% endif %}
+
+        const nuevaPosicion = [latitud, longitud];
+        if (marcadores[vid]) {
+            marcadores[vid].setLatLng(nuevaPosicion);
+            marcadores[vid].setPopupContent(`
+                <strong>${veh.placa.toUpperCase()}</strong><br>
+                ${veh.marca} ${veh.modelo}<br>
+                📍 ${new Date(u.timestamp).toLocaleString()}
+            `);
+        } else {
+            const icono = L.icon({
+                iconUrl: '{% static "recoleccion/marcador.png" %}',
+                iconSize: [32, 32],
+                iconAnchor: [16, 16],
+                popupAnchor: [0, -16]
+            });
+            marcadores[vid] = L.marker(nuevaPosicion, { icon: icono }).addTo(mapa);
+        }
+
+        {% if admin %}
+        if (lineasRecorrido[vid]) {
+            lineasRecorrido[vid].puntos.push(nuevaPosicion);
+            if (lineasRecorrido[vid].linea) mapa.removeLayer(lineasRecorrido[vid].linea);
+            if (lineasRecorrido[vid].puntos.length >= 2) {
+                lineasRecorrido[vid].linea = L.polyline(lineasRecorrido[vid].puntos, {
+                    color: '#ff0000',
+                    weight: 3,
+                    opacity: 0.7
+                }).addTo(mapa);
+            }
+        }
+        {% endif %}
+
+        mapa.setView(nuevaPosicion, Math.max(mapa.getZoom(), 16));
+        if (marcadores[vid]) marcadores[vid].openPopup();
+    }
+
+    async function obtenerUltimaUbicacion(vehiculoId) {
+        try {
+            const response = await fetch(`/recoleccion/api/historial/${vehiculoId}/`);
+            const data = await response.json();
+            if (data && data.length > 0) {
+                return data[0];
+            }
+            return null;
+        } catch (error) {
+            console.error('Error obteniendo ubicación:', error);
+            return null;
+        }
+    }
+    
+    // Función para actualizar el marcador de un vehículo
+    async function actualizarMarcador(vehiculoId) {
+        if (vehiculoActualId && vehiculoId === vehiculoActualId) return;
+        const vehiculo = VEHICULOS.find(v => v.id === vehiculoId);
+        if (!vehiculo) return;
+        
+        const ultimaUbicacion = await obtenerUltimaUbicacion(vehiculoId);
+        if (!ultimaUbicacion) return;
+        
+        const { latitud, longitud, timestamp } = ultimaUbicacion;
+        const nuevaPosicion = [latitud, longitud];
+        
+        if (marcadores[vehiculoId]) {
+            const posicionActual = marcadores[vehiculoId].getLatLng();
+            if (posicionActual.lat !== latitud || posicionActual.lng !== longitud) {
+                console.log(`🔄 Actualizando marcador para ${vehiculo.placa}: ${latitud}, ${longitud}`);
+                marcadores[vehiculoId].setLatLng(nuevaPosicion);
+                marcadores[vehiculoId].setPopupContent(`
+                    <strong>${vehiculo.placa.toUpperCase()}</strong><br>
+                    ${vehiculo.marca} ${vehiculo.modelo}<br>
+                    📍 Actualizado: ${new Date(timestamp).toLocaleTimeString()}
+                `);
+                
+                if (vehiculoActualId === vehiculoId) {
+                    mapa.setView(nuevaPosicion, 18);
+                    marcadores[vehiculoId].openPopup();
+                    console.log(`🎯 MAPA MOVIDO AUTOMÁTICAMENTE a ${vehiculoActualPlaca}`);
+                }
+                
+                {% if admin %}
+                if (lineasRecorrido[vehiculoId]) {
+                    // Agregar nuevo punto al final (para mantener el orden cronológico)
+                    lineasRecorrido[vehiculoId].puntos.push(nuevaPosicion);
+                    if (lineasRecorrido[vehiculoId].linea) {
+                        mapa.removeLayer(lineasRecorrido[vehiculoId].linea);
+                    }
+                    if (lineasRecorrido[vehiculoId].puntos.length >= 2) {
+                        lineasRecorrido[vehiculoId].linea = L.polyline(lineasRecorrido[vehiculoId].puntos, {
+                            color: '#ff0000',
+                            weight: 3,
+                            opacity: 0.7
+                        }).addTo(mapa);
+                    }
+                }
+                {% endif %}
+            }
+        }
+    }
+    
+    // Función para actualizar TODOS los marcadores periódicamente
+    function iniciarBucleActualizacion() {
+        if (intervalId) clearInterval(intervalId);
+        
+        intervalId = setInterval(async () => {
+            console.log('🔄 Bucle de actualización - verificando cambios de ubicación...');
+            for (const v of VEHICULOS) {
+                await actualizarMarcador(v.id);
+            }
+        }, 5000);
+        
+        console.log('✅ Bucle de actualización iniciado (cada 5 segundos)');
+    }
+    
+    async function cargarNovedades() {
+        const response = await fetch('/recoleccion/api/novedades/');
+        const data = await response.json();
+        const panel = document.getElementById('panelNovedades');
+        
+        if (data && data.length > 0) {
+            let html = '<div class="list-group">';
+            for (const n of data) {
+                const fecha = new Date(n.fecha_creacion).toLocaleString();
+                html += `
+                    <div class="list-group-item">
+                        <h6 class="mb-1">📢 ${esc(n.titulo)}</h6>
+                        <p class="mb-1" style="white-space:pre-line">${esc(n.mensaje)}</p>
+                        ${n.imagen ? `<img src="${esc(n.imagen)}" alt="Imagen novedad" class="img-fluid rounded mb-2" style="max-height:220px; object-fit:cover;" loading="lazy" onerror="this.style.display='none';">` : ''}
+                        <small class="text-muted">${fecha}</small>
+                    </div>
+                `;
+            }
+            html += '</div>';
+            panel.innerHTML = html;
+        } else {
+            panel.innerHTML = '<p class="text-muted">No hay novedades recientes.</p>';
+        }
+    }
+    
+    function esc(t) {
+        return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    }
+
+    {% if admin %}
+    async function cargarComentarios() {
+        const response = await fetch('/recoleccion/api/comentarios/');
+        const data = await response.json();
+        const panel = document.getElementById('panelComentarios');
+        
+        if (data && data.length > 0) {
+            let html = '';
+            for (const c of data) {
+                const fecha = new Date(c.fecha_creacion).toLocaleString();
+                const estrellas = c.calificacion ? '⭐'.repeat(c.calificacion) : 'Sin calificación';
+                html += `
+                    <div class="border-bottom pb-2 mb-2">
+                        <strong>${esc(c.usuario__first_name)} ${esc(c.usuario__last_name)}</strong>
+                        <span class="text-warning">${estrellas}</span>
+                        <small class="text-muted float-right">${fecha}</small>
+                        <p class="mb-0">${esc(c.mensaje)}</p>
+                    </div>
+                `;
+            }
+            panel.innerHTML = html;
+        } else {
+            panel.innerHTML = '<p class="text-muted">No hay comentarios aún. Sé el primero en comentar.</p>';
+        }
+    }
+    {% endif %}
+    
+    document.getElementById('btnEnviarComentario')?.addEventListener('click', async function() {
+        const mensaje = document.getElementById('nuevoComentario').value;
+        const calificacion = document.getElementById('nuevaCalificacion').value;
+        
+        if (!mensaje.trim()) {
+            alert('Escribe un comentario antes de enviar.');
+            return;
+        }
+        
+        const response = await fetch('/recoleccion/api/comentarios/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': CSRF_TOKEN
+            },
+            body: JSON.stringify({
+                mensaje: mensaje,
+                calificacion: calificacion || null
+            })
+        });
+        
+        if (response.ok) {
+            document.getElementById('nuevoComentario').value = '';
+            document.getElementById('nuevaCalificacion').value = '';
+            {% if admin %}cargarComentarios();{% else %}document.getElementById('comentarioEnviado').style.display = 'block';{% endif %}
+        } else {
+            alert('Error al enviar comentario. Intenta de nuevo.');
+        }
+    });
+    
+    async function iniciarMapa() {
+        mapa = L.map('map').setView([4.7110, -74.0721], 17);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(mapa);
+        
+        cargarVehiculos();
+        cargarNovedades();
+        
+        {% if admin %}
+        cargarComentarios();
+        document.getElementById('btnFiltrar').addEventListener('click', aplicarFiltros);
+        document.getElementById('btnExportExcelVeh').addEventListener('click', exportarExcelVehiculo);
+        setInterval(cargarComentarios, 30000);
+        {% endif %}
+        
+        setInterval(cargarNovedades, 60000);
+        iniciarBucleActualizacion();
+        if (!ES_ADMIN) {
+            prepararInstalacionPwa();
+            await asegurarServiceWorker();
+            await restaurarPreferenciaNotificaciones();
+        }
+    }
+    
+    {% if admin %}
+    async function aplicarFiltros() {
+        const vehiculoId = document.getElementById('filtroVehiculo').value;
+        const conductorId = document.getElementById('filtroConductor').value;
+        const desdeIso = normDtLocal(document.getElementById('filtroDesdeVeh').value);
+        const hastaIso = normDtLocal(document.getElementById('filtroHastaVeh').value);
+        const exactIso = normDtLocal(document.getElementById('filtroExactoVeh').value);
+
+        let url = `/recoleccion/api/historial/filtro/?`;
+        if (vehiculoId) url += `&vehiculo=${vehiculoId}`;
+        if (conductorId) url += `&conductor=${conductorId}`;
+        if (desdeIso) url += `&desde=${encodeURIComponent(desdeIso)}`;
+        if (hastaIso) url += `&hasta=${encodeURIComponent(hastaIso)}`;
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        mostrarTablaHistorial(data);
+
+        if (!vehiculoId) {
+            limpiarRecorridoAdminVeh();
+            return;
+        }
+        await dibujarRecorridoRangoVeh(vehiculoId, desdeIso, hastaIso, exactIso);
+    }
+
+    async function exportarExcelVehiculo() {
+        const vid = document.getElementById('filtroVehiculo').value;
+        if (!vid) {
+            alert('Selecciona un vehículo en el filtro para exportar.');
+            return;
+        }
+        const desdeIso = normDtLocal(document.getElementById('filtroDesdeVeh').value);
+        const hastaIso = normDtLocal(document.getElementById('filtroHastaVeh').value);
+        let u = `/recoleccion/api/exportar-excel/?vehiculo=${encodeURIComponent(vid)}`;
+        if (desdeIso) u += `&desde=${encodeURIComponent(desdeIso)}`;
+        if (hastaIso) u += `&hasta=${encodeURIComponent(hastaIso)}`;
+        window.location.href = u;
+    }
+    {% endif %}
+    
+    async function cargarVehiculos() {
+        for (const v of VEHICULOS) {
+            const response = await fetch(`/recoleccion/api/historial/${v.id}/`);
+            const data = await response.json();
+            
+            let marcador;
+            if (data && data.length > 0) {
+                const ultimo = data[0];
+                // ICONO DE MARCADOR DESDE ARCHIVO LOCAL
+                const icono = L.icon({
+                    iconUrl: '{% static "recoleccion/marcador.png" %}',
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 16],
+                    popupAnchor: [0, -16]
+                });
+                marcador = L.marker([ultimo.latitud, ultimo.longitud], { icon: icono })
+                    .bindPopup(`<strong>${v.placa.toUpperCase()}</strong><br>${v.marca} ${v.modelo}<br>📍 ${new Date(ultimo.timestamp).toLocaleString()}`)
+                    .addTo(mapa);
+                
+                {% if admin %}
+                // ORDENAR PUNTOS POR TIMESTAMP (MÁS ANTIGUO A MÁS NUEVO) PARA LA LÍNEA DE RECORRIDO
+                const puntosOrdenados = data
+                    .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
+                    .map(p => [p.latitud, p.longitud]);
+                
+                lineasRecorrido[v.id] = {
+                    puntos: puntosOrdenados,
+                    linea: null
+                };
+                
+                if (lineasRecorrido[v.id].puntos.length >= 2) {
+                    lineasRecorrido[v.id].linea = L.polyline(lineasRecorrido[v.id].puntos, {
+                        color: '#ff0000',
+                        weight: 3,
+                        opacity: 0.7
+                    }).addTo(mapa);
+                    console.log(`📈 Línea dibujada para ${v.placa} con ${lineasRecorrido[v.id].puntos.length} puntos (orden cronológico)`);
+                }
+                {% endif %}
+            } else {
+                const icono = L.divIcon({
+                    html: `<div style="background-color:#888; width:12px; height:12px; border-radius:50%;"></div>`,
+                    iconSize: [12, 12]
+                });
+                marcador = L.marker([4.7110, -74.0721], { icon: icono })
+                    .bindPopup(`<strong>${v.placa.toUpperCase()}</strong><br>Sin ubicación`)
+                    .addTo(mapa);
+                
+                {% if admin %}
+                lineasRecorrido[v.id] = { puntos: [], linea: null };
+                {% endif %}
+            }
+            marcadores[v.id] = marcador;
+        }
+        actualizarLista();
+    }
+    
+    {% if admin %}
+    async function mostrarRecorridoCompleto(vehiculoId, vehiculoPlaca, fecha) {
+        const response = await fetch(`/recoleccion/api/recorrido/${vehiculoId}/${fecha}/`);
+        const data = await response.json();
+        
+        const infoDiv = document.getElementById('infoRecorrido');
+        const infoTexto = document.getElementById('infoTexto');
+        
+        if (data.recorrido && data.recorrido.length > 0) {
+            const puntos = data.recorrido.map(p => [p.latitud, p.longitud]);
+            if (lineasRecorrido['recorrido']) {
+                mapa.removeLayer(lineasRecorrido['recorrido']);
+            }
+            lineasRecorrido['recorrido'] = L.polyline(puntos, { color: '#ff0000', weight: 3, opacity: 0.7 }).addTo(mapa);
+            mapa.fitBounds(lineasRecorrido['recorrido'].getBounds());
+            
+            infoTexto.innerHTML = `🚛 ${vehiculoPlaca.toUpperCase()} | 📅 ${fecha} | 🕐 Inicio: ${new Date(data.hora_inicio).toLocaleTimeString()} | 🕐 Fin: ${new Date(data.hora_fin).toLocaleTimeString()} | 📍 Total: ${data.total_puntos} puntos`;
+            infoDiv.style.display = 'block';
+            setTimeout(() => infoDiv.style.display = 'none', 8000);
+        } else {
+            infoTexto.innerHTML = `⚠️ No hay recorrido para ${vehiculoPlaca} en la fecha ${fecha}`;
+            infoDiv.style.display = 'block';
+            setTimeout(() => infoDiv.style.display = 'none', 4000);
+        }
+    }
+    
+    async function mostrarHistorial(vehiculoId, vehiculoPlaca) {
+        vehiculoActualId = vehiculoId;
+        vehiculoActualPlaca = vehiculoPlaca;
+        
+        const tabla = document.getElementById('historialTabla');
+        tabla.innerHTML = '<tr><td colspan="4" class="text-center">Cargando...</td></tr>';
+        
+        const response = await fetch(`/recoleccion/api/historial/${vehiculoId}/`);
+        const data = await response.json();
+        
+        if (data && data.length > 0) {
+            let html = '';
+            for (const ub of data) {
+                const fecha = new Date(ub.timestamp).toLocaleString();
+                const fechaSola = new Date(ub.timestamp).toISOString().split('T')[0];
+                html += `
+                    <tr>
+                        <td>${fecha}</td>
+                        <td>${ub.latitud}</td>
+                        <td>${ub.longitud}</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary ver-ubicacion" data-lat="${ub.latitud}" data-lng="${ub.longitud}">Ver</button>
+                            <button class="btn btn-sm btn-success ver-recorrido" data-fecha="${fechaSola}">Ver recorrido</button>
+                        </td>
+                    </tr>
+                `;
+            }
+            tabla.innerHTML = html;
+            
+            document.querySelectorAll('.ver-ubicacion').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const lat = parseFloat(this.dataset.lat);
+                    const lng = parseFloat(this.dataset.lng);
+                    mapa.setView([lat, lng], 18);
+                });
+            });
+            
+            document.querySelectorAll('.ver-recorrido').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const fecha = this.dataset.fecha;
+                    mostrarRecorridoCompleto(vehiculoId, vehiculoPlaca, fecha);
+                });
+            });
+            
+            const ultimo = data[0];
+            mapa.setView([ultimo.latitud, ultimo.longitud], 18);
+            if (marcadores[vehiculoId]) marcadores[vehiculoId].openPopup();
+            vehiculoSeleccionUltimoTs = tsUbicacionVeh(ultimo);
+        } else {
+            tabla.innerHTML = '<tr><td colspan="4" class="text-warning">⚠️ No hay ubicaciones registradas</td></tr>';
+            vehiculoSeleccionUltimoTs = null;
+        }
+        iniciarBucleSeleccionRealtimeVeh();
+    }
+    
+    function mostrarTablaHistorial(data) {
+        const tabla = document.getElementById('historialTabla');
+        if (data && data.length > 0) {
+            let html = '';
+            for (const ub of data) {
+                const fecha = new Date(ub.timestamp).toLocaleString();
+                html += `
+                    <tr>
+                        <td>${fecha}</td>
+                        <td>${ub.latitud}</td>
+                        <td>${ub.longitud}</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary ver-ubicacion-filtro" data-lat="${ub.latitud}" data-lng="${ub.longitud}">Ver</button>
+                        </td>
+                    </tr>
+                `;
+            }
+            tabla.innerHTML = html;
+            
+            document.querySelectorAll('.ver-ubicacion-filtro').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const lat = parseFloat(this.dataset.lat);
+                    const lng = parseFloat(this.dataset.lng);
+                    mapa.setView([lat, lng], 18);
+                });
+            });
+        } else {
+            tabla.innerHTML = '<tr><td colspan="4" class="text-warning">No hay resultados</td></tr>';
+        }
+    }
+    {% endif %}
+    
+    function actualizarLista() {
+        const contenedor = document.getElementById('panel-vehiculos');
+        let html = '<div class="list-group">';
+        for (const v of VEHICULOS) {
+            html += `<button class="list-group-item list-group-item-action btn-vehiculo" data-id="${v.id}" data-placa="${v.placa}">
+                        🚛 ${v.placa.toUpperCase()} - ${v.marca} ${v.modelo}
+                    </button>`;
+        }
+        html += '</div>';
+        contenedor.innerHTML = html;
+        
+        document.querySelectorAll('.btn-vehiculo').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const id = parseInt(this.dataset.id);
+                const placa = this.dataset.placa;
+                
+                vehiculoActualId = id;
+                vehiculoActualPlaca = placa;
+                
+                if (marcadores[id]) {
+                    mapa.setView(marcadores[id].getLatLng(), 18);
+                    marcadores[id].openPopup();
+                }
+                
+                {% if admin %}
+                mostrarHistorial(id, placa);
+                {% else %}
+                vehiculoSeleccionUltimoTs = null;
+                iniciarBucleSeleccionRealtimeVeh();
+                {% endif %}
+            });
+        });
+    }
+    
+    document.getElementById('chkNotificaciones')?.addEventListener('change', async function() {
+        if (this.checked) {
+            const ok = await activarAlertasCompleto(true);
+            if (!ok) {
+                this.checked = false;
+                const permDenied = typeof Notification !== 'undefined' && Notification.permission === 'denied';
+                mostrarAlertaProximidad(
+                    permDenied
+                        ? 'Permite notificaciones en la configuración del navegador para este sitio.'
+                        : 'Debes permitir notificaciones cuando el navegador lo solicite (o tu navegador no soporta avisos en este modo).'
+                );
+                return;
+            }
+            mostrarAlertaProximidad('Alertas activadas. Recibirás avisos cuando el camión se acerque.');
+        } else {
+            await desactivarAlertasCompleto();
+            const el = document.getElementById('alertaProximidad');
+            if (el) el.style.display = 'none';
+        }
+    });
+    document.getElementById('btnCompartirWhatsApp')?.addEventListener('click', async function() {
+        await compartirPorWhatsApp();
+    });
+
+    iniciarMapa();
+</script>
+{% endblock %}

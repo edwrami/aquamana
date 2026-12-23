@@ -12,74 +12,7 @@
   </div>
 </div>
 
-<div class="factura-doc card">
-  <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
-    <div>
-      <h5 class="mb-0 text-primary"><i class="bi bi-droplet-half"></i> {{ empresa.nombre }}</h5>
-      <div class="small">NIT {{ empresa.nit }} · {{ empresa.direccion }} · {{ empresa.municipio }}, {{ empresa.departamento }}</div>
-      <div class="small">Tel. {{ empresa.telefono }} {% if empresa.linea_atencion %}· Daños: {{ empresa.linea_atencion }}{% endif %}</div>
-    </div>
-    <div class="text-end">
-      <div class="small text-muted">FACTURA DE SERVICIOS PÚBLICOS</div>
-      <div class="fs-5 fw-bold">{{ f.numero }}</div>
-      <div class="small">Periodo: <strong>{{ f.periodo.nombre }}</strong></div>
-    </div>
-  </div>
-
-  <div class="row small mb-3">
-    <div class="col-7">
-      <div><strong>Suscriptor:</strong> {{ f.suscriptor.nombre }}</div>
-      <div><strong>Cuenta:</strong> {{ f.suscriptor.codigo }} · <strong>Doc:</strong> {{ f.suscriptor.numero_documento }}</div>
-      <div><strong>Dirección:</strong> {{ f.suscriptor.direccion }} - {{ f.suscriptor.barrio }}</div>
-      <div><strong>Uso:</strong> {{ f.suscriptor.clase_uso }} · <strong>Ruta:</strong> {{ f.suscriptor.ruta.codigo }}</div>
-    </div>
-    <div class="col-5">
-      <div><strong>Periodo de consumo:</strong> {{ f.periodo.fecha_inicio|date:"d/m/Y" }} – {{ f.periodo.fecha_fin|date:"d/m/Y" }}</div>
-      <div><strong>Fecha de emisión:</strong> {{ f.fecha_emision|date:"d/m/Y" }}</div>
-      <div><strong>Pago oportuno:</strong> <span class="text-danger fw-bold">{{ f.fecha_vencimiento|date:"d/m/Y" }}</span></div>
-      <div><strong>Suspensión desde:</strong> {{ f.periodo.fecha_suspension|date:"d/m/Y" }}</div>
-    </div>
-  </div>
-
-  <div class="row mb-3">
-    <div class="col-md-6">
-      <table class="table table-sm table-bordered small mb-2">
-        <tr><th>Medidor</th><td>{{ f.lectura.medidor.serial|default:"—" }}</td></tr>
-        <tr><th>Lectura anterior</th><td>{{ f.lectura.lectura_anterior|default_if_none:"—" }}</td></tr>
-        <tr><th>Lectura actual</th><td>{{ f.lectura.lectura_actual|default_if_none:"—" }}</td></tr>
-        <tr><th>Consumo facturado</th><td><strong>{{ f.consumo_m3 }} m³</strong> ({{ f.tipo_consumo|lower }})</td></tr>
-        {% if f.lectura and f.lectura.novedad != 'NORMAL' %}<tr><th>Novedad</th><td>{{ f.lectura.get_novedad_display }}</td></tr>{% endif %}
-      </table>
-    </div>
-    <div class="col-md-6">
-      <div class="small fw-semibold mb-1">Histórico de consumo (m³)</div>
-      <div class="d-flex align-items-end gap-2" style="height:90px">
-        {% for h, pct in historico %}
-          <div class="text-center flex-fill small">
-            <div style="height:70px" class="d-flex align-items-end justify-content-center"><div style="width:70%;height:{{ pct }}%;background:#0b5394;min-height:2px"></div></div>
-            <div>{{ h.consumo_facturado }}</div><div class="text-muted" style="font-size:.65rem">{{ h.periodo }}</div>
-          </div>
-        {% endfor %}
-      </div>
-    </div>
-  </div>
-
-  <table class="table table-sm small">
-    <thead><tr><th>Concepto</th><th class="text-end">Cantidad</th><th class="text-end">Valor unitario</th><th class="text-end">Valor</th></tr></thead>
-    {% for d in detalles %}<tr><td>{{ d.concepto }}</td><td class="text-end">{{ d.cantidad|numero }}</td><td class="text-end">{{ d.valor_unitario|moneda }}</td>
-      <td class="text-end {% if d.valor < 0 %}text-success{% endif %}">{{ d.valor|moneda }}</td></tr>{% endfor %}
-    <tr class="fw-semibold"><td colspan="3">Valor del mes</td><td class="text-end">{{ f.total_mes|moneda }}</td></tr>
-    <tr><td colspan="3">Deuda anterior</td><td class="text-end">{{ f.deuda_anterior|moneda }}</td></tr>
-    <tr class="table-primary fs-6 fw-bold"><td colspan="3">TOTAL A PAGAR</td><td class="text-end">{{ f.total_pagar|moneda }}</td></tr>
-  </table>
-  {% if empresa.mensaje_factura %}<div class="small text-muted border-top pt-2">{{ empresa.mensaje_factura }}</div>{% endif %}
-  <div class="small text-muted">Contra esta factura proceden los recursos de reposición y apelación (Ley 142 de 1994, art. 154). Presente su reclamación dentro de los cinco meses siguientes a la expedición.</div>
-  <div class="border-top mt-3 pt-2 d-flex justify-content-between small">
-    <span>Referencia de pago: <strong>{{ f.numero }}</strong></span>
-    <span>Cuenta: <strong>{{ f.suscriptor.codigo }}</strong></span>
-    <span>Total: <strong>{{ f.total_pagar|moneda }}</strong></span>
-  </div>
-</div>
+{% include "facturacion/_documento.html" %}
 
 <div class="no-print mt-3" style="max-width:900px;margin:auto">
   {% if f.estado == 'ANULADA' %}<div class="alert alert-dark">Anulada: {{ f.motivo_anulacion }}</div>{% endif %}

@@ -1,0 +1,43 @@
+{% extends "recoleccion/base.html" %}{% load siaa %}
+{% block titulo %}Cuenta {{ s.codigo }} · Recolectores Aquamaná{% endblock %}
+{% block contenido %}
+<div class="container my-4">
+  <a href="{% url 'recoleccion:mi_cuenta' %}" class="small">&larr; Mis cuentas</a>
+  <h3 class="mt-1">Cuenta {{ s.codigo }}</h3>
+  <div class="text-muted small mb-3">{{ s.nombre }} · {{ s.direccion }} - {{ s.barrio }} · {{ s.clase_uso }}</div>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="card card-body py-2"><div class="small text-muted">Saldo pendiente</div><div class="fs-5 fw-bold">{{ deuda|moneda }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="card card-body py-2"><div class="small text-muted">Vencido</div><div class="fs-5 fw-bold {% if vencida %}text-danger{% endif %}">{{ vencida|moneda }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="card card-body py-2"><div class="small text-muted">Consumo promedio</div><div class="fs-5 fw-bold">{{ promedio }} m³</div></div></div>
+    <div class="col-6 col-md-3"><div class="card card-body py-2"><div class="small text-muted">Pagado este año</div><div class="fs-5 fw-bold">{{ pagado_anio|moneda }}</div></div></div>
+  </div>
+
+  <div class="card mb-3"><div class="card-header fw-semibold"><i class="bi bi-droplet"></i> Historial de consumo (m³)</div>
+  <div class="card-body">
+    {% if consumo %}
+    <div class="d-flex align-items-end gap-1" style="height:170px">
+      {% for l, pct in consumo %}<div class="text-center flex-fill small">
+        <div style="height:130px" class="d-flex align-items-end justify-content-center"><div title="{{ l.consumo_facturado }} m³" style="width:70%;height:{{ pct }}%;background:#0b5394;min-height:2px;border-radius:3px 3px 0 0"></div></div>
+        <div class="fw-semibold">{{ l.consumo_facturado }}</div><div class="text-muted" style="font-size:.65rem">{{ l.periodo.nombre }}</div></div>{% endfor %}
+    </div>
+    {% else %}<p class="text-muted mb-0">Aún no hay lecturas registradas.</p>{% endif %}
+  </div></div>
+
+  <div class="card mb-3"><div class="card-header fw-semibold"><i class="bi bi-receipt"></i> Facturas</div>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead><tr><th>Periodo</th><th>Número</th><th class="text-end">Total</th><th>Pago oportuno</th><th class="text-end">Saldo</th><th>Estado</th></tr></thead>
+    {% for f in facturas %}<tr onclick="location='{% url 'recoleccion:factura' f.pk %}'" style="cursor:pointer">
+      <td>{{ f.periodo.nombre }}</td><td><a href="{% url 'recoleccion:factura' f.pk %}">{{ f.numero }}</a></td><td class="text-end">{{ f.total_pagar|moneda }}</td>
+      <td>{{ f.fecha_vencimiento|date:"d/m/Y" }}</td><td class="text-end">{{ f.saldo|moneda }}</td>
+      <td>{% if f.vencida %}<span class="badge text-bg-danger">Vencida</span>{% else %}<span class="badge text-bg-{% if f.estado == 'PAGADA' %}success{% elif f.estado == 'ANULADA' %}dark{% else %}warning{% endif %}">{{ f.get_estado_display }}</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="text-muted">Sin facturas.</td></tr>{% endfor %}
+  </table></div></div>
+
+  <div class="card"><div class="card-header fw-semibold"><i class="bi bi-cash-coin"></i> Pagos registrados</div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Fecha</th><th>Recibo</th><th>Medio</th><th class="text-end">Valor</th></tr></thead>
+    {% for p in pagos %}<tr><td>{{ p.fecha|date:"d/m/Y" }}</td><td>{{ p.numero }}</td><td>{{ p.get_medio_display }}</td><td class="text-end">{{ p.valor|moneda }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-muted">Sin pagos registrados.</td></tr>{% endfor %}
+  </table></div></div>
+</div>
+{% endblock %}

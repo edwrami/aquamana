@@ -12,7 +12,7 @@ from django.dispatch import receiver
 _usuario = contextvars.ContextVar("siaa_usuario", default=None)
 _ip = contextvars.ContextVar("siaa_ip", default="")
 APPS = {"core", "suscriptores", "tarifas", "lecturas", "facturacion", "recaudo", "cartera", "pqr", "operaciones",
-        "contabilidad", "almacen", "tesoreria", "presupuesto", "auth", "aseo", "documental", "nomina",
+        "contabilidad", "almacen", "tesoreria", "presupuesto", "auth", "aseo", "documental", "nomina", "talento",
         "coactivo", "tributos", "planeacion"}
 OMITIR = {"Auditoria", "Consecutivo", "Session", "Cambio", "Estado"}
 

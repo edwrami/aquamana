@@ -62,7 +62,9 @@ Los lectores se crean en Supabase → Authentication. La app trabaja sin señal 
 
 Además de los módulos de la tabla: **Aseo** (CRA 720/2015, aforos, facturación conjunta), **Gestión documental**
 (ventanilla única, plazos en días hábiles con festivos, TRD, expedientes con huella SHA-256, FUID, préstamos),
-**Nómina** (seguridad social, retención procedimiento 1, provisiones, PILA, archivo para nómina electrónica),
+**Nómina** (seguridad social, retención procedimiento 1, provisiones, PILA, archivo para nómina electrónica), **Talento humano**
+(planta de cargos y manual de funciones, hoja de vida, contratos, vacaciones, incapacidades y licencias enviadas a
+la nómina, SST, capacitación, evaluación del desempeño, disciplinarios, certificados laborales),
 **Cobro persuasivo y coactivo** y **otras carteras**, **PAC**, **Centros de costo**, **Panel gerencial**,
 **Informes a entes de control** (CHIP, CUIPO, SIA, SUI, exógena 1001, formulario 350, ReteICA), módulos opcionales
 de alcaldía (**predial**, **industria y comercio**, **planeación / plan de desarrollo**), **Dependencias y permisos**
