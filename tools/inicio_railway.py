@@ -29,6 +29,10 @@ def main():
         lineas = [l for l in (r.stderr or r.stdout).strip().splitlines() if l.strip()]
         ERROR.write_text(lineas[-1] if lineas else "Error desconocido al preparar la base de datos.", encoding="utf-8")
     correr("collectstatic", "--noinput")
+    if not solo_recoleccion():
+        # la licencia se guarda en un archivo del contenedor, que Railway borra en cada despliegue: se recupera
+        # de la nube al arrancar (si no, la versión web quedaría en «Este SIAA aún no tiene licencia»)
+        correr("shell", "-c", "from core.licencia import actualizar_desde_nube; actualizar_desde_nube()")
     puerto = os.environ.get("PORT", "8000")
     os.execvp("gunicorn", ["gunicorn", "config.wsgi", "--bind", f"0.0.0.0:{puerto}", "--workers", "2",
                            "--threads", "4", "--timeout", "120"])
