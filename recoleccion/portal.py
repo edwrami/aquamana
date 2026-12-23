@@ -41,7 +41,7 @@ def _ctx(request, **k):
     return k
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def mi_cuenta(request):
     p = _perfil(request)
     form = VincularCuentaForm(p, request.POST or None)
@@ -56,7 +56,7 @@ def mi_cuenta(request):
     return render(request, "recoleccion/portal/mi_cuenta.html", _ctx(request, form=form, cuentas=cuentas, p=p))
 
 
-@login_required(login_url=LOGIN)
+@login_required
 @require_POST
 def desvincular(request, pk):
     s = _cuenta(request, pk)
@@ -65,7 +65,7 @@ def desvincular(request, pk):
     return redirect("recoleccion:mi_cuenta")
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def cuenta(request, pk):
     from lecturas.models import Lectura
     s = _cuenta(request, pk)
@@ -84,7 +84,7 @@ def cuenta(request, pk):
         .aggregate(t=Sum("valor"))["t"] or 0))
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def factura(request, pk):
     from facturacion.models import Factura
     from lecturas.models import Lectura, Periodo
@@ -102,7 +102,7 @@ def factura(request, pk):
                                                              for h in historico]))
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def horarios(request):
     p = _perfil(request)
     hoy = timezone.localdate()
@@ -118,7 +118,7 @@ def horarios(request):
     return render(request, "recoleccion/portal/horarios.html", _ctx(request, filas=filas, hoy=hoy))
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def pqrs(request):
     p = _perfil(request)
     from pqr.models import PQR
@@ -145,7 +145,7 @@ def pqrs(request):
     return render(request, "recoleccion/portal/pqrs.html", _ctx(request, form=form, mias=mias))
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def pqr_detalle(request, pk):
     q = get_object_or_404(_mis_pqr(request), pk=pk)
     Notificacion.objects.filter(usuario=request.user, url=request.path, leida=False).update(leida=True)
@@ -160,7 +160,7 @@ def _mis_pqr(request):
             PQR.objects.filter(suscriptor__in=p.suscriptores.all())).distinct()
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def pqr_adjunto(request, pk):
     """El adjunto solo lo ve quien radicó la PQR o el titular de la cuenta (no queda en una dirección pública)."""
     from django.core.files.storage import default_storage
@@ -174,13 +174,13 @@ def pqr_adjunto(request, pk):
     return FileResponse(sol.adjunto.open("rb"))
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def publicaciones(request):
     return render(request, "recoleccion/portal/publicaciones.html", _ctx(
         request, novedades=Novedad.objects.filter(activo=True)[:50]))
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def bandeja(request):
     avisos = list(Notificacion.objects.filter(usuario=request.user)[:100])
     respuesta = render(request, "recoleccion/portal/bandeja.html", _ctx(request, avisos=avisos))

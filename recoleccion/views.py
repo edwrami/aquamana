@@ -260,7 +260,7 @@ def salir(request):
     return redirect("recoleccion:inicio")
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def perfil(request):
     return render(request, "recoleccion/perfil.html", {"p": perfil_de(request.user)})
 
@@ -310,7 +310,7 @@ def service_worker(request):
     return r
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def mapa(request):
     if not app_publica() and not es_admin(request.user):
         raise PermissionDenied
@@ -335,7 +335,7 @@ def mapa(request):
 
 
 # ---------------------------------------------------------------- conductor
-@login_required(login_url=LOGIN)
+@login_required
 def conductor(request, vehiculo_id):
     v = get_object_or_404(Vehiculo, pk=vehiculo_id, activo=True)
     if not (request.user == v.conductor or es_admin(request.user)):
@@ -344,7 +344,7 @@ def conductor(request, vehiculo_id):
                                                          "titulo": f"Vehículo {v.placa}"})
 
 
-@login_required(login_url=LOGIN)
+@login_required
 @require_POST
 def actualizar_vehiculo(request, vehiculo_id):
     v = get_object_or_404(Vehiculo, pk=vehiculo_id, activo=True)
@@ -359,7 +359,7 @@ def actualizar_vehiculo(request, vehiculo_id):
 
 
 # ---------------------------------------------------------------- empleado de campo
-@login_required(login_url=LOGIN)
+@login_required
 def empleado(request):
     p = perfil_de(request.user)
     if not p or not p.es_empleado:
@@ -367,7 +367,7 @@ def empleado(request):
     return render(request, "recoleccion/empleado.html", {"p": p, "base": _base(request), "titulo": "Mi ubicación"})
 
 
-@login_required(login_url=LOGIN)
+@login_required
 @require_POST
 def actualizar_empleado(request):
     p = perfil_de(request.user)
@@ -380,7 +380,7 @@ def actualizar_empleado(request):
     return JsonResponse({"status": "ok"})
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def api_mi_historial(request):
     p = perfil_de(request.user)
     if not p:
@@ -394,7 +394,7 @@ def api_mi_historial(request):
 
 
 # ---------------------------------------------------------------- API del mapa (vehículos)
-@login_required(login_url=LOGIN)
+@login_required
 def api_historial(request, vehiculo_id):
     """Ciudadanos: solo la última posición. Administrador: las últimas 2000 (para trazar la línea roja)."""
     get_object_or_404(Vehiculo, pk=vehiculo_id, activo=True)
@@ -402,7 +402,7 @@ def api_historial(request, vehiculo_id):
     return JsonResponse([_punto(u) for u in qs[:2000 if es_admin(request.user) else 1]], safe=False)
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def api_historial_filtro(request):
     _solo_admin(request)
     qs = UbicacionVehiculo.objects.select_related("vehiculo__conductor")
@@ -424,13 +424,13 @@ def api_historial_filtro(request):
     return JsonResponse(datos, safe=False)
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def api_recorrido(request, vehiculo_id, fecha):
     _solo_admin(request)
     return _dia(UbicacionVehiculo.objects.filter(vehiculo_id=vehiculo_id), fecha)
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def api_recorrido_rango(request):
     _solo_admin(request)
     try:
@@ -442,7 +442,7 @@ def api_recorrido_rango(request):
     return _recorrido(list(qs.order_by("timestamp", "pk")), g.get("exacto"))
 
 
-@login_required(login_url=LOGIN)
+@login_required
 @require_POST
 def api_ubicacion_ciudadano(request):
     c = _coordenadas(request)
@@ -452,7 +452,7 @@ def api_ubicacion_ciudadano(request):
     return JsonResponse({"status": "ok"})
 
 
-@login_required(login_url=LOGIN)
+@login_required
 @require_POST
 def api_push_suscribir(request):
     if not push.habilitado():
@@ -467,7 +467,7 @@ def api_push_suscribir(request):
     return JsonResponse({"status": "ok"})
 
 
-@login_required(login_url=LOGIN)
+@login_required
 @require_POST
 def api_push_cancelar(request):
     endpoint = (_json(request).get("endpoint") or "").strip()
@@ -476,7 +476,7 @@ def api_push_cancelar(request):
     return JsonResponse({"status": "ok"})
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def api_novedades(request):
     datos = []
     for n in Novedad.objects.filter(activo=True)[:10]:
@@ -486,7 +486,7 @@ def api_novedades(request):
     return JsonResponse(datos, safe=False)
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def api_comentarios(request):
     if request.method == "POST":
         d = _json(request)
@@ -508,7 +508,7 @@ def api_comentarios(request):
     return JsonResponse(datos, safe=False)
 
 
-@login_required(login_url=LOGIN)
+@login_required
 def api_exportar_excel(request):
     _solo_admin(request)
     g = request.GET
@@ -529,7 +529,7 @@ def api_exportar_excel(request):
     return _excel(nombre, ["Vehículo", "Conductor", "Fecha", "Hora", "Latitud", "Longitud"], filas)
 
 
-@login_required(login_url=LOGIN)
+@login_required
 @require_POST
 def api_eliminar_ubicaciones(request):
     _solo_admin(request, "recoleccion.delete_ubicacionvehiculo")
